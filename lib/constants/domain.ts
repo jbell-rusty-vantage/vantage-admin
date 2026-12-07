@@ -102,6 +102,7 @@ export const FORM_LEAD_BAD_LEAD_REASONS = [
   "bad_phone_email_name",
   "auto_only",
   "international_move",
+  "duplicate_form",
 ] as const;
 
 export type FormLeadBadLeadReason = (typeof FORM_LEAD_BAD_LEAD_REASONS)[number];
@@ -111,6 +112,7 @@ export const FORM_LEAD_BAD_LEAD_LABELS = {
   bad_phone_email_name: "Bad Phone-Email-Name",
   auto_only: "Auto Only",
   international_move: "International Move",
+  duplicate_form: "Duplicate Forms",
 } as const satisfies Record<FormLeadBadLeadReason, string>;
 
 export const LOCAL_TYPES = ["local", "long_distance"] as const;
