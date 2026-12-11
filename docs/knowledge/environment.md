@@ -17,14 +17,14 @@ sources:
   - id: example
     resource: .env.example
   - id: server-inventory
-    resource: ../vantage-main-server/docs/knowledge/environment.md
+    resource: ../vantage-movers-server/docs/knowledge/environment.md
 ---
 
 # Environment variables
 
 This is the inventory. Do not grep `process.env` to discover a name. Values are never stored here.
 
-Admin has no OKF query command. The front matter matches the server knowledge stamp so the shape is the same. The server inventory is [`vantage-main-server/docs/knowledge/environment.md`](../../../vantage-main-server/docs/knowledge/environment.md).
+Use the [Admin implementation map](../implementation-map.md) to find which surface consumes a setting. The sibling main-server inventory is [`vantage-movers-server/docs/knowledge/environment.md`](../../../vantage-movers-server/docs/knowledge/environment.md).
 
 The dashboard does not read `SALES_INTELLIGENCE_*`. Sales Intelligence on the local dashboard is whatever the API at `VANTAGE_API_BASE_URL` returns. Point that URL at `https://vantage-movers-main-server.vercel.app` to see production.
 
@@ -49,7 +49,7 @@ Schema: `lib/env/server.ts` (`getServerEnv()`). `.env.example` matches the schem
 | `ADMIN_REFRESH_TOKEN_SECRET` | none | yes | yes | Secret for refresh tokens. Minimum 32 characters. Use a different value from the access secret. |
 | `ADMIN_ACCESS_TOKEN_TTL_SECONDS` | `900` | no | no | Access-token lifetime and the access-cookie `maxAge`. |
 | `ADMIN_REFRESH_TOKEN_TTL_DAYS` | `7` | no | no | Refresh-token lifetime and the refresh-cookie `maxAge`. |
-| `VANTAGE_API_BASE_URL` | none | yes | no | Origin for every proxy call. Must be `http` or `https`. |
+| `VANTAGE_API_BASE_URL` | none | yes | no | Main-server origin for the general API proxy and dedicated main-server handlers. Must be `http` or `https`. |
 | `VANTAGE_API_SECRET` | none | yes | yes | Shared API secret. Also hashes the public employee-booking client key. |
 | `VANTAGE_API_PROTECTION_BYPASS` | none | no | yes | Preview-only Protection Bypass for the **server** project, sent as `x-vercel-protection-bypass`. Leave unset on Production Admin. This is not `VERCEL_AUTOMATION_BYPASS_SECRET`. Admin never reads that name. |
 | `VANTAGE_ADMIN_PROXY_SIGNING_SECRET` | none | required when `NODE_ENV=production` | yes | HMAC for signed actor headers. Optional outside production. Minimum 16 characters. |

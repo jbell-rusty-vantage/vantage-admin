@@ -8,11 +8,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-Project guidance lives in `.cursor/rules`.
+## Find the implementation
+
+- Start at [the Admin implementation map](docs/implementation-map.md). It links page URLs to components, browser API helpers, server handlers, upstream services and focused checks.
+- Use [the environment inventory](docs/knowledge/environment.md) for setting names and [the README](README.md) for setup and test commands.
+- Admin owns pages and its session store. Read the matching upstream contract before changing a proxy DTO or moving business rules into the UI.
+- Use [project organization](.cursor/rules/project-organization.mdc) for component conventions and [the Job Number timeline rule](.cursor/rules/job-number-timeline.mdc) for timeline work.
 
 ## Quality checkpoints
 
 This repository opts in through `.quality.config.json`. After a Claude Code, Cursor or Codex turn ends, the shared server tooling triages the changes and may auto-apply clean-code and documentation edits. It never stages or commits.
-- Tooling and playbook: `../vantage-main-server/docs/quality-checkpoints.md`.
+- Tooling and playbook: `../vantage-movers-server/docs/quality-checkpoints.md` in this workspace.
 - If a prompt carries a "Quality worker … applied edits" notice, re-read those files before editing them.
 - If `AGENT_QUALITY_CHILD=1`, you are inside the checkpoint: follow the stage prompt and never start another worker.

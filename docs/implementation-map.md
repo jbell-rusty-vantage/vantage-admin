@@ -1,0 +1,45 @@
+# Vantage Admin implementation map
+
+Vantage Admin owns the Next.js pages, Admin users and sessions, and browser-facing API handlers. The main server owns operational Leads, Bookings, Granot, outreach, reporting and Sheet Sync. Operations Server owns transportation pricing and live Mongo Health metadata. The website editor uses the isolated preview API.
+
+## Find the workflow
+
+| Start from | Implementation and proof |
+| --- | --- |
+| Leads, Bookings, Cancellations, To finish, Reconciliation, Granot lifecycle, or Verify in Master Sheet | [Lead and Booking operations](lead-operations-code-map.md) |
+| Today, Daily Operations, Outreach Desk, Priority Pool, or Insights | [Outreach and reporting](outreach-and-reporting-code-map.md) |
+| Automations and scheduled Granot freshness | [`EstimatesFreshnessCard`](../components/automations/estimates-freshness.tsx) calls [`fetchEstimatesFreshness`](../lib/api/estimatesFreshness.ts) through the main-server proxy's Owner-only `GET /api/v1/admin/granot-automation/runs/freshness`. The main server schedules and applies work. [Freshness tests](../tests/estimates-freshness.test.ts) |
+| Systems, Setup, Admin users, pricing, or website previews | [Systems and Setup](#systems-and-setup) |
+| Login, unexpected redirect, 401 or 403 from a dashboard request | [Session and API boundaries](#session-and-api-boundaries) |
+
+For navigation and active section matching, see [`dashboard-nav.tsx`](../components/layout/dashboard-nav.tsx), [`setup-links.ts`](../lib/setup/setup-links.ts) and [`next.config.ts`](../next.config.ts) for permanent redirects. The route groups `(dashboard)`, `(desk)` and `(public)` organize layouts and are omitted from browser URLs.
+
+## Session and API boundaries
+
+1. [`proxy.ts`](../proxy.ts) runs `applyAuthRouteGuard` and `applyRoleRouteGuard` from [`routeGuard.ts`](../server/auth/routeGuard.ts) for page requests. The [dashboard layout](<../app/(dashboard)/layout.tsx>) then resolves the current Mongo-backed session and mounts the dashboard shell and [query provider](../lib/query/client.tsx). The [Desk layout](<../app/(desk)/outreach-desk/layout.tsx>) owns that separate shell. Session creation, validation and refresh are in [`server/auth/session.ts`](../server/auth/session.ts); cookie handlers are under [`app/api/auth/`](../app/api/auth).
+2. Browser requests to the main server go through `/api/proxy/api/v1/…`. [`handleProxyRequest`](<../app/api/proxy/[...path]/route.ts>) resolves the current session, refreshes its cookies when needed, and checks [`canProxyVantagePath`](../server/auth/authorization.ts) by role, HTTP method and backend path. [`proxyForwardHeaders`](../server/auth/proxyForwardHeaders.ts) builds the trusted actor headers, and [`requestVantageApi`](../server/vantage-api/client.ts) calls the configured main-server origin. For Registry clients, [`registryRequestJson`](../lib/api/registryRequest.ts) maps the error envelope and request ID.
+3. Page visibility and API access have separate checks. Use the session and route handler for a 401, the role/method/path allowlist and trusted actor forwarding for a 403, and the upstream service contract for a refused operation. Dedicated pricing, Mongo Health and CMS handlers have their own gates below. The public, feature-flagged `/employee-booking` form has dedicated [options](../app/api/employee-booking/options/route.ts) and [submit](../app/api/employee-booking/submit/route.ts) handlers.
+
+For a local role or proxy change, run:
+
+```powershell
+node --import tsx --test server/auth/routeGuard.test.ts server/auth/authorization.test.ts server/auth/proxyForwardHeaders.test.ts
+```
+
+## Systems and Setup
+
+| Surface | Where to trace it |
+| --- | --- |
+| `/systems?tab=locations` (default) | [`SystemsPage`](../components/systems/systems-page.tsx) mounts locations, Reporting Sheets capacity, and the compact Operations disk reading. [`fetchSystemsLocations`, `patchSystemsLocations` and `fetchSystemsCapacity`](../lib/api/systems.ts) go through the main-server proxy to `/api/v1/admin/systems/locations` and `/api/v1/admin/systems/capacity`. The shared [capacity projection](../components/systems/database-projection.tsx) uses the main server's daily data. |
+| `/systems?tab=mongo` | [`MongoHealth`](../components/systems/mongo-health.tsx) reads summary every minute and collection inventory every five minutes while visible. [`MongoIndexDetails`](../components/systems/mongo-index-details.tsx) mounts when a collection row expands. [`fetchMongoIndexes`](../lib/api/mongoHealth.ts) calls `GET /api/mongo-health/collections/:name/indexes`. [The handler](<../app/api/mongo-health/[...path]/route.ts>) calls [`handleHealthRequest` and `healthHeaders`](../server/mongo-health/proxy.ts), requiring a current Owner and signing the exact empty-body target in the `mongo-health` scope for Operations. [Mongo Health contract](mongo-health.md) |
+| `/setup` and its sections | `/setup` redirects to Lead sources. [`SetupShell`](../components/setup/setup-shell.tsx) renders the section navigation. [Setup links](../lib/setup/setup-links.ts) list Lead sources, Lead costs, People, Merchants, Carriers, Connections, Website, Change history and Transportation pricing. Registry editors use [`lib/api/operationsRegistry.ts`](../lib/api/operationsRegistry.ts), [feature clients in `lib/api/`](../lib/api) and the main-server proxy. Admin account management uses [`/api/admin-users`](../app/api/admin-users/route.ts) and [`server/users/`](../server/users) against the Admin auth store. |
+| `/setup/transportation-pricing` | [`TransportationPricingSection`](../components/setup/transportation-pricing-section.tsx) calls [`saveConfiguration`](../lib/transportation-pricing.ts) for draft creation, draft write, preview and publish. The client calls [`/api/operations-pricing/*`](<../app/api/operations-pricing/[...path]/route.ts>). [`handlePricingRequest`](../server/operations-pricing/proxy.ts) checks current Owner access, same-origin writes and a strict allowlist. [Pricing protocol](../server/operations-pricing/protocol.ts) signs the serialized outbound body for Operations in the `transportation-pricing` scope. [Editor and retry behavior](transportation-pricing.md) |
+| `/setup/website` | [`cms-workspace.tsx`](../components/setup/website/cms-workspace.tsx) and [`cmsRequest`](../lib/api/sitePreviewCms.ts) use [`/api/site-preview-cms/*`](<../app/api/site-preview-cms/[...path]/route.ts>). [`handleCmsRequest` and `cmsTarget`](../server/site-preview/proxy.ts) gate current Owner, same-origin writes and the fixed isolated preview API. Save and restore use revision checks. The live review archive is a separate read-only view. [Website editor contract](preview-website-cms.md) |
+
+For the dedicated Operations and CMS proxy checks, run:
+
+```powershell
+node --import tsx --test tests/mongo-health.test.ts server/mongo-health/proxy.test.ts tests/transportation-pricing.test.ts server/operations-pricing/protocol.test.ts lib/api/sitePreviewCms.test.ts server/site-preview/proxy.test.ts
+```
+
+These tests exercise the Admin boundary with synthetic data and mocked upstreams. Use the workflow-specific guide for local browser verification. In the sibling checkouts, use `vantage-movers-server/docs/operations/implementation-map.md` for main-server internals and `vantage-operations-server/docs/code-map.md` for Operations API internals.

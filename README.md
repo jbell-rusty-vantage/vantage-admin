@@ -1,36 +1,26 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vantage Admin
 
-## Getting Started
+The Next.js dashboard for Leads, Bookings, Cancellations, Outreach, reporting, and Owner setup. Start at the [implementation map](docs/implementation-map.md) to trace a page or action to its component, browser client, server handler and upstream service.
 
-First, run the development server:
+## Local development
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
+Use Node 24 and pnpm 10.13.1, matching CI. Copy the example configuration to `.env.local` and supply your local Admin auth database, app secrets and upstream URLs. Use an isolated upstream for testing mutations. See the [environment inventory](docs/knowledge/environment.md).
+
+```powershell
+pnpm install --frozen-lockfile
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The dashboard opens at [http://localhost:3000](http://localhost:3000). The local-only account seed command is documented under [Seed script](docs/knowledge/environment.md#seed-script).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Verification
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```powershell
+pnpm typecheck
+pnpm test
+```
 
-## Learn More
+The offline Node test suite covers `lib/`, `server/` and `tests/`. The [implementation map](docs/implementation-map.md) links focused commands for each workflow. For browser checks, [Playwright config](playwright.config.ts) and the [local test setup](tests/e2e/global-setup.ts) define the local auth database, mocks and test server. Review those prerequisites before running `pnpm test:e2e`.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Production CI runs typecheck and the offline suite before deploy. Preview and Production are configured separately. [Production workflow](.github/workflows/vercel-admin-production.yml) · [Preview workflow](.github/workflows/vercel-admin-preview.yml)
