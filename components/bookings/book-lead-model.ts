@@ -48,8 +48,19 @@ export function leadJobNo(lead: AdminRecord | null | undefined): string {
   return lead ? text(lead.job_no) : "";
 }
 
-function normalizedJob(value: string): string {
-  return value.replace(/\s+/g, "").toUpperCase();
+/**
+ * Mirrors the server's `normalizeJobNo` (services/bookings/bookingIdentity.ts) exactly, so Admin asks for a job
+ * reason precisely when the server will require one: NFKC, runs of non-letters/digits become one space, trimmed,
+ * uppercased.
+ */
+export function normalizedJob(value: string): string {
+  return value
+    .normalize("NFKC")
+    .trim()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleUpperCase("en-US");
 }
 
 /** A fresh draft: today's date and the lead's job number. Amounts, merchant and agents always start blank. */

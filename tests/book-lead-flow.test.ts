@@ -11,6 +11,7 @@ import {
   createAttemptKeys,
   draftAfterLeadChange,
   emptyBookDraft,
+  normalizedJob,
   withSubmissionId,
   type BookDraft,
   type BookSubject,
@@ -126,4 +127,15 @@ test("the steps render: explicit choices without a lead, review rows, receipt wi
   }
   const receipt = render(createElement(BookLeadReceiptStep, { filed: { bookingId: "64c0f47e4d8b0e4444444444", reconciliationCaseId: null, replayed: false }, leadHref: "/leads?lead=x&lk=form", onAnother: () => {} }));
   assert.ok(receipt.includes("Booking filed") && receipt.includes("sheet-receipt") && receipt.includes("record=64c0f47e4d8b0e4444444444"));
+});
+
+test("the job comparison mirrors the server's normalizeJobNo, so a reason is asked for exactly when it is required", () => {
+  const cases: Array<[string, string, boolean]> = [
+    ["5562401", " 5562401 ", true],
+    ["p5562401", "P5562401", true],
+    ["P-5562401", "P 5562401", true],
+    ["5562 401", "5562401", false],
+    ["P5562401", "5562401", false],
+  ];
+  for (const [left, right, same] of cases) assert.equal(normalizedJob(left) === normalizedJob(right), same, `${left} vs ${right}`);
 });
