@@ -1,0 +1,34 @@
+/* Full-page lead and booking records (Linked Leads and Bookings mockup; components/records/record-page.tsx). */
+.rp { display: grid; gap: 12px; max-width: 1080px; }
+.rp-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.rp-back { gap: 6px; }
+.rp-step { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.rp-step__label { min-width: 64px; text-align: center; color: var(--crm-text); font-size: 13px; font-weight: 600; }
+.rp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 6px; }
+.rp-title { margin: 0; color: var(--crm-ink); font-size: 26px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.rp-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rp-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; color: var(--crm-text); font-size: 13px; }
+.rp-sub small { color: var(--crm-muted); font-size: 12px; }
+.rp-job { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.rp-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--crm-border); }
+.rp-tab { min-height: 40px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--crm-muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.rp-tab--current { border-bottom-color: var(--crm-blue); color: var(--crm-ink); }
+.rp-tab:focus-visible { outline: 2px solid var(--crm-blue); outline-offset: -2px; }
+.rp-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.rp-box { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; border: 1px solid var(--crm-border); border-radius: var(--crm-r-card); background: var(--crm-card); box-shadow: var(--crm-shadow-card); }
+.rp-box--wide { grid-column: 1 / -1; }
+.rp-box h2 { margin: 0; color: var(--crm-ink); font-size: 14px; font-weight: 700; }
+.rp-line { display: grid; grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.6fr); gap: 4px 12px; font-size: 13px; }
+.rp-line > span:first-child { color: var(--crm-muted); }
+.rp-line > span:last-child { min-width: 0; color: var(--crm-text); overflow-wrap: anywhere; }
+.rp-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.rp-ids summary { cursor: pointer; min-height: 32px; color: var(--crm-text); font-weight: 600; }
+.rp-copy { display: inline-flex; align-items: center; gap: 6px; font-family: ui-monospace, monospace; font-size: 12px; }
+
+@media (max-width: 760px) {
+  .rp-body { grid-template-columns: minmax(0, 1fr); }
+  .rp-title { font-size: 22px; }
+}
+@media (max-width: 420px) {
+  .rp-line { grid-template-columns: minmax(0, 1fr); }
+}

@@ -126,7 +126,7 @@ test("the steps render: explicit choices without a lead, review rows, receipt wi
     assert.ok(review.includes(text) || rows.some((row) => row.value.includes(text)), `review: ${text}`);
   }
   const receipt = render(createElement(BookLeadReceiptStep, { filed: { bookingId: "64c0f47e4d8b0e4444444444", reconciliationCaseId: null, replayed: false }, leadHref: "/leads?lead=x&lk=form", onAnother: () => {} }));
-  assert.ok(receipt.includes("Booking filed") && receipt.includes("sheet-receipt") && receipt.includes("record=64c0f47e4d8b0e4444444444"));
+  assert.ok(receipt.includes("Booking filed") && receipt.includes("sheet-receipt") && receipt.includes("/bookings/64c0f47e4d8b0e4444444444"));
 });
 
 test("the job comparison mirrors the server's normalizeJobNo, so a reason is asked for exactly when it is required", () => {

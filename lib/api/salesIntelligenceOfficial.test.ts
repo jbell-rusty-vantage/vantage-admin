@@ -4,16 +4,14 @@ import { apiFiltersFromUrlState } from "../../components/operational/operational
 import { officialRecordHref, salesIntelligenceReturnHref, currentSalesIntelligenceHref } from "../../components/sales-intelligence/lib/official-record";
 import type { TableQueryParams } from "./types";
 
-test("official-record hrefs stay operational with panel=summary", () => {
+test("official-record hrefs open the record page and carry the Outreach Desk return", () => {
   const href = officialRecordHref("FormLead", "lead-1", "/sales-intelligence?view=attention&outreach=abc");
-  assert.match(href, /^\/leads\?lead=lead-1&lk=form/);
+  assert.match(href, /^\/leads\/form\/lead-1\?si_return=/);
   assert.doesNotMatch(href, /database_scope/);
-  assert.match(href, /panel=summary/);
   assert.equal(href.includes("/observational"), false);
   assert.match(href, /si_return=/);
   const booking = officialRecordHref("BookedLead", "book-1");
-  assert.match(booking, /^\/bookings\?record=book-1/);
-  assert.match(booking, /panel=summary/);
+  assert.equal(booking, "/bookings/book-1");
 });
 
 test("sales intelligence return only accepts the Outreach Desk (or an old Sales Intelligence link)", () => {

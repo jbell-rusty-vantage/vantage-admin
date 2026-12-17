@@ -80,8 +80,9 @@ export function cancellationLead(item: AdminRecord): { kind: "form" | "call"; id
 }
 
 /** The booking panel on its Cancellation tab: where a cancellation card click goes. */
+/** The booking's full page, where its Cancellation block sits on the Overview. */
 export function bookingPanelHref(bookingId: string): string {
-  return `/bookings?record=${encodeURIComponent(bookingId)}&panel=cancellation`;
+  return `/bookings/${encodeURIComponent(bookingId)}`;
 }
 
 export function masterCancelledChip(item: AdminRecord): BookingEvidence | null {

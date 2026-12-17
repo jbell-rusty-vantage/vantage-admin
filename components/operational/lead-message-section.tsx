@@ -2,13 +2,15 @@
 
 import { FeedbackMessage } from "@/components/ui/feedback";
 import { DetailGrid, DetailItem } from "@/components/record-detail/detail-section";
-import { OPERATIONAL_COPY, leadMessageSentValue } from "@/components/operational/operational-copy";
+import { OPERATIONAL_COPY } from "@/components/operational/operational-copy";
+import { leadSmsEvidence } from "@/components/leads/lead-card-model";
 import { formatDate, formatPlain, getValue } from "@/components/operational/operational-helpers";
 import type { AdminRecord } from "@/lib/api/admin";
 
 export function LeadMessageSection({ record }: { record: AdminRecord }) {
   const message = getValue(record, "sms_message");
-  const sent = leadMessageSentValue(record.sms_message_sent === true);
+  // Unknown is never shown as unsent: only a stored false reads "Not sent".
+  const sent = leadSmsEvidence(record).label;
 
   if (!message || typeof message !== "object" || Array.isArray(message)) {
     return (

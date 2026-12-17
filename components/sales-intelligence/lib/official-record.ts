@@ -12,9 +12,9 @@ export function officialRecordHref(
   id: string,
   returnTo?: string | null,
 ) {
-  const href = `${recordHref(RECORD_TYPE_BY_MODEL[model], id)}&panel=summary`;
+  const href = recordHref(RECORD_TYPE_BY_MODEL[model], id) ?? "";
   if (!returnTo) return href;
-  return `${href}&si_return=${encodeURIComponent(returnTo)}`;
+  return `${href}${href.includes("?") ? "&" : "?"}si_return=${encodeURIComponent(returnTo)}`;
 }
 
 export function salesIntelligenceReturnHref(search: string | URLSearchParams | null | undefined) {

@@ -117,18 +117,18 @@ test("cancellation card: red cross and the doc 03 zones", () => {
   assert.match(html, /Stripe · recorded by Rusty/);
   assert.match(html, /title="Customer found a cheaper local mover and asked for the deposit back\.\nSecond line\."/);
   assert.match(html, /Master Cancelled · pending/);
-  assert.match(html, /href="\/bookings\?record=507f1f77bcf86cd799439041&amp;panel=cancellation"/);
-  assert.match(html, /href="\/leads\?lead=507f1f77bcf86cd799439031&amp;lk=form"/);
+  assert.match(html, /href="\/bookings\/507f1f77bcf86cd799439041"/);
+  assert.match(html, /href="\/leads\/form\/507f1f77bcf86cd799439031"/);
 });
 
 test("the card click goes to the booking's Cancellation tab, else the cancellations panel", () => {
-  assert.equal(bookingPanelHref("b1"), "/bookings?record=b1&panel=cancellation");
+  assert.equal(bookingPanelHref("b1"), "/bookings/b1");
   const calls: string[] = [];
   // Rendering is static, so exercise the handlers through the pure rule the card uses.
   const withBooking = cancellation.booked_lead as { _id: string } | undefined;
   assert.ok(withBooking?._id);
   calls.push(bookingPanelHref(withBooking._id));
-  assert.deepEqual(calls, ["/bookings?record=507f1f77bcf86cd799439041&panel=cancellation"]);
+  assert.deepEqual(calls, ["/bookings/507f1f77bcf86cd799439041"]);
   // Without a populated booking there is no Booking link: the fallback panel is the only way in.
   const html = render({ ...cancellation, booked_lead: undefined });
   assert.doesNotMatch(html, /Booking ›/);

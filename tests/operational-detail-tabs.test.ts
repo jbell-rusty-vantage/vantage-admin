@@ -256,7 +256,7 @@ test("Form Lead without a Lead Message uses the empty-state sentence", () => {
     }),
   );
   assert.match(html, /No Lead Message is associated with this Form Lead\./);
-  assert.match(html, /False/);
+  assert.match(html, /Not sent/, "a stored false reads Not sent");
   assert.doesNotMatch(html, /Message data/);
 });
 

@@ -77,7 +77,7 @@ function LinkedRecordValue({ href, label }: { href: string; label: string }) {
   );
 }
 
-function summaryLinkedFacts(
+export function summaryLinkedFacts(
   uiResource: UiResource,
   record: AdminRecord,
 ): { key: string; label: string; href: string; linkLabel: string }[] {
@@ -120,7 +120,7 @@ function summaryLinkedFacts(
   return facts;
 }
 
-function resolveReceiverAgentId(record: AdminRecord): string {
+export function resolveReceiverAgentId(record: AdminRecord): string {
   const value = getValue(record, "receiver_agent");
   if (typeof value === "string" && value.trim()) {
     return value;
@@ -132,7 +132,7 @@ function resolveReceiverAgentId(record: AdminRecord): string {
   return "";
 }
 
-function formatSalesRep(record: AdminRecord): string {
+export function formatSalesRep(record: AdminRecord): string {
   const snapshot = getValue(record, "receiver_agent_name_snapshot");
   if (typeof snapshot === "string" && snapshot.trim()) {
     return snapshot.trim();
@@ -209,7 +209,7 @@ function hasDisplayValue(value: unknown): boolean {
   return true;
 }
 
-function EditForm({
+export function EditForm({
   config,
   record,
   resource,
@@ -394,7 +394,7 @@ function ContactTab({
 }
 
 /** A cancelled booking's cancellation (the populated `cancelled`), with a link to the cancellation's own record. */
-function CancellationTab({ record }: { record: AdminRecord }) {
+export function CancellationTab({ record }: { record: AdminRecord }) {
   const copy = BOOKINGS_COPY.cancellationTab;
   const cancelled = getValue(record, "cancelled");
   const href = linkedContextHref("bookings", "cancelled", record);
@@ -420,7 +420,7 @@ function CancellationTab({ record }: { record: AdminRecord }) {
   );
 }
 
-function SourceTab({
+export function SourceTab({
   uiResource,
   record,
   granularityLabelByKey,

@@ -2,17 +2,18 @@
 
 import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter, useSearchParams } from "next/navigation";
+import { leadPageHref } from "@/components/operational/record-href";
+import { listQuery, tabFromPanel } from "@/components/records/record-nav";
+import { rememberListScroll, useRestoreListScroll } from "@/components/records/list-scroll";
+import { useLeadPipeline } from "./use-lead-pipeline";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, FileText, ListChecks, Phone, Plus, Users } from "lucide-react";
 import { CreateLeadForm } from "@/components/manual/create-lead-form";
 import { useDashboardRole } from "@/components/layout/dashboard-role-context";
-import { operationalConfigs, withFacetOptions } from "@/components/operational/operational-configs";
-import { DetailPanel } from "@/components/operational/operational-detail-panel";
 import { duplicateReadOnlyBannerCopy } from "@/components/operational/operational-copy";
 import { invalidateOperationalMutations } from "@/components/operational/operational-helpers";
 import { SheetContainsPanel } from "@/components/operational/sheet-contains-panel";
-import type { DetailTabKey } from "@/components/operational/visible-detail-tabs";
 import { formatCount } from "@/components/ui/crm/format";
 import {
   ActiveFilterChips,
@@ -39,19 +40,13 @@ import {
 } from "@/components/ui/crm/primitives";
 import {
   fetchAdminDetail,
-  fetchAdminList,
   getRecordId,
   updateLeadNoSync,
   updateProductionRecord,
-  type AdminRecord,
 } from "@/lib/api/admin";
 import { useFacetOptions } from "@/lib/api/facets";
 import {
-  effectiveLeadKinds,
   leadClientNarrowing,
-  leadListFilters,
-  mergeLeadPages,
-  tagLeadItems,
   type LeadItem,
   type LeadKind,
   type LeadSort,
@@ -59,25 +54,10 @@ import {
   type LeadShow,
 } from "@/lib/api/leads";
 import { LOCAL_TYPE_OPTIONS, MOVE_SIZE_OPTIONS } from "@/lib/constants/domain";
-import { queryKeys } from "@/lib/query/keys";
 import { LeadCard } from "./lead-card";
 import { LeadRow, LeadRowHeader } from "./lead-row";
-import { isBadLead, isUnassigned } from "./lead-card-model";
 import { LEADS_COPY } from "./leads-copy";
 import { activeLeadFilters, CLEAR_ALL_FILTERS, leadsUrlUpdate, parseLeadsUrl, type LeadsUrlState } from "./leads-url";
-
-function useLeadList(kind: LeadKind, enabled: boolean, filters: ReturnType<typeof leadListFilters>) {
-  const resource = kind === "form" ? "form-leads" : "call-leads";
-  return useInfiniteQuery({
-    queryKey: queryKeys.lists.resource(`leads-${kind}`, filters),
-    enabled,
-    initialPageParam: 1,
-    queryFn: ({ pageParam }) => fetchAdminList<AdminRecord>(resource, { ...filters, page: Number(pageParam) }),
-    getNextPageParam: (lastPage) => (lastPage.has_next_page ? lastPage.page + 1 : undefined),
-    // A filter or search change keeps the current cards on screen until the next list arrives (no skeleton flash).
-    placeholderData: keepPreviousData,
-  });
-}
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
@@ -117,58 +97,20 @@ export function LeadsWorkspace() {
   );
   const agentLabelById = useMemo(() => new Map(rosterAll.map((option) => [option.value, option.label])), [rosterAll]);
 
-  // ---- The two lists ----------------------------------------------------------------------------------------
-  const kinds = effectiveLeadKinds(state, feedChannel);
-  const formEnabled = kinds.includes("form");
-  const callEnabled = kinds.includes("call");
-  const formFilters = useMemo(() => leadListFilters(state, "form"), [state]);
-  const callFilters = useMemo(() => leadListFilters(state, "call"), [state]);
-  const formQuery = useLeadList("form", formEnabled, formFilters);
-  const callQuery = useLeadList("call", callEnabled, callFilters);
-
-  const formItems = useMemo(
-    () => (formEnabled ? tagLeadItems(formQuery.data?.pages.flatMap((page) => page.items) ?? [], "form") : []),
-    [formEnabled, formQuery.data],
-  );
-  const callItems = useMemo(
-    () => (callEnabled ? tagLeadItems(callQuery.data?.pages.flatMap((page) => page.items) ?? [], "call") : []),
-    [callEnabled, callQuery.data],
-  );
-  const formExhausted = !formEnabled || formQuery.isError || (formQuery.isSuccess && !formQuery.hasNextPage);
-  const callExhausted = !callEnabled || callQuery.isError || (callQuery.isSuccess && !callQuery.hasNextPage);
-  const merged = useMemo(
-    () => mergeLeadPages(formItems, callItems, { sort: state.sort, formExhausted, callExhausted }),
-    [formItems, callItems, state.sort, formExhausted, callExhausted],
-  );
+  // ---- The two lists, merged in the list's order (shared with the lead's full page) ------------------------
+  const pipeline = useLeadPipeline(state);
+  const { formQuery, callQuery, formItems, callItems, visibleItems, canFetchMore, isLoading, isRefreshing, loadError } = pipeline;
+  const { formTotal, callTotal, totalsExact, sumTotal } = pipeline;
   const narrowing = leadClientNarrowing(state);
-  const visibleItems = useMemo(
-    () =>
-      merged.items.filter((item) => (!narrowing.bad || isBadLead(item)) && (!narrowing.unassigned || isUnassigned(item))),
-    [merged.items, narrowing.bad, narrowing.unassigned],
-  );
-
-  const frontierQuery = merged.frontier === "form" ? formQuery : merged.frontier === "call" ? callQuery : null;
-  const canFetchMore = Boolean(frontierQuery?.hasNextPage && !frontierQuery.isFetchingNextPage);
   const sentinelRef = useInfiniteScroll({
     canFetchMore,
-    fetchMore: () => {
-      void frontierQuery?.fetchNextPage();
-    },
+    fetchMore: pipeline.fetchMore,
     visibleCount: visibleItems.length,
   });
 
-  const isLoading = (formEnabled && formQuery.isLoading) || (callEnabled && callQuery.isLoading);
-  const isRefreshing =
-    (formEnabled && formQuery.isPlaceholderData && formQuery.isFetching) || (callEnabled && callQuery.isPlaceholderData && callQuery.isFetching);
-  const loadError = (formEnabled && formQuery.isError ? formQuery.error : null) ?? (callEnabled && callQuery.isError ? callQuery.error : null);
-
-  const lastTotal = (query: typeof formQuery) => query.data?.pages[query.data.pages.length - 1]?.total;
-  const formTotal = formEnabled ? lastTotal(formQuery) : 0;
-  const callTotal = callEnabled ? lastTotal(callQuery) : 0;
-  const totalsExact = !narrowing.bad && !narrowing.unassigned;
-  const sumTotal = typeof formTotal === "number" && typeof callTotal === "number" ? formTotal + callTotal : null;
-
-  // ---- Panel ------------------------------------------------------------------------------------------------
+  // ---- A lead opens its own page (Owner, December 17); old drawer links (`?lead=`) redirect there ------------
+  const router = useRouter();
+  const listSearch = listQuery(searchParams ?? new URLSearchParams());
   const resolveQuery = useQuery({
     queryKey: ["leads", "resolve-kind", state.lead],
     enabled: Boolean(state.lead) && !state.lk,
@@ -183,24 +125,19 @@ export function LeadsWorkspace() {
       }
     },
   });
+  const redirectKind = state.lk ?? resolveQuery.data ?? null;
   useEffect(() => {
-    if (state.lead && !state.lk && resolveQuery.data) update({ lk: resolveQuery.data }, { replace: true });
-  }, [resolveQuery.data, state.lead, state.lk, update]);
-
-  const panelKind: LeadKind | null = state.lead ? state.lk : null;
-  const panelRecord = useMemo<AdminRecord | null>(() => {
-    if (!state.lead || !panelKind) return null;
-    const pool = panelKind === "form" ? formItems : callItems;
-    return pool.find((item) => getRecordId(item) === state.lead) ?? { _id: state.lead, __url_placeholder: true };
-  }, [state.lead, panelKind, formItems, callItems]);
-  const panelUiResource = panelKind === "call" ? (state.show === "duplicates" ? "duplicate-call-leads" : "call-leads") : state.show === "duplicates" ? "duplicate-form-leads" : "form-leads";
-  const panelConfig = useMemo(() => withFacetOptions(operationalConfigs[panelUiResource], facets), [panelUiResource, facets]);
+    if (state.lead && redirectKind) router.replace(leadPageHref(redirectKind, state.lead, listSearch, tabFromPanel(state.panel)));
+  }, [redirectKind, state.lead, state.panel, listSearch, router]);
+  useRestoreListScroll(`/leads${listSearch}`, visibleItems.length > 0);
   const openLead = useCallback(
-    (item: LeadItem) => update({ lead: getRecordId(item), lk: item.__kind, panel: "summary" }, { replace: false }),
-    [update],
+    (item: LeadItem) => {
+      // Back on the record page returns here, to the same filters and scroll position.
+      rememberListScroll(`/leads${listSearch}`);
+      router.push(leadPageHref(item.__kind, getRecordId(item), listSearch));
+    },
+    [router, listSearch],
   );
-  const closePanel = useCallback(() => update({ lead: null, lk: null, panel: null }), [update]);
-  const onPanelChange = useCallback((panel: DetailTabKey) => update({ panel }), [update]);
 
   // ---- Card actions -----------------------------------------------------------------------------------------
   const [actionError, setActionError] = useState<string | null>(null);
@@ -414,7 +351,7 @@ export function LeadsWorkspace() {
           void callQuery.refetch();
         }}
         canFetchMore={canFetchMore}
-        fetchingMore={Boolean(frontierQuery?.isFetchingNextPage)}
+        fetchingMore={pipeline.fetchingMore}
         sentinelRef={sentinelRef}
         density={density}
         copy={LEADS_COPY}
@@ -434,7 +371,7 @@ export function LeadsWorkspace() {
             return (
               <LeadRow
                 item={item}
-                active={state.lead === id}
+                active={false}
                 granularityLabelByKey={facets.granularityLabelByKey}
                 companyLabelBySlug={companyLabelBySlug}
                 selectMode={verify.selectMode}
@@ -450,7 +387,7 @@ export function LeadsWorkspace() {
           return (
             <LeadCard
               item={item}
-              active={state.lead === id}
+              active={false}
               granularityLabelByKey={facets.granularityLabelByKey}
               companyLabelBySlug={companyLabelBySlug}
               selectMode={verify.selectMode}
@@ -467,21 +404,6 @@ export function LeadsWorkspace() {
         }}
       />
 
-      {panelKind && panelRecord ? (
-        <DetailPanel
-          config={panelConfig}
-          resource={panelKind === "form" ? "form-leads" : "call-leads"}
-          uiResource={panelUiResource}
-          selected={panelRecord}
-          filters={{ ...leadListFilters(state, panelKind), page: 1 }}
-          requestedPanel={state.panel ?? undefined}
-          onPanelChange={onPanelChange}
-          onClose={closePanel}
-          readOnly={Boolean(panelConfig.readOnly)}
-          canDelete={false}
-          onRequestDelete={() => undefined}
-        />
-      ) : null}
 
       <SheetContainsPanel
         open={verify.open}

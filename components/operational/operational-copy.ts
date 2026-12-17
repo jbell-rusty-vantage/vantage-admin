@@ -161,10 +161,6 @@ export function detailTabLabel(tab: DetailTabKey, uiResource: UiResource): strin
   return OPERATIONAL_COPY.tabs[tab];
 }
 
-export function leadMessageSentValue(sent: boolean | undefined): string {
-  return sent === true ? OPERATIONAL_COPY.leadMessage.sentTrue : OPERATIONAL_COPY.leadMessage.sentFalse;
-}
-
 export function deleteSuccessCopy(resource: "bookings" | "cancellations", hasCancellation: boolean): string {
   if (resource === "cancellations") {
     return OPERATIONAL_COPY.deleteSuccess.cancellation;
