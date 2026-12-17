@@ -142,6 +142,12 @@ test("freshness chips follow capture state, not the stream", () => {
     ["sms", "Not connected", "gray"],
   ]);
   assert.equal(chips[0]?.title, "Moving software observed 4 min ago");
+  const [, , offHours] = freshnessChips({
+    calls: { state: "fresh", last_updated_at: null, known_complete_through: null, age_seconds: 60, reason: null },
+    sms: { state: "off_hours", last_updated_at: null, known_complete_through: null, age_seconds: 9000, reason: "outside_staffed_hours" },
+    granot: { state: "observed", last_observed_at: AS_OF, age_seconds: 240 },
+  });
+  assert.deepEqual([offHours?.label, offHours?.tone, offHours?.title], ["Off hours", "gray", "RingCentral SMS is paused overnight. Checks resume at 7:45 AM."]);
 });
 
 test("channel cells render the server status; overdue duration is display interpolation", () => {

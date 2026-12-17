@@ -173,6 +173,8 @@ function captureChip(key: "calls" | "sms", source: string, value: SalesOutreachC
       return { key, source, label: t.synced, tone: "green", title: age ? deskCopy.freshness.updated(source, age) : source };
     case "delayed":
       return { key, source, label: t.delayed, tone: "amber", title: why(known ? deskCopy.freshness.completeThrough(source, known) : deskCopy.freshness.delayed(source)) };
+    case "off_hours":
+      return { key, source, label: t.offHours, tone: "gray", title: deskCopy.freshness.offHours(source, known) };
     case "not_connected":
       return { key, source, label: t.notConnected, tone: "gray", title: why(deskCopy.freshness.notConnected(source)) };
     default:

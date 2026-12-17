@@ -65,6 +65,7 @@ export const deskCopy = {
     day: (n: number) => `Day ${n}`,
     synced: "Synced",
     delayed: "Delayed",
+    offHours: "Off hours",
     notConnected: "Not connected",
     goalReached: "Goal reached",
     overdue: "Overdue",
@@ -135,6 +136,8 @@ export const deskCopy = {
     observed: (age: string) => `Moving software observed ${age}`,
     completeThrough: (source: string, at: string) => `${source} is complete through ${at}`,
     delayed: (source: string) => `${source} is delayed`,
+    /** SMS outside the 07:45–8:30 PM New York checks: "RingCentral SMS is complete through 8:29 PM. Checks resume at 7:45 AM." */
+    offHours: (source: string, at: string | null) => `${at ? `${source} is complete through ${at}` : `${source} is paused overnight`}. Checks resume at 7:45 AM.`,
     notConnected: (source: string) => `${source} is not connected`,
     unknown: (source: string) => `${source} status is unknown`,
     /** The chip tooltip with the server's reason in words: "RingCentral calls is delayed — no live call events …". */
@@ -151,6 +154,7 @@ export const deskCopy = {
       no_capture_state: "capture hasn't run yet",
       rep_sms_capture_disabled: "rep SMS capture is switched off",
       no_mailbox_synced: "no rep SMS mailbox has synced yet",
+      outside_staffed_hours: "outside staffed hours",
       mailbox_without_coverage: "a rep SMS mailbox hasn't synced yet",
     } as Record<string, string>,
     reasonFallback: "RingCentral reported a sync problem",
