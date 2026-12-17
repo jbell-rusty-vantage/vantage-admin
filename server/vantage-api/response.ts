@@ -36,7 +36,16 @@ type BackendEnvelope<T> =
       registry_code?: string;
       remediation?: unknown;
       request_id?: string;
+      existing_cancellation_id?: unknown;
+      booked_lead_id?: unknown;
     };
+
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
+
+/** Only a well-formed record id is carried forward; anything else is dropped. */
+function objectIdOrUndefined(value: unknown): string | undefined {
+  return typeof value === "string" && OBJECT_ID.test(value) ? value : undefined;
+}
 
 function isJsonContentType(contentType: string | null): boolean {
   return contentType?.toLowerCase().includes("application/json") ?? false;
@@ -133,6 +142,8 @@ export async function parseVantageApiResponse<T = unknown>(
           remediation: envelope.remediation,
           responseType: contentType ?? undefined,
           path,
+          existingCancellationId: objectIdOrUndefined(envelope.existing_cancellation_id),
+          bookedLeadId: objectIdOrUndefined(envelope.booked_lead_id),
         });
       }
 

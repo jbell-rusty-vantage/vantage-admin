@@ -1,20 +1,22 @@
 "use client";
 /**
- * Record a cancellation (doc 03 "Record a cancellation (one sheet)"): one screen, three numbered blocks, one button.
- * Entry points: `?booked_lead=<id>` from a booking card, or the booking picker when the page opens without one.
- * It sends the same body to the same endpoint as the retired form (`createCancellation`). Nothing is pre-filled except
- * the date and, when the signed-in user matches a roster name, Recorded by.
+ * Record cancellation (Booking workflows mockup, "Booking → Cancellation"): 1 · Details → 2 · Review → 3 · Receipt.
+ * Entry points: `?booked_lead=<id>` from a booking's Record cancellation action, or the booking picker when the page
+ * opens without one. It sends the same body to the same endpoint as before (`createCancellation`). Nothing is
+ * pre-filled except the date and, when the signed-in user matches a roster name, Recorded by. Going back from Review
+ * keeps the draft. A repeat submit whose first answer was lost gets the server's "already cancelled" 409, which names
+ * the existing cancellation; the Receipt then shows that cancellation instead of an error.
  */
 import Link from "next/link";
-import { SheetWriteReceipt } from "@/components/records/sheet-write-receipt";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, CircleAlert } from "lucide-react";
-import { bookDateText, bookingName, bookingSourceText, canRecordCancellation, isCancelledBooking, moneyText } from "@/components/bookings/booking-card-model";
+import { Check, CircleAlert, Info } from "lucide-react";
+import { bookDateText, bookingName, bookingSourceText, cancellationIdOf, canRecordCancellation, isCancelledBooking, moneyText } from "@/components/bookings/booking-card-model";
 import { invalidateOperationalMutations, stringValue } from "@/components/operational/operational-helpers";
-import { relatedRecordId } from "@/components/operational/related-record-nav";
-import { Avatar, Chip, CrmCard, CrmSelect, IconBadge, Notice, PageHeader, ReadFailure, SkeletonLine } from "@/components/ui/crm/primitives";
+import { BookingFlowNote, BookingFlowProgress, BookingFlowReview, type BookingFlowStep } from "@/components/records/booking-flow";
+import { SheetWriteReceipt } from "@/components/records/sheet-write-receipt";
+import { CrmCard, CrmSelect, Chip, Notice, PageHeader, ReadFailure, SkeletonLine } from "@/components/ui/crm/primitives";
 import { createCancellation, fetchAdminDetail, type AdminRecord } from "@/lib/api/admin";
 import { useFacetOptions } from "@/lib/api/facets";
 import { CANCELLATION_REASON_OPTIONS } from "@/lib/constants/domain";
@@ -23,25 +25,202 @@ import { queryKeys } from "@/lib/query/keys";
 import { BookingPicker } from "./booking-picker";
 import { bookingPanelHref } from "./cancellation-card-model";
 import { RECORD_CANCELLATION_COPY as COPY, reasonLabel } from "./cancellations-copy";
-import { buildCancellationPayload, defaultRecordedBy, reviewLine } from "./record-cancellation-model";
+import {
+  buildCancellationPayload,
+  cancellationOutcome,
+  cancellationReviewRows,
+  defaultRecordedBy,
+  type CancellationOutcome,
+  type CancellationPayload,
+} from "./record-cancellation-model";
 
-type Done = { cancellationId: string | null; bookingId: string; name: string };
+function cancellationHref(id: string | null): string {
+  return id ? `/bookings/cancellations?record=${encodeURIComponent(id)}` : "/bookings/cancellations";
+}
 
-function BlockHeading({ number, children }: { number: number; children: string }) {
+/** The booking the cancellation is for: customer, job #, booked date, binder and deposit for reference. */
+export function CancellationBookingSummary({ record }: { record: AdminRecord }) {
+  const job = stringValue(record.job_no);
+  const agent = stringValue(record.agent);
+  const source = bookingSourceText(record) ?? stringValue(record.merchant);
   return (
-    <h3 style={{ display: "flex", alignItems: "center", gap: 10, margin: 0, fontSize: 16, fontWeight: 800 }}>
-      <span
-        aria-hidden="true"
-        style={{ display: "inline-flex", width: 26, height: 26, alignItems: "center", justifyContent: "center", borderRadius: 999, background: "var(--crm-blue-100)", color: "var(--crm-blue-ink)", fontSize: 13 }}
-      >
-        {number}
-      </span>
-      {children}
-    </h3>
+    <div className="bf-subject" data-testid="cancellation-booking-facts">
+      <div className="bf-subject__head">
+        <span className="bf-subject__name">{bookingName(record)}</span>
+        {job ? <span className="sheet-receipt__job">{`${COPY.job} #${job}`}</span> : null}
+      </div>
+      <div className="bf-subject__facts">
+        <span>{`${COPY.booked} ${bookDateText(record)}`}</span>
+        <span>{`${moneyText(record.total_binder_amount)} ${COPY.binder}`}</span>
+        <span>{`${moneyText(record.deposit_amount)} ${COPY.deposit}`}</span>
+        {source ? <span>{source}</span> : null}
+        {agent ? <span>{agent}</span> : null}
+      </div>
+      <small>{COPY.noPayment}</small>
+    </div>
   );
 }
 
-function CancelSheet({
+export type CancellationDraftState = { cancelDate: string; refund: string; reason: string; notes: string; by: string };
+
+export function CancellationDetailsStep({
+  record,
+  draft,
+  onChange,
+  byOptions,
+  error,
+  onReview,
+  onChangeBooking,
+}: {
+  record: AdminRecord;
+  draft: CancellationDraftState;
+  onChange: (patch: Partial<CancellationDraftState>) => void;
+  byOptions: Array<{ value: string; label: string }>;
+  error: string | null;
+  onReview: () => void;
+  onChangeBooking: () => void;
+}) {
+  const deposit = moneyText(record.deposit_amount);
+  return (
+    <form
+      className="bf"
+      data-testid="cancellation-details"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        onReview();
+      }}
+    >
+      <div className="bf-fields">
+        <label className="bf-field">
+          <span className="bf-field__label">{COPY.cancelDate}</span>
+          <input type="date" className="crm-input" value={draft.cancelDate} onChange={(event) => onChange({ cancelDate: event.target.value })} required />
+        </label>
+        <div className="bf-field">
+          <label htmlFor="cancellation-refund">
+            <span className="bf-field__label">{COPY.refund}</span>
+          </label>
+          <input
+            id="cancellation-refund"
+            type="text"
+            inputMode="decimal"
+            className="crm-input"
+            value={draft.refund}
+            onChange={(event) => onChange({ refund: event.target.value })}
+            aria-describedby="cancellation-refund-hint cancellation-refund-ref"
+            required
+          />
+          <span id="cancellation-refund-hint" className="bf-field__hint">{COPY.refundHint}</span>
+          <span id="cancellation-refund-ref" className="bf-field__ref">{COPY.depositReference(deposit)}</span>
+        </div>
+        <div className="bf-field bf-field--wide">
+          <span className="bf-field__label" id="cancellation-reason-label">{COPY.reasonLabel}</span>
+          <div className="bf-reasons" role="group" aria-labelledby="cancellation-reason-label">
+            {CANCELLATION_REASON_OPTIONS.map((option) => (
+              <Chip key={option.value} active={draft.reason === option.value} onClick={() => onChange({ reason: option.value })}>
+                {reasonLabel(option.value) ?? option.value}
+              </Chip>
+            ))}
+          </div>
+        </div>
+        <div className="bf-field">
+          <span className="bf-field__label">{COPY.recordedBy}</span>
+          <CrmSelect label={COPY.recordedBy} value={draft.by} options={byOptions} active={Boolean(draft.by)} onChange={(next) => onChange({ by: next })} />
+        </div>
+        <label className="bf-field bf-field--wide">
+          <span className="bf-field__label">{COPY.notes}</span>
+          <textarea className="crm-input" rows={3} value={draft.notes} onChange={(event) => onChange({ notes: event.target.value })} />
+        </label>
+      </div>
+      {error ? (
+        <p className="bf-error" role="alert" data-testid="cancellation-details-error">
+          {error}
+        </p>
+      ) : null}
+      <div className="bf-actions">
+        <button type="button" className="crm-button crm-button--quiet" onClick={onChangeBooking}>
+          {COPY.changeBooking}
+        </button>
+        <div className="bf-actions__end">
+          <Link href={bookingPanelHref(stringValue(record._id) ?? stringValue(record.id) ?? "")} className="crm-button crm-button--quiet">
+            {COPY.keepBooking}
+          </Link>
+          <button type="submit" className="crm-button crm-button--primary">
+            {COPY.toReview}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+export function CancellationReviewStep({
+  rows,
+  error,
+  pending,
+  onEdit,
+  onSubmit,
+}: {
+  rows: Array<{ label: string; value: string }>;
+  error: string | null;
+  pending: boolean;
+  onEdit: () => void;
+  onSubmit: () => void;
+}) {
+  return (
+    <div className="bf" data-testid="cancellation-review">
+      <BookingFlowReview rows={rows} testId="cancellation-review-rows" />
+      <BookingFlowNote testId="cancellation-review-copy">
+        <p>{COPY.reviewCopy}</p>
+      </BookingFlowNote>
+      {error ? (
+        <div className="bf">
+          <ReadFailure what={COPY.failed} error={error} inset />
+          <p className="bf-field__hint" style={{ margin: 0 }}>{COPY.retryHint}</p>
+        </div>
+      ) : null}
+      <div className="bf-actions">
+        <button type="button" className="crm-button crm-button--quiet" onClick={onEdit} disabled={pending}>
+          {COPY.editDetails}
+        </button>
+        <div className="bf-actions__end">
+          <button type="button" className="crm-button crm-button--danger" onClick={onSubmit} disabled={pending} data-testid="cancellation-submit">
+            {pending ? COPY.submitting : COPY.submit}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CancellationReceiptStep({ outcome, onAnother }: { outcome: CancellationOutcome; onAnother: () => void }) {
+  return (
+    <div className="bf" data-testid="cancellation-receipt" data-already={outcome.alreadyRecorded ? "true" : "false"}>
+      <BookingFlowProgress step="receipt" />
+      {outcome.alreadyRecorded ? (
+        <Notice icon={Info} title={COPY.alreadyTitle} tone="amber" testId="cancellation-already-recorded">
+          <p style={{ margin: 0 }}>{COPY.alreadyBody}</p>
+        </Notice>
+      ) : (
+        <Notice icon={Check} title={COPY.doneTitle} tone="green" testId="cancellation-recorded" />
+      )}
+      {outcome.cancellationId ? <SheetWriteReceipt entityModel="CancelledLead" entityId={outcome.cancellationId} /> : null}
+      <div className="crm-toolbar">
+        <Link href={cancellationHref(outcome.cancellationId)} className="crm-button crm-button--quiet crm-button--sm">
+          {COPY.doneCancellation}
+        </Link>
+        <Link href={bookingPanelHref(outcome.bookingId)} className="crm-button crm-button--quiet crm-button--sm">
+          {COPY.doneBooking}
+        </Link>
+        <button type="button" className="crm-button crm-button--quiet crm-button--sm" onClick={onAnother}>
+          {COPY.another}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CancelFlow({
   bookingId,
   adminEmail,
   onChangeBooking,
@@ -50,7 +229,7 @@ function CancelSheet({
   bookingId: string;
   adminEmail: string | null;
   onChangeBooking: () => void;
-  onDone: (done: Done) => void;
+  onDone: (outcome: CancellationOutcome) => void;
 }) {
   const queryClient = useQueryClient();
   const facets = useFacetOptions();
@@ -59,11 +238,10 @@ function CancelSheet({
     queryFn: () => fetchAdminDetail<AdminRecord>("booked-leads", bookingId),
   });
 
-  const [cancelDate, setCancelDate] = useState(() => floridaCalendarDateInputValue());
-  const [refund, setRefund] = useState("");
-  const [reason, setReason] = useState("");
-  const [notes, setNotes] = useState("");
+  const [step, setStep] = useState<Exclude<BookingFlowStep, "receipt">>("details");
+  const [fields, setFields] = useState(() => ({ cancelDate: floridaCalendarDateInputValue(), refund: "", reason: "", notes: "" }));
   const [byOverride, setByOverride] = useState<string | null>(null);
+  const [reviewed, setReviewed] = useState<CancellationPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const rosterNames = facets.agentOptions.map((option) => option.value);
@@ -76,14 +254,9 @@ function CancelSheet({
 
   const mutation = useMutation({
     mutationFn: createCancellation,
-    onSuccess: async (response, payload) => {
+    onSuccess: async (result, payload) => {
       await invalidateOperationalMutations(queryClient);
-      const created = response && typeof response === "object" ? (response as AdminRecord) : {};
-      onDone({
-        cancellationId: relatedRecordId(created._id ?? created.id),
-        bookingId: relatedRecordId(created.booked_lead) ?? String(payload.booked_lead ?? bookingId),
-        name: booking.data ? bookingName(booking.data) : "",
-      });
+      onDone(cancellationOutcome(result, String(payload.booked_lead ?? bookingId)));
     },
     onError: (failure) => setError(failure instanceof Error ? failure.message : COPY.failed),
   });
@@ -112,112 +285,73 @@ function CancelSheet({
 
   const record = booking.data;
   const name = bookingName(record);
-  const job = stringValue(record.job_no);
-  const agent = stringValue(record.agent);
-  const source = bookingSourceText(record) ?? stringValue(record.merchant);
-  const blocked = isCancelledBooking(record) ? COPY.alreadyCancelled : !canRecordCancellation(record) ? COPY.referralBlocked : null;
-  const deposit = moneyText(record.deposit_amount);
+  const existing = isCancelledBooking(record) ? cancellationIdOf(record) : null;
 
-  const submit = () => {
-    const built = buildCancellationPayload({ bookingId, cancelDate, refund, reason, by, notes });
-    if (!built.ok) {
-      setError(built.error);
-      return;
-    }
-    setError(null);
-    mutation.mutate(built.payload);
-  };
+  let body;
+  if (isCancelledBooking(record)) {
+    body = (
+      <Notice icon={CircleAlert} title={COPY.alreadyCancelled} tone="amber" testId="cancellation-blocked">
+        <Link href={cancellationHref(existing)} className="crm-button crm-button--quiet crm-button--sm">
+          {COPY.openExisting}
+        </Link>
+      </Notice>
+    );
+  } else if (!canRecordCancellation(record)) {
+    body = (
+      <Notice icon={CircleAlert} title={COPY.referralBlocked} tone="amber" testId="cancellation-blocked">
+        <p style={{ margin: 0 }}>{COPY.referralBlockedHint}</p>
+      </Notice>
+    );
+  } else if (step === "review" && reviewed) {
+    body = (
+      <CancellationReviewStep
+        rows={cancellationReviewRows(reviewed, { customer: name, deposit: moneyText(record.deposit_amount) })}
+        error={error}
+        pending={mutation.isPending}
+        onEdit={() => {
+          setError(null);
+          setStep("details");
+        }}
+        onSubmit={() => {
+          setError(null);
+          mutation.mutate(reviewed);
+        }}
+      />
+    );
+  } else {
+    body = (
+      <CancellationDetailsStep
+        record={record}
+        draft={{ ...fields, by }}
+        onChange={(patch) => {
+          const { by: nextBy, ...rest } = patch;
+          if (nextBy !== undefined) setByOverride(nextBy);
+          if (Object.keys(rest).length) setFields((current) => ({ ...current, ...rest }));
+        }}
+        byOptions={byOptions}
+        error={error}
+        onChangeBooking={onChangeBooking}
+        onReview={() => {
+          const built = buildCancellationPayload({ bookingId, ...fields, by });
+          if (!built.ok) {
+            setError(built.error);
+            return;
+          }
+          setError(null);
+          setReviewed(built.payload);
+          setStep("review");
+        }}
+      />
+    );
+  }
 
   return (
-    <CrmCard
-      title={`${job ? `Job ${job} · ` : ""}${name}`}
-      tools={
-        <button type="button" className="crm-button crm-button--quiet crm-button--sm" onClick={onChangeBooking}>
-          {COPY.changeBooking}
-        </button>
-      }
-      testId="record-cancellation-sheet"
-    >
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 12px", marginBottom: 18 }} data-testid="cancellation-booking-facts">
-        <IconBadge icon={Check} tone="green" size="sm" />
-        <span>
-          Booked {bookDateText(record)} · {moneyText(record.total_binder_amount)} binder · {deposit} deposit
-          {source ? ` · ${source}` : ""}
-        </span>
-        {agent ? (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <Avatar name={agent} size="sm" />
-            {agent}
-          </span>
-        ) : null}
+    <CrmCard title={step === "review" ? COPY.reviewTitle : COPY.title} testId="record-cancellation-sheet">
+      <div className="bf crm-card__body">
+        <BookingFlowProgress step={step} />
+        <CancellationBookingSummary record={record} />
+        {body}
       </div>
-
-      {blocked ? (
-        <Notice icon={CircleAlert} title={blocked} tone="amber" />
-      ) : (
-        <form
-          style={{ display: "grid", gap: 24 }}
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
-          <section style={{ display: "grid", gap: 12 }}>
-            <BlockHeading number={1}>{COPY.block1}</BlockHeading>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 14 }}>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span className="crm-subtitle" style={{ margin: 0 }}>{COPY.cancelDate}</span>
-                <input type="date" className="crm-input" value={cancelDate} onChange={(event) => setCancelDate(event.target.value)} />
-              </label>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span className="crm-subtitle" style={{ margin: 0 }}>{COPY.refund}</span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  className="crm-input"
-                  value={refund}
-                  onChange={(event) => setRefund(event.target.value)}
-                  aria-describedby="cancellation-refund-hint"
-                  required
-                />
-              </label>
-              <span className="crm-subtitle" style={{ margin: 0 }}>{COPY.depositReference(deposit)}</span>
-            </div>
-            <span id="cancellation-refund-hint" className="crm-subtitle" style={{ margin: 0 }}>{COPY.refundHint}</span>
-          </section>
-
-          <section style={{ display: "grid", gap: 12 }}>
-            <BlockHeading number={2}>{COPY.block2}</BlockHeading>
-            <div className="crm-chips" role="group" aria-label={COPY.reasonLabel}>
-              {CANCELLATION_REASON_OPTIONS.map((option) => (
-                <Chip key={option.value} active={reason === option.value} onClick={() => setReason(option.value)}>
-                  {reasonLabel(option.value) ?? option.value}
-                </Chip>
-              ))}
-            </div>
-            <label style={{ display: "grid", gap: 4 }}>
-              <span className="crm-subtitle" style={{ margin: 0 }}>{COPY.notes}</span>
-              <textarea className="crm-input" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
-            </label>
-            <div style={{ display: "grid", gap: 4, justifyItems: "start" }}>
-              <span className="crm-subtitle" style={{ margin: 0 }}>{COPY.recordedBy}</span>
-              <CrmSelect label={COPY.recordedBy} value={by} options={byOptions} active={Boolean(by)} onChange={(next) => setByOverride(next)} />
-            </div>
-          </section>
-
-          <section style={{ display: "grid", gap: 12 }}>
-            <BlockHeading number={3}>{COPY.block3}</BlockHeading>
-            <p style={{ margin: 0, fontWeight: 700 }} data-testid="cancellation-review-line">{reviewLine({ refund, reason })}</p>
-            <p className="crm-subtitle" style={{ margin: 0 }}>{COPY.sheetNote}</p>
-            {error ? <ReadFailure what={COPY.failed} error={error} /> : null}
-            <div>
-              <button type="submit" className="crm-button crm-button--primary" disabled={mutation.isPending}>
-                {mutation.isPending ? COPY.submitting : COPY.submit}
-              </button>
-            </div>
-          </section>
-        </form>
-      )}
     </CrmCard>
   );
 }
@@ -227,7 +361,7 @@ export function RecordCancellationSheet({ adminEmail = null }: { adminEmail?: st
   const fromUrl = searchParams.get("booked_lead")?.trim() || null;
   // undefined: follow the URL. A string or null: the Owner chose (or cleared) the booking on this screen.
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
-  const [done, setDone] = useState<Done | null>(null);
+  const [done, setDone] = useState<CancellationOutcome | null>(null);
   const bookingId = picked === undefined ? fromUrl : picked;
 
   return (
@@ -235,24 +369,13 @@ export function RecordCancellationSheet({ adminEmail = null }: { adminEmail?: st
       <PageHeader title={COPY.title} subtitle={COPY.subtitle} />
 
       {done ? (
-        <Notice icon={Check} title={COPY.doneTitle} tone="green" testId="cancellation-recorded">
-          <div className="crm-toolbar">
-            <Link href={done.cancellationId ? `/bookings/cancellations?record=${encodeURIComponent(done.cancellationId)}` : "/bookings/cancellations"} className="crm-button crm-button--quiet crm-button--sm">
-              {COPY.doneCancellation}
-            </Link>
-            <Link href={bookingPanelHref(done.bookingId)} className="crm-button crm-button--quiet crm-button--sm">
-              {COPY.doneBooking}
-            </Link>
-            <button type="button" className="crm-button crm-button--quiet crm-button--sm" onClick={() => setDone(null)}>
-              {COPY.another}
-            </button>
+        <CrmCard testId="record-cancellation-receipt">
+          <div className="crm-card__body" style={{ paddingTop: 16 }}>
+            <CancellationReceiptStep outcome={done} onAnother={() => setDone(null)} />
           </div>
-        </Notice>
-      ) : null}
-      {done?.cancellationId ? <SheetWriteReceipt entityModel="CancelledLead" entityId={done.cancellationId} /> : null}
-
-      {bookingId ? (
-        <CancelSheet
+        </CrmCard>
+      ) : bookingId ? (
+        <CancelFlow
           key={bookingId}
           bookingId={bookingId}
           adminEmail={adminEmail}
@@ -264,12 +387,10 @@ export function RecordCancellationSheet({ adminEmail = null }: { adminEmail?: st
         />
       ) : (
         <CrmCard title={COPY.chooseBooking} subtitle={COPY.chooseHint}>
-          <BookingPicker
-            onChoose={(id) => {
-              setDone(null);
-              setPicked(id);
-            }}
-          />
+          <div className="bf crm-card__body">
+            <BookingFlowProgress step="details" />
+            <BookingPicker onChoose={(id) => setPicked(id)} />
+          </div>
         </CrmCard>
       )}
     </div>

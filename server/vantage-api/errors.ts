@@ -8,6 +8,10 @@ export type VantageApiErrorOptions = {
   remediation?: unknown;
   responseType?: string;
   path?: string;
+  /** A repeat `POST cancelled-leads` names the booking's existing cancellation (server 409 body). */
+  existingCancellationId?: string;
+  /** The booking that 409 is about, so Admin can check it is the booking it submitted. */
+  bookedLeadId?: string;
 };
 
 export class VantageApiError extends Error {
@@ -19,6 +23,8 @@ export class VantageApiError extends Error {
   readonly remediation?: unknown;
   readonly responseType?: string;
   readonly path?: string;
+  readonly existingCancellationId?: string;
+  readonly bookedLeadId?: string;
 
   constructor(options: VantageApiErrorOptions) {
     super(options.message);
@@ -31,6 +37,8 @@ export class VantageApiError extends Error {
     this.remediation = options.remediation;
     this.responseType = options.responseType;
     this.path = options.path;
+    this.existingCancellationId = options.existingCancellationId;
+    this.bookedLeadId = options.bookedLeadId;
   }
 }
 

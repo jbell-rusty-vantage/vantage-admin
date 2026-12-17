@@ -377,11 +377,59 @@ export async function createLeadlessBooking(body: Record<string, unknown>) {
   });
 }
 
-export async function createCancellation(body: Record<string, unknown>) {
-  return requestJson<unknown>(proxyUrl("api/v1/cancelled-leads"), {
+/**
+ * What Record cancellation got back. `already_recorded` is the server's 409 for a booking that already has a
+ * cancellation (for example a repeat submit after a lost response): it names that cancellation, so the flow shows it
+ * instead of an error. It does not say who recorded it.
+ */
+export type CreateCancellationResult =
+  | { kind: "created"; record: AdminRecord }
+  | { kind: "already_recorded"; cancellationId: string };
+
+/**
+ * Reads the proxy's answer to `POST cancelled-leads`; pure, so the 409 handling is tested without fetch. The 409 counts
+ * as "already recorded" only when it names a cancellation and the booking it is about is the one that was submitted.
+ */
+export function readCreateCancellationResponse(
+  status: number,
+  statusText: string,
+  payload: unknown,
+  submittedBookingId: string,
+): CreateCancellationResult {
+  const body = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : undefined;
+  if (status >= 200 && status < 300 && body?.ok === true) {
+    const data = body.data;
+    return { kind: "created", record: data && typeof data === "object" ? (data as AdminRecord) : {} };
+  }
+  const existing = body?.existing_cancellation_id;
+  const aboutBooking = body?.booked_lead_id;
+  if (
+    status === 409 &&
+    typeof existing === "string" &&
+    /^[a-f0-9]{24}$/i.test(existing) &&
+    typeof aboutBooking === "string" &&
+    aboutBooking.toLowerCase() === submittedBookingId.trim().toLowerCase()
+  ) {
+    return { kind: "already_recorded", cancellationId: existing };
+  }
+  const raw = typeof body?.error === "string" ? body.error : statusText;
+  throw new Error(cleanErrorMessage(raw, status, statusText));
+}
+
+export async function createCancellation(body: { booked_lead: string } & Record<string, unknown>): Promise<CreateCancellationResult> {
+  const response = await fetch(proxyUrl("api/v1/cancelled-leads"), {
     method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = undefined;
+  }
+  return readCreateCancellationResponse(response.status, response.statusText, payload, body.booked_lead);
 }
 
 export async function deleteBookedLead(id: string, options: { cascade?: boolean } = {}): Promise<void> {

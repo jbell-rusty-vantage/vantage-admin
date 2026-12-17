@@ -175,6 +175,9 @@ async function handleProxyRequest(request: NextRequest, context: ProxyContext, m
         // The desk branches on the server's refusal code (CURSOR_EXPIRED, REVISION_CONFLICT, REP_NOT_LINKED, …).
         code: error instanceof VantageApiError && isOutreachDeskPath(backendPath) ? error.registryCode : undefined,
         remediation: error instanceof VantageApiError ? error.remediation : undefined,
+        // A repeat Record cancellation: the booking's existing cancellation, so Admin shows it instead of an error.
+        existing_cancellation_id: error instanceof VantageApiError ? error.existingCancellationId : undefined,
+        booked_lead_id: error instanceof VantageApiError ? error.bookedLeadId : undefined,
       },
       { status },
     );

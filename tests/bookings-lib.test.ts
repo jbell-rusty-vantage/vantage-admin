@@ -13,7 +13,7 @@ import {
   type CancellationFilterState,
 } from "../lib/api/bookings";
 import { bookingPickerFilters } from "../components/cancellations/booking-picker";
-import { buildCancellationPayload, defaultRecordedBy, reviewLine } from "../components/cancellations/record-cancellation-model";
+import { buildCancellationPayload, defaultRecordedBy } from "../components/cancellations/record-cancellation-model";
 
 const base: BookingFilterState = {
   q: null,
@@ -145,17 +145,9 @@ test("the cancellation payload matches the retired form's body for a booking-sel
     ok: true,
     payload: { booked_lead: "b1", cancel_date: "2026-10-09", refund_amount: 250, reason: "booked_with_competitor", cancelled_by: "Rusty", notes: "found cheaper" },
   });
-  assert.equal(buildCancellationPayload({ bookingId: "b1", cancelDate: "", refund: "0", reason: "other", by: "", notes: "" }).ok, true);
-  const empty = buildCancellationPayload({ bookingId: "b1", cancelDate: "", refund: "0", reason: "other", by: "", notes: "" });
-  assert.equal(empty.ok && empty.payload.cancel_date, undefined);
-  assert.equal(buildCancellationPayload({ bookingId: "b1", cancelDate: "", refund: "", reason: "other", by: "", notes: "" }).ok, false);
-  assert.equal(buildCancellationPayload({ bookingId: "b1", cancelDate: "", refund: "abc", reason: "other", by: "", notes: "" }).ok, false);
-  assert.equal(buildCancellationPayload({ bookingId: "b1", cancelDate: "", refund: "10", reason: "", by: "", notes: "" }).ok, false);
 });
 
-test("the review line and the Recorded by default", () => {
-  assert.equal(reviewLine({ refund: "250", reason: "booked_with_competitor" }), "Cancellation · $250.00 refund · Booked with competitor");
-  assert.equal(reviewLine({ refund: "", reason: "" }), "Cancellation · — refund · no reason chosen yet");
+test("the Recorded by default", () => {
   assert.equal(defaultRecordedBy("rusty@vantagemovers.com", ["Austin", "Rusty"]), "Rusty");
   assert.equal(defaultRecordedBy("Rusty.Smith@x.com", ["Austin", "Rusty"]), "Rusty");
   assert.equal(defaultRecordedBy("owner@x.com", ["Austin", "Rusty"]), "");

@@ -33,7 +33,9 @@ export function BookingPicker({ onChoose }: { onChoose: (id: string) => void }) 
     placeholderData: keepPreviousData,
   });
   // Referral Bookings cannot be cancelled here; the server has no filter for them, so they drop out of the page.
-  const rows = (query.data?.items ?? []).filter(canRecordCancellation);
+  const items = query.data?.items ?? [];
+  const rows = items.filter(canRecordCancellation);
+  const referralsHidden = items.filter((item) => item.is_referral_booking === true).length;
 
   return (
     <div style={{ display: "grid", gap: 12 }} data-testid="booking-picker">
@@ -46,6 +48,7 @@ export function BookingPicker({ onChoose }: { onChoose: (id: string) => void }) 
         </div>
       ) : null}
       {!query.isLoading && !query.isError && rows.length === 0 ? <p className="crm-subtitle">{COPY.noBookings}</p> : null}
+      {referralsHidden > 0 ? <p className="crm-subtitle" data-testid="booking-picker-referrals-hidden">{COPY.referralsHidden(referralsHidden)}</p> : null}
       <ul style={{ display: "grid", gap: 8, margin: 0, padding: 0, listStyle: "none" }}>
         {rows.map((item) => {
           const job = stringValue(item.job_no);

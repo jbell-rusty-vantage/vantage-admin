@@ -1,0 +1,129 @@
+/*
+ * Booking workflows (Booking → Cancellation, Lead → Booking): Details → Review → Receipt in Harbor Blue.
+ * Shared by components/records/booking-flow.tsx and the two flows. Uses --crm-* tokens only; works from 320 px up.
+ */
+.bf {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.bf-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.bf-progress__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--crm-r-pill);
+  background: var(--crm-page);
+  color: var(--crm-muted);
+  white-space: nowrap;
+}
+.bf-progress__step b {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--crm-card);
+  font-size: 12px;
+}
+.bf-progress__step--current { background: var(--crm-blue-50); color: var(--crm-blue-ink); font-weight: 700; }
+.bf-progress__step--current b { background: var(--crm-blue); color: #fff; }
+.bf-progress__step--done { color: var(--crm-green); }
+.bf-progress__sep { color: var(--crm-faint); }
+
+/* The record the flow acts on: a booking for a cancellation, the linked lead for a new booking. */
+.bf-subject {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--crm-border);
+  border-left: 3px solid var(--crm-blue);
+  border-radius: var(--crm-r-control);
+  background: var(--crm-blue-tint);
+  min-width: 0;
+}
+.bf-subject__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.bf-subject__name { font-size: 15px; font-weight: 800; color: var(--crm-ink); overflow-wrap: anywhere; }
+.bf-subject__facts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--crm-text); font-size: 13px; font-variant-numeric: tabular-nums; }
+.bf-subject small { color: var(--crm-muted); font-size: 12px; }
+
+.bf-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px 16px;
+}
+.bf-field { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.bf-field--wide { grid-column: 1 / -1; }
+.bf-field__label { color: var(--crm-muted); font-size: 12px; font-weight: 600; }
+.bf-field__hint { color: var(--crm-muted); font-size: 12px; }
+.bf-field__ref { color: var(--crm-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bf-field .crm-input { width: 100%; min-height: 40px; }
+
+.bf-review {
+  display: grid;
+  margin: 0;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-r-control);
+  overflow: hidden;
+}
+.bf-review__row {
+  display: grid;
+  grid-template-columns: minmax(110px, 34%) 1fr;
+  gap: 4px 12px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--crm-divider);
+}
+.bf-review__row:first-child { border-top: 0; }
+.bf-review dt { color: var(--crm-muted); font-size: 13px; }
+.bf-review dd { margin: 0; color: var(--crm-ink); font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .bf-review__row { grid-template-columns: 1fr; }
+}
+
+.bf-note {
+  padding: 10px 12px;
+  border-radius: var(--crm-r-control);
+  background: var(--crm-blue-50);
+  color: var(--crm-blue-ink);
+  font-size: 13px;
+}
+.bf-note--amber { background: var(--crm-amber-50); color: var(--crm-amber-ink); }
+.bf-note p { margin: 0; }
+.bf-note p + p { margin-top: 4px; }
+
+.bf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bf-actions__end { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+@media (max-width: 480px) {
+  .bf-actions .crm-button { flex: 1 1 100%; justify-content: center; }
+  .bf-actions__end { flex: 1 1 100%; margin-left: 0; }
+}
+
+.bf-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--crm-r-control);
+  background: var(--crm-red-50);
+  color: var(--crm-red);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bf-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
