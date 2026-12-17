@@ -7,6 +7,7 @@
  *
  * The desk keeps its own `od-*` primitives for now (its Playwright suite selects them); the two share the tokens.
  */
+import { RepPortrait } from "@/components/ui/crm/rep-portrait";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
@@ -106,12 +107,12 @@ export function initialsOf(name: string | null | undefined): string {
   return letters.toUpperCase();
 }
 
-/** A round initials avatar. A missing name renders the empty (unassigned) circle. */
+/** A rep portrait with initials fallback. A missing name renders the empty (unassigned) circle. */
 export function Avatar({ name, size = "md", className }: { name: string | null | undefined; size?: "md" | "sm" | "lg"; className?: string }) {
   const empty = !name?.trim();
   return (
     <span className={cx("crm-avatar", size !== "md" && `crm-avatar--${size}`, empty && "crm-avatar--empty", className)} aria-hidden="true" title={name ?? undefined}>
-      {initialsOf(name)}
+      <RepPortrait name={name} fallback={initialsOf(name)} />
     </span>
   );
 }

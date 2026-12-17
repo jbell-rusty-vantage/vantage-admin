@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceCompanyName } from "@/components/ui/crm/source-company-name";
 import { AnimatedNumber } from "@/components/daily/animated-number";
 import { DAILY_COPY } from "@/components/daily/daily-copy";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,7 +53,7 @@ export function CompaniesTable({
             >
               <div className="flex items-center justify-between gap-3 text-sm">
                 <span className="font-medium text-navy">
-                  {sourceCompanyLabel(row.source_company)}
+                  <SourceCompanyName slug={row.source_company} label={sourceCompanyLabel(row.source_company)} />
                 </span>
                 <span className="tabular-nums text-navy">
                   {loading ? DAILY_COPY.missingYesterday : <AnimatedNumber value={row.total} format={formatCount} />}

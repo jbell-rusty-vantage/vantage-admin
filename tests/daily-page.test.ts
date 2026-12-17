@@ -165,7 +165,8 @@ test("empty snapshot still shows WordPress form at 0 and silent Source Company r
       onSelectCompany: () => undefined,
     }),
   );
-  assert.match(companies, /TBM Leads/);
+  assert.match(companies, /10Best<span[^>]*>TBM Leads/);
+  assert.match(companies, /Natural Intelligence<span[^>]*>Top 10 Forms/);
   assert.match(companies, /Top 10 Forms/);
   assert.match(companies, /not provided/);
   assert.match(companies, /main site/);

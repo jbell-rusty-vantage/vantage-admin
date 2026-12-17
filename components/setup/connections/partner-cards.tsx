@@ -5,6 +5,7 @@
  * call log capture freshness, the same read the topbar chips use) and Google Sheets (Master Sheet links). The Best
  * Best Relocation external sheet ingestion is retired; shared Google connections remain.
  */
+import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
@@ -40,7 +41,7 @@ export function GranotCard({ findings, findingsFailed }: { findings: readonly Re
   const granotChip = freshness ? freshnessChips(freshness).filter((chip) => chip.key === "granot") : [];
   const own = findings ? granotFindings(findings) : null;
   return (
-    <CrmCard title={copy.title} subtitle={copy.subtitle} tools={<FreshnessChips chips={granotChip} label="Granot freshness" />} testId="connections-granot">
+    <CrmCard title={<span className="inline-flex items-center gap-2"><Image src="/companies/dashboard/granot.webp" width={32} height={32} alt="" className="rounded-lg" unoptimized />{copy.title}</span>} subtitle={copy.subtitle} tools={<FreshnessChips chips={granotChip} label="Granot freshness" />} testId="connections-granot">
       <div className="cn-embed">
         <LifecycleHealthPage showBackLink={false} />
       </div>

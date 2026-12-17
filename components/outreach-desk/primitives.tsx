@@ -3,6 +3,7 @@
  * Small desk primitives styled only by the route-scoped desk token set (`styles/outreach-desk.css`). Color is always
  * paired with text or an icon; progress bars cap at 100% and expose their value to assistive technology.
  */
+import { RepPortrait } from "@/components/ui/crm/rep-portrait";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, CircleAlert, ClipboardCopy, RefreshCw, Search, type LucideIcon } from "lucide-react";
 import type { SalesOutreachFreshness } from "@/lib/api/salesOutreach";
@@ -52,13 +53,13 @@ export function Pill({ variant, children }: { variant: "new" | "quoted" | "neutr
   return <span className={`od-pill od-pill--${variant}`}>{children}</span>;
 }
 
-/** A round initials avatar (the sidebar identity's look) for a person's name. */
+/** A rep portrait with initials fallback (the sidebar identity's look) for a person's name. */
 export function Avatar({ name, size = "md" }: { name: string; size?: "md" | "sm" }) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   const letters = parts.length >= 2 ? `${parts[0]![0]}${parts[parts.length - 1]![0]}` : (parts[0] ?? "?").slice(0, 2);
   return (
     <span className={cx("od-avatar", size === "sm" && "od-avatar--sm")} aria-hidden="true">
-      {letters.toUpperCase()}
+      <RepPortrait name={name} fallback={letters.toUpperCase()} />
     </span>
   );
 }

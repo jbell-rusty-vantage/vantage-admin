@@ -60,6 +60,23 @@ export const PUBLIC_ASSET_PATHS: ReadonlySet<string> = new Set([
   "/window.svg",
   "/vantage/vantagelogo.png",
   "/vantage/vantage-mark.png",
+  // Harbor Blue dashboard artwork: source company icons and rep portraits (docs/company-logos.md).
+  "/companies/dashboard/10best.webp",
+  "/companies/dashboard/best-relocation.webp",
+  "/companies/dashboard/getmovers.webp",
+  "/companies/dashboard/granot.webp",
+  "/companies/dashboard/natural-intelligence.webp",
+  "/companies/dashboard/tbm-prime.webp",
+  "/companies/dashboard/vantage-mark.webp",
+  "/vantage/outreach-avatars-v2/austin.webp",
+  "/vantage/outreach-avatars-v2/brian.webp",
+  "/vantage/outreach-avatars-v2/dylan.webp",
+  "/vantage/outreach-avatars-v2/house.webp",
+  "/vantage/outreach-avatars-v2/josh.webp",
+  "/vantage/outreach-avatars-v2/nick.webp",
+  "/vantage/outreach-avatars-v2/patrick.webp",
+  "/vantage/outreach-avatars-v2/roys.webp",
+  "/vantage/outreach-avatars-v2/sil.webp",
 ]);
 
 /** Next build output and the exact public assets: never gated by role. */

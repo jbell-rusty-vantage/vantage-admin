@@ -4,6 +4,7 @@
  * section container owns every read and hands in the joined data. Edits are links into the URL contract, so a sheet is
  * always one URL.
  */
+import { SourceCompanyName } from "@/components/ui/crm/source-company-name";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronDown, ChevronRight, Mail, Phone, Plus } from "lucide-react";
@@ -178,7 +179,7 @@ export function SourceCardView({
       <div className="ls-source__head">
         <button type="button" className="ls-source__toggle" aria-expanded={open} onClick={onToggle}>
           <Chevron aria-hidden="true" width={18} height={18} />
-          <span className="ls-source__name">{name}</span>
+          <span className="ls-source__name"><SourceCompanyName slug={source.company_slug} label={name} /></span>
           <span className="sr-only">{open ? LS_COPY.collapse : LS_COPY.expand}</span>
         </button>
         <Pill variant={source.active ? "green" : "gray"}>{source.active ? LS_COPY.on : LS_COPY.off}</Pill>

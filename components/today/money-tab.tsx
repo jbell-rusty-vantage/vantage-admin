@@ -4,6 +4,7 @@
  * while it 404s or fails, the tab says so in words and falls back to the Overview report's 7-day and all-time lead
  * cost. Missing is not zero: unpriced Leads carry a warning that links to Setup → Lead costs.
  */
+import { SourceCompanyName } from "@/components/ui/crm/source-company-name";
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -79,7 +80,7 @@ function SourceTable({ data }: { data: MoneySpendResponse }) {
             ) : (
               rows.map((row) => (
                 <tr key={row.source_company}>
-                  <th scope="row">{row.source_company_label}</th>
+                  <th scope="row"><SourceCompanyName slug={row.source_company} label={row.source_company_label} /></th>
                   <td>{formatCount(row.leads)}</td>
                   <td>{formatCount(row.duplicates)}</td>
                   <td className={row.rate_label ? undefined : "crm-text-amber"}>{rateText(row, c.bySource.rateMissing)}</td>

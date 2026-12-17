@@ -5,6 +5,7 @@
  *
  * A null count is pending, never 0. A failed read is said in words (`ReadFailure`), never an endless skeleton.
  */
+import { SourceCompanyName } from "@/components/ui/crm/source-company-name";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -387,7 +388,7 @@ function CompaniesToday({ snapshot, leadSpend }: { snapshot: DailyOperationsSnap
             <tbody>
               {rows.map((row) => (
                 <tr key={row.source_company}>
-                  <th scope="row">{sourceCompanyLabel(row.source_company)}</th>
+                  <th scope="row"><SourceCompanyName slug={row.source_company} label={sourceCompanyLabel(row.source_company)} /></th>
                   <td>{row.form}</td>
                   <td>{row.call}</td>
                   <td className="crm-strong">{row.total}</td>
