@@ -1,4 +1,5 @@
 import { mockAllNumbersResponse } from "@/lib/api/allNumbersMock";
+import { mockRecordsResponse } from "@/lib/api/recordsMock";
 import { mockSalesOutreachResponse } from "@/lib/api/salesOutreachMock";
 import { mockSystemsResponse } from "@/lib/api/systemsMock";
 import { syntheticDailyOperationsSnapshot } from "@/tests/outreach-desk/fixtures/synthetic-daily";
@@ -38,6 +39,9 @@ export function mockedProxyResponse(input: {
   // Systems (doc 11b): the locations list and the capacity cards with 11b's seed numbers.
   const systems = mockSystemsResponse({ role: input.admin.role, method: input.method, path: pathname, query, body: input.body });
   if (systems) return systems;
+  // Leads and Bookings (Harbor Blue preview): synthetic, read-only lists and details.
+  const records = mockRecordsResponse({ method: input.method, path: pathname });
+  if (records) return records;
   if (DESK_PATH.test(pathname)) {
     return mockSalesOutreachResponse({
       role: input.admin.role,

@@ -104,5 +104,17 @@ export const LEADS_COPY = {
     unnamed: "Unnamed lead",
     status: { open: "Open", booked: "Booked", cancelled: "Cancelled", bad: "Bad" },
   },
+  row: {
+    columns: { lead: "Lead / Job #", priority: "Priority", move: "Move / Estimate", sms: "Lead SMS / Rep", received: "Received" },
+    noJob: "No job #",
+    kind: { form: "Form", call: "Call" },
+    noPriority: "No priority",
+    noRoute: "Route not given",
+    noDate: "No move date",
+    sms: { sent: "SMS sent", notSent: "Not sent", unknown: "SMS unknown" },
+    booked: "Booked",
+    cancelledBooking: "Booked",
+    cancelledTitle: "The booking for this lead was cancelled",
+  },
   density: "vantage-admin-leads-density",
 } as const;

@@ -60,6 +60,7 @@ import {
 import { LOCAL_TYPE_OPTIONS, MOVE_SIZE_OPTIONS } from "@/lib/constants/domain";
 import { queryKeys } from "@/lib/query/keys";
 import { LeadCard } from "./lead-card";
+import { LeadRow, LeadRowHeader } from "./lead-row";
 import { isBadLead, isUnassigned } from "./lead-card-model";
 import { LEADS_COPY } from "./leads-copy";
 import { activeLeadFilters, CLEAR_ALL_FILTERS, leadsUrlUpdate, parseLeadsUrl, type LeadsUrlState } from "./leads-url";
@@ -87,7 +88,8 @@ export function LeadsWorkspace() {
   const facets = useFacetOptions();
   const role = useDashboardRole();
   const isOwner = role === "owner";
-  const [density, setDensity] = useDensity(LEADS_COPY.density);
+  // Harbor Blue: compact rows that open the full record are the default; cards stay one toggle away.
+  const [density, setDensity] = useDensity(LEADS_COPY.density, "compact");
 
   const state = useMemo(() => parseLeadsUrl(searchParams), [searchParams]);
 
@@ -410,6 +412,7 @@ export function LeadsWorkspace() {
         copy={LEADS_COPY}
         emptyTestId="leads-empty"
         stackTestId="leads-stack"
+        rowHeader={<LeadRowHeader selectMode={verify.selectMode} />}
         emptyActions={
           hasFilters ? (
             <button type="button" className="crm-button crm-button--quiet" onClick={clearAll}>
@@ -419,6 +422,23 @@ export function LeadsWorkspace() {
         }
         renderItem={(item) => {
           const id = getRecordId(item);
+          if (density === "compact") {
+            return (
+              <LeadRow
+                item={item}
+                active={state.lead === id}
+                granularityLabelByKey={facets.granularityLabelByKey}
+                companyLabelBySlug={companyLabelBySlug}
+                selectMode={verify.selectMode}
+                selected={verify.selectedIds.has(id)}
+                onToggleSelect={verify.toggleSelected}
+                verdict={verify.verdicts.get(id) ?? null}
+                onOpen={openLead}
+                onToggleHidden={isOwner ? (lead) => hideMutation.mutate(lead) : undefined}
+                onMarkBad={isOwner ? (lead) => update({ lead: getRecordId(lead), lk: lead.__kind, panel: "actions" }) : undefined}
+              />
+            );
+          }
           return (
             <LeadCard
               item={item}

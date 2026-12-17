@@ -38,6 +38,7 @@ import { useFacetOptions } from "@/lib/api/facets";
 import { LOCAL_TYPE_OPTIONS } from "@/lib/constants/domain";
 import { queryKeys } from "@/lib/query/keys";
 import { BookingCard } from "./booking-card";
+import { BookingRow, BookingRowHeader } from "./booking-row";
 import { BOOKINGS_COPY } from "./bookings-copy";
 import { activeBookingFilters, bookingsUrlUpdate, CLEAR_ALL, parseBookingsUrl, type BookingsUrlState } from "./bookings-url";
 import { useRecordDelete } from "./use-record-delete";
@@ -68,7 +69,8 @@ export function BookingsWorkspace() {
   const facets = useFacetOptions();
   const role = useDashboardRole();
   const isOwner = role === "owner";
-  const [density, setDensity] = useDensity(copy.density);
+  // Harbor Blue: compact rows that open the full booking are the default; cards stay one toggle away.
+  const [density, setDensity] = useDensity(copy.density, "compact");
 
   const state = useMemo(() => parseBookingsUrl(searchParams), [searchParams]);
   const update = useUrlState<Partial<BookingsUrlState>>(bookingsUrlUpdate);
@@ -263,6 +265,7 @@ export function BookingsWorkspace() {
         copy={copy}
         emptyTestId="bookings-empty"
         stackTestId="bookings-stack"
+        rowHeader={<BookingRowHeader selectMode={verify.selectMode} />}
         emptyActions={
           hasFilters ? (
             <button type="button" className="crm-button crm-button--quiet" onClick={clearAll}>
@@ -272,6 +275,19 @@ export function BookingsWorkspace() {
         }
         renderItem={(item) => {
           const id = getRecordId(item);
+          if (density === "compact") {
+            return (
+              <BookingRow
+                item={item}
+                active={state.record === id}
+                selectMode={verify.selectMode}
+                selected={verify.selectedIds.has(id)}
+                onToggleSelect={verify.toggleSelected}
+                verdict={verify.verdicts.get(id) ?? null}
+                onOpen={openBooking}
+              />
+            );
+          }
           return (
             <BookingCard
               item={item}

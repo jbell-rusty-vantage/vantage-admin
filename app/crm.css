@@ -2083,3 +2083,281 @@
     padding: 14px;
   }
 }
+
+/* ------------------------------------------------------------------ Harbor Blue compact rows */
+
+/* One card holding a header row and compact rows that open the full record (Leads, Bookings). */
+.crm-rowlist {
+  overflow: hidden;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-r-card);
+  background: var(--crm-card);
+  box-shadow: var(--crm-shadow-card);
+}
+
+.crm-row {
+  display: grid;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--crm-border);
+  color: var(--crm-text);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.crm-rowlist > span:last-child > .crm-row,
+.crm-row:last-child {
+  border-bottom: 0;
+}
+
+.crm-row:hover {
+  background: color-mix(in srgb, var(--crm-blue-50) 70%, transparent);
+}
+
+.crm-row[data-selected="true"] {
+  background: var(--crm-blue-50);
+  box-shadow: inset 3px 0 var(--crm-blue);
+}
+
+.crm-row:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--crm-blue);
+}
+
+.crm-row--labels,
+.crm-row--labels:hover {
+  padding-block: 10px;
+  background: color-mix(in srgb, var(--crm-page) 65%, var(--crm-card));
+  color: var(--crm-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: default;
+}
+
+.crm-row__cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.crm-row__cell b {
+  color: var(--crm-ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.crm-row__cell small,
+.crm-row__quiet {
+  color: var(--crm-muted);
+  font-size: 11.5px;
+}
+
+.crm-row__end {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.crm-row__end > span:first-child {
+  white-space: nowrap;
+}
+
+.crm-row__menu {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.crm-row__check {
+  display: grid;
+  place-items: center;
+}
+
+.crm-row__check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--crm-blue);
+  cursor: pointer;
+}
+
+.crm-row__evidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  grid-column: 1 / -1;
+}
+
+/* Granot priority, never ranked by inference: the stored value in a quiet violet pill. */
+.crm-prio {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #edeaff;
+  color: #6544b5;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.crm-booktag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #ddf6ed;
+  color: #096846;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.crm-booktag svg {
+  width: 12px;
+  height: 12px;
+}
+
+.crm-booktag--void {
+  background: #ffedf0;
+  color: #a82d43;
+}
+
+.crm-sms {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.crm-sms::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.crm-sms--sent {
+  color: var(--crm-green);
+}
+
+.crm-sms--not_sent {
+  color: var(--crm-amber-ink);
+}
+
+.crm-sms--unknown {
+  color: var(--crm-muted);
+}
+
+.crm-lead-row {
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.7fr) minmax(0, 1.33fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 34px;
+}
+
+.crm-lead-row.crm-row--select {
+  grid-template-columns: 22px minmax(0, 1.38fr) minmax(0, 0.7fr) minmax(0, 1.33fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 34px;
+}
+
+.crm-lead-row .crm-row__cell:nth-of-type(2) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (max-width: 900px) {
+  .crm-lead-row {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 0.8fr) 34px;
+  }
+
+  .crm-lead-row.crm-row--select {
+    grid-template-columns: 22px minmax(0, 1.3fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 0.8fr) 34px;
+  }
+
+  .crm-lead-row .crm-lead-row__move {
+    display: none;
+  }
+}
+
+/* Phones: name and priority on the first line, SMS and received under them, the menu beside both. */
+@media (max-width: 640px) {
+  .crm-row--labels {
+    display: none;
+  }
+
+  .crm-row {
+    padding: 12px;
+  }
+
+  .crm-lead-row {
+    grid-template-columns: minmax(0, 1fr) auto 30px;
+    grid-template-areas:
+      "name prio menu"
+      "sms recv menu"
+      "ev ev ev";
+    row-gap: 6px;
+  }
+
+  .crm-lead-row.crm-row--select {
+    grid-template-columns: 22px minmax(0, 1fr) auto 30px;
+    grid-template-areas:
+      "check name prio menu"
+      "check sms recv menu"
+      "ev ev ev ev";
+  }
+
+  .crm-lead-row > .crm-row__check { grid-area: check; }
+  .crm-lead-row > .crm-row__cell:nth-of-type(1) { grid-area: name; }
+  .crm-lead-row > .crm-row__cell:nth-of-type(2) { grid-area: prio; justify-content: flex-end; }
+  .crm-lead-row > .crm-row__cell:nth-of-type(4) { grid-area: sms; }
+  .crm-lead-row > .crm-row__cell:nth-of-type(5) { grid-area: recv; }
+  .crm-lead-row > .crm-row__menu { grid-area: menu; }
+  .crm-lead-row > .crm-row__evidence { grid-area: ev; }
+}
+
+.crm-row__inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.crm-row__struck {
+  text-decoration: line-through;
+  text-decoration-color: var(--crm-red);
+}
+
+.crm-booking-row {
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.95fr) minmax(0, 0.93fr) minmax(0, 1.16fr) 34px;
+}
+
+.crm-booking-row.crm-row--select {
+  grid-template-columns: 22px minmax(0, 1.22fr) minmax(0, 0.95fr) minmax(0, 0.93fr) minmax(0, 1.16fr) 34px;
+}
+
+/* Phones: customer and status, then money and team, the menu beside both. */
+@media (max-width: 640px) {
+  .crm-booking-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px;
+    grid-template-areas:
+      "name status menu"
+      "money team menu"
+      "ev ev ev";
+    row-gap: 8px;
+  }
+
+  .crm-booking-row.crm-row--select {
+    grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 30px;
+    grid-template-areas:
+      "check name status menu"
+      "check money team menu"
+      "ev ev ev ev";
+  }
+
+  .crm-booking-row > .crm-row__check { grid-area: check; }
+  .crm-booking-row > .crm-row__cell:nth-of-type(1) { grid-area: name; }
+  .crm-booking-row > .crm-row__cell:nth-of-type(2) { grid-area: status; }
+  .crm-booking-row > .crm-row__cell:nth-of-type(3) { grid-area: money; }
+  .crm-booking-row > .crm-row__cell:nth-of-type(4) { grid-area: team; }
+  .crm-booking-row > .crm-row__menu { grid-area: menu; }
+  .crm-booking-row > .crm-row__evidence { grid-area: ev; }
+}

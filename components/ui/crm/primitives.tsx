@@ -697,17 +697,18 @@ export type Density = "comfortable" | "compact";
 
 const DENSITY_EVENT = "vantage-admin-density-changed";
 
-function readDensity(storageKey: string): Density {
+function readDensity(storageKey: string, fallback: Density): Density {
   try {
-    return window.localStorage.getItem(storageKey) === "compact" ? "compact" : "comfortable";
+    const stored = window.localStorage.getItem(storageKey);
+    return stored === "compact" || stored === "comfortable" ? stored : fallback;
   } catch {
     // Private mode or blocked storage: the default.
-    return "comfortable";
+    return fallback;
   }
 }
 
 /** The Comfortable / Compact density toggle, stored per viewer under `storageKey` (an external store, like the sidebar). */
-export function useDensity(storageKey: string): [Density, (next: Density) => void] {
+export function useDensity(storageKey: string, fallback: Density = "comfortable"): [Density, (next: Density) => void] {
   const subscribe = useCallback(
     (onStoreChange: () => void) => {
       const onStorage = (event: StorageEvent) => {
@@ -725,7 +726,7 @@ export function useDensity(storageKey: string): [Density, (next: Density) => voi
     },
     [storageKey],
   );
-  const density = useSyncExternalStore(subscribe, () => readDensity(storageKey), () => "comfortable" as const);
+  const density = useSyncExternalStore(subscribe, () => readDensity(storageKey, fallback), () => fallback);
   const write = (next: Density) => {
     try {
       window.localStorage.setItem(storageKey, next);
@@ -740,11 +741,11 @@ export function useDensity(storageKey: string): [Density, (next: Density) => voi
 export function DensityToggle({ value, onChange }: { value: Density; onChange: (next: Density) => void }) {
   return (
     <Segmented
-      label="Card density"
+      label="List density"
       value={value}
       options={[
-        { value: "comfortable", label: "Comfortable" },
-        { value: "compact", label: "Compact" },
+        { value: "compact", label: "Rows" },
+        { value: "comfortable", label: "Cards" },
       ]}
       onChange={onChange}
     />

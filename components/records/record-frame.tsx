@@ -165,6 +165,7 @@ export function RecordList<Item>({
   emptyActions,
   emptyTestId,
   stackTestId,
+  rowHeader,
 }: {
   items: readonly Item[];
   keyOf: (item: Item) => string;
@@ -181,6 +182,11 @@ export function RecordList<Item>({
   emptyActions?: ReactNode;
   emptyTestId?: string;
   stackTestId?: string;
+  /**
+   * Harbor Blue compact rows: with Compact density and a header, the items render as rows inside one card under these
+   * column labels instead of as separate cards.
+   */
+  rowHeader?: ReactNode;
 }) {
   const empty = !loading && !error && items.length === 0 && !canFetchMore;
   return (
@@ -207,7 +213,16 @@ export function RecordList<Item>({
         </CrmCard>
       ) : null}
 
-      {items.length > 0 ? (
+      {items.length > 0 && rowHeader && density === "compact" ? (
+        <div className="crm-rowlist" data-density={density} data-testid={stackTestId}>
+          {rowHeader}
+          {items.map((item) => (
+            <span key={keyOf(item)} style={{ display: "contents" }}>
+              {renderItem(item)}
+            </span>
+          ))}
+        </div>
+      ) : items.length > 0 ? (
         <div className="crm-stack" data-density={density} data-testid={stackTestId}>
           {items.map((item) => (
             <span key={keyOf(item)} style={{ display: "contents" }}>

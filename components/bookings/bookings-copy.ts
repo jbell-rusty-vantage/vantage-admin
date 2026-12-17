@@ -75,6 +75,14 @@ export const BOOKINGS_COPY = {
   actionFailed: "Booking update failed.",
   deleteFailed: "Delete failed.",
   density: "vantage-admin-bookings-density",
+  row: {
+    columns: { customer: "Customer / Job #", status: "Status", money: "Binder / Deposit", team: "Agent / Merchant" },
+    noJob: "No job #",
+    noAgent: "No agent recorded",
+    noMerchant: "No merchant",
+    deposit: (amount: string) => `Deposit ${amount}`,
+    refund: (amount: string) => `Refund ${amount}`,
+  },
   card: {
     unnamed: "Unnamed booking",
     active: "Active",

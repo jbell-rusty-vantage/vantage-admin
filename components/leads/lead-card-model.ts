@@ -138,3 +138,14 @@ export function sourceCompanyText(
   const slug = stringValue(item.source_company);
   return snapshot ?? (slug ? companyLabelBySlug?.get(slug.toLowerCase()) ?? slug : null);
 }
+
+/**
+ * The lead's own SMS evidence (Harbor Blue rows): sent only when the record says so, not sent only when it says
+ * false, unknown otherwise. Unknown is never shown as unsent.
+ */
+export function leadSmsEvidence(item: AdminRecord): { key: "sent" | "not_sent" | "unknown"; label: string } {
+  const copy = LEADS_COPY.row.sms;
+  if (item.sms_message_sent === true) return { key: "sent", label: copy.sent };
+  if (item.sms_message_sent === false) return { key: "not_sent", label: copy.notSent };
+  return { key: "unknown", label: copy.unknown };
+}
