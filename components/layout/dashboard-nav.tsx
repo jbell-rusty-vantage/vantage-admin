@@ -49,6 +49,7 @@ const extraPageTitles: { href: string; title: string }[] = [
   { href: "/job-timeline", title: "Job Timeline" },
   { href: "/intakes", title: "Bookings to finish" },
   { href: "/bookings/reconciliation", title: "Booking Reconciliation" },
+  { href: "/bookings/sheet-queue", title: "Sheet queue" },
   { href: "/bookings/new", title: "Precise Booking Form" },
   { href: "/cancellations/new", title: "Record a cancellation" },
   { href: "/analytics", title: "Analytics" },

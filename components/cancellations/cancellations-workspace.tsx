@@ -40,6 +40,7 @@ import { useFacetOptions } from "@/lib/api/facets";
 import { CANCELLATION_REASON_OPTIONS } from "@/lib/constants/domain";
 import { queryKeys } from "@/lib/query/keys";
 import { CancellationCard } from "./cancellation-card";
+import { CancellationRow, CancellationRowHeader } from "./cancellation-row";
 import { isQuietSinceAugust, topReason } from "./cancellation-card-model";
 import { CANCELLATIONS_COPY, reasonLabel } from "./cancellations-copy";
 import { activeCancellationFilters, cancellationsUrlUpdate, CLEAR_ALL, parseCancellationsUrl, type CancellationsUrlState } from "./cancellations-url";
@@ -69,7 +70,7 @@ export function CancellationsWorkspace() {
   const facets = useFacetOptions();
   const role = useDashboardRole();
   const isOwner = role === "owner";
-  const [density, setDensity] = useDensity(copy.density);
+  const [density, setDensity] = useDensity(copy.density, copy.defaultDensity);
 
   const state = useMemo(() => parseCancellationsUrl(searchParams), [searchParams]);
   const update = useUrlState<Partial<CancellationsUrlState>>(cancellationsUrlUpdate);
@@ -282,6 +283,7 @@ export function CancellationsWorkspace() {
         }}
         emptyTestId="cancellations-empty"
         stackTestId="cancellations-stack"
+        rowHeader={<CancellationRowHeader selectMode={verify.selectMode} />}
         emptyActions={
           <>
             {recordButton}
@@ -294,6 +296,20 @@ export function CancellationsWorkspace() {
         }
         renderItem={(item) => {
           const id = getRecordId(item);
+          if (density === "compact") {
+            return (
+              <CancellationRow
+                item={item}
+                active={state.record === id}
+                selectMode={verify.selectMode}
+                selected={verify.selectedIds.has(id)}
+                onToggleSelect={verify.toggleSelected}
+                verdict={verify.verdicts.get(id) ?? null}
+                onOpenBooking={(href) => router.push(href)}
+                onOpenFallback={openFallback}
+              />
+            );
+          }
           return (
             <CancellationCard
               item={item}

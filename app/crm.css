@@ -2361,3 +2361,56 @@
   .crm-booking-row > .crm-row__menu { grid-area: menu; }
   .crm-booking-row > .crm-row__evidence { grid-area: ev; }
 }
+
+/* Cancellations as compact rows (chunk 7): Customer · Refund · Reason · Sheet status, the menu last. */
+.crm-cancellation-row {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1fr) 34px;
+}
+
+.crm-cancellation-row.crm-row--select {
+  grid-template-columns: 22px minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1fr) 34px;
+}
+
+@media (max-width: 640px) {
+  .crm-cancellation-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px;
+    grid-template-areas:
+      "name refund menu"
+      "reason sheet menu";
+    row-gap: 8px;
+  }
+
+  .crm-cancellation-row.crm-row--select {
+    grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 30px;
+    grid-template-areas:
+      "check name refund menu"
+      "check reason sheet menu";
+  }
+
+  .crm-cancellation-row > .crm-row__check { grid-area: check; }
+  .crm-cancellation-row > .crm-row__cell:nth-of-type(1) { grid-area: name; }
+  .crm-cancellation-row > .crm-row__cell:nth-of-type(2) { grid-area: refund; }
+  .crm-cancellation-row > .crm-row__cell:nth-of-type(3) { grid-area: reason; }
+  .crm-cancellation-row > .crm-row__cell:nth-of-type(4) { grid-area: sheet; }
+  .crm-cancellation-row > .crm-row__menu { grid-area: menu; }
+  .crm-cancellation-row .crm-evidence { max-width: 100%; white-space: normal; }
+}
+
+/* Bookings → Sheet queue (chunk 7): What it writes · State · Record · Attempts · Times. */
+.crm-sheet-queue-row {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 0.7fr) minmax(0, 1.1fr);
+  cursor: default;
+}
+
+.crm-sheet-queue-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .crm-sheet-queue-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .crm-sheet-queue-row.crm-row--labels { display: none; }
+}

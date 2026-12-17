@@ -693,6 +693,40 @@ export type SheetJobStatusRead = {
 };
 
 /** The jobs a save answered with, read by id (signed Owner or Admin). Read-only. */
+export type SheetQueueView = "awaiting" | "failed" | "synced";
+
+/** One job on the read-only Sheet queue (server-sanitized: no error text, lease or tombstone data). */
+export type SheetQueueJob = {
+  id: string;
+  status: string;
+  stage: RecordSheetStage;
+  resource: string;
+  removal: boolean;
+  operation: string | null;
+  entity_model: SheetContainsEntityModel;
+  entity_id: string;
+  attempts: number;
+  due_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  last_error_at: string | null;
+};
+
+export type SheetQueueRead = {
+  mode: RecordSheetStatus["mode"];
+  view: SheetQueueView;
+  counts: Record<SheetQueueView, number>;
+  approximate_counts?: SheetQueueView[];
+  page: number;
+  has_next_page: boolean;
+  items: SheetQueueJob[];
+};
+
+/** `GET /api/v1/admin/sheet-sync/queue`: the Sheet queue tab (Owner or Admin; read only). */
+export async function fetchSheetQueue(view: SheetQueueView, page: number): Promise<SheetQueueRead> {
+  return requestJson<SheetQueueRead>(proxyUrl("api/v1/admin/sheet-sync/queue", { view, page: String(page), limit: "25" }));
+}
+
 export async function fetchSheetJobStatuses(ids: readonly string[]): Promise<SheetJobStatusRead> {
   return requestJson<SheetJobStatusRead>(proxyUrl("api/v1/admin/sheet-sync/job-status", { ids: ids.join(",") }));
 }

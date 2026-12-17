@@ -69,6 +69,8 @@ export const CANCELLATIONS_COPY = {
   allLoaded: "All cancellations loaded",
   deleteFailed: "Delete failed.",
   density: "vantage-admin-cancellations-density",
+  /** Compact rows are the default (chunk 7); cards stay one toggle away. */
+  defaultDensity: "compact" as const,
   card: {
     unnamed: "Unnamed customer",
     reasonMissing: "No reason",

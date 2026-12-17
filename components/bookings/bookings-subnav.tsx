@@ -1,6 +1,6 @@
 "use client";
 /**
- * Bookings tabs (doc 01): To finish · All bookings · Cancellations · Reconciliation. The Precise Booking Form is the New booking button on All bookings.
+ * Bookings tabs (doc 01): To finish · All bookings · Cancellations · Reconciliation · Sheet queue (read only). The Precise Booking Form is the New booking button on All bookings.
  * To finish and Reconciliation are Owner-only (the booking intakes and the reconciliation workbench).
  */
 import { usePathname } from "next/navigation";
@@ -19,6 +19,7 @@ const tabs: BookingsTab[] = [
   { href: "/bookings", label: "All bookings" },
   { href: "/bookings/cancellations", label: "Cancellations" },
   { href: "/bookings/reconciliation", label: "Reconciliation", ownerOnly: true },
+  { href: "/bookings/sheet-queue", label: "Sheet queue" },
 ];
 
 const tabHrefs = tabs.map((tab) => tab.href);

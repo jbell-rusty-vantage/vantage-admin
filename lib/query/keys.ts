@@ -101,6 +101,7 @@ export const queryKeys = {
     recordStatus: (entityModel: string, entityId: string) =>
       [...queryKeys.sheetSync.all, "record-status", entityModel, entityId] as const,
     jobStatus: (ids: readonly string[]) => [...queryKeys.sheetSync.all, "job-status", ids.join(",")] as const,
+    queue: (view: string, page: number) => [...queryKeys.sheetSync.all, "queue", view, page] as const,
   },
   granotLifecycle: {
     all: ["granot-lifecycle"] as const,

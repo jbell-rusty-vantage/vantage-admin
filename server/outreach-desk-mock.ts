@@ -1,4 +1,5 @@
 import { mockGranotCasesResponse } from "@/lib/api/granotCasesMock";
+import { mockSheetQueueResponse } from "@/lib/api/sheetQueueMock";
 import { mockAllNumbersResponse } from "@/lib/api/allNumbersMock";
 import { mockRecordsResponse } from "@/lib/api/recordsMock";
 import { mockSalesOutreachResponse } from "@/lib/api/salesOutreachMock";
@@ -46,6 +47,8 @@ export function mockedProxyResponse(input: {
   // Bookings to finish and Granot reviews (Harbor Blue preview): fictional, read-only cases and catalog.
   const granot = mockGranotCasesResponse({ method: input.method, path: pathname, query });
   if (granot) return granot;
+  const sheetQueue = mockSheetQueueResponse({ method: input.method, path: pathname, query });
+  if (sheetQueue) return sheetQueue;
   if (DESK_PATH.test(pathname)) {
     return mockSalesOutreachResponse({
       role: input.admin.role,
