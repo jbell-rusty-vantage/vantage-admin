@@ -87,6 +87,7 @@ export function getBookingQuery(resource: UiResource, record: AdminRecord) {
   }
   if (resource === "call-leads") {
     params.set("lead_type", "CallLead");
+    params.set("lead_id", id);
     const phone = getValue(record, "phone_number");
     if (phone) params.set("call_phone_number", String(phone));
     const jobNo = getValue(record, "job_no");

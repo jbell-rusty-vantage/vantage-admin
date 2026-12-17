@@ -377,6 +377,75 @@ export async function createLeadlessBooking(body: Record<string, unknown>) {
   });
 }
 
+/** The three ways Book lead files: from a lead, explicitly leadless, or explicitly a referral. */
+export type BookingFileMode = "source" | "leadless" | "referral";
+
+export type BookingFiled = {
+  bookingId: string | null;
+  reconciliationCaseId: string | null;
+  /** The server answered a retry with the booking an earlier attempt created. */
+  replayed: boolean;
+};
+
+/** A refused booking (server 409 with a reason): already booked, cancelled, duplicate or a taken job number. */
+export class BookingRefusedError extends Error {
+  readonly reason: string | null;
+  readonly existingBookingId: string | null;
+  constructor(message: string, reason: string | null, existingBookingId: string | null) {
+    super(message);
+    this.name = "BookingRefusedError";
+    this.reason = reason;
+    this.existingBookingId = existingBookingId;
+  }
+}
+
+const RECORD_ID = /^[a-f0-9]{24}$/i;
+
+/** Reads the proxy's answer to a booking create; pure, so the refusal and replay handling is tested without fetch. */
+export function readBookingFileResponse(status: number, statusText: string, payload: unknown): BookingFiled {
+  const body = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : undefined;
+  if (status >= 200 && status < 300 && body?.ok === true) {
+    const data = body.data && typeof body.data === "object" ? (body.data as Record<string, unknown>) : {};
+    const booking = data.booking && typeof data.booking === "object" ? (data.booking as Record<string, unknown>) : data;
+    const id = booking._id ?? booking.id;
+    const caseId = data.reconciliation_case_id;
+    return {
+      bookingId: typeof id === "string" && id.trim() ? id.trim() : null,
+      reconciliationCaseId: typeof caseId === "string" && caseId.trim() ? caseId.trim() : null,
+      replayed: data.replayed === true,
+    };
+  }
+  const message = cleanErrorMessage(typeof body?.error === "string" ? body.error : statusText, status, statusText);
+  if (status === 409) {
+    const reason = typeof body?.reason === "string" ? body.reason : null;
+    const existing = typeof body?.existing_booking_id === "string" && RECORD_ID.test(body.existing_booking_id) ? body.existing_booking_id : null;
+    throw new BookingRefusedError(message, reason, existing);
+  }
+  throw new Error(message);
+}
+
+const BOOKING_FILE_PATH: Record<BookingFileMode, string> = {
+  source: "api/v1/booked-leads/from-source",
+  leadless: "api/v1/leadless-bookings",
+  referral: "api/v1/referral-bookings",
+};
+
+export async function fileBooking(mode: BookingFileMode, body: Record<string, unknown>): Promise<BookingFiled> {
+  const response = await fetch(proxyUrl(BOOKING_FILE_PATH[mode]), {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = undefined;
+  }
+  return readBookingFileResponse(response.status, response.statusText, payload);
+}
+
 /**
  * What Record cancellation got back. `already_recorded` is the server's 409 for a booking that already has a
  * cancellation (for example a repeat submit after a lost response): it names that cancellation, so the flow shows it

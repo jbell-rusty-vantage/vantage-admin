@@ -38,7 +38,11 @@ type BackendEnvelope<T> =
       request_id?: string;
       existing_cancellation_id?: unknown;
       booked_lead_id?: unknown;
+      reason?: unknown;
+      existing_booking_id?: unknown;
     };
+
+const CONFLICT_REASON = /^[a-z_]{1,40}$/;
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
@@ -144,6 +148,9 @@ export async function parseVantageApiResponse<T = unknown>(
           path,
           existingCancellationId: objectIdOrUndefined(envelope.existing_cancellation_id),
           bookedLeadId: objectIdOrUndefined(envelope.booked_lead_id),
+          conflictReason:
+            typeof envelope.reason === "string" && CONFLICT_REASON.test(envelope.reason) ? envelope.reason : undefined,
+          existingBookingId: objectIdOrUndefined(envelope.existing_booking_id),
         });
       }
 

@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BookLeadDetailsStep, BookLeadReceiptStep, BookLeadReviewStep, BookLeadSubjectCard } from "../components/bookings/book-lead-flow";
+import {
+  allocationPreview,
+  bookReviewRows,
+  buildBookRequest,
+  createAttemptKeys,
+  draftAfterLeadChange,
+  emptyBookDraft,
+  withSubmissionId,
+  type BookDraft,
+  type BookSubject,
+} from "../components/bookings/book-lead-model";
+import { BookingRefusedError, readBookingFileResponse } from "../lib/api/admin";
+
+const LEAD = { _id: "64c0f47e4d8b0e6666666666", name: "Jamie Reed", phone_number: "5550100001", job_no: "5562401", quoted: 4280, pickup_city: "Austin", delivery_city: "Denver" };
+const formLead: BookSubject = { kind: "lead", leadType: "FormLead", lead: LEAD };
+const filled = (patch: Partial<BookDraft> = {}): BookDraft => ({
+  ...emptyBookDraft("2026-12-17", LEAD),
+  binder: "1850.01",
+  deposit: "650",
+  merchant: "Stripe",
+  agent: "Maya",
+  ...patch,
+});
+const render = (element: ReactElement) => renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, element));
+
+test("Granot amounts never prefill: a new draft and a lead change keep official amounts blank or as typed", () => {
+  const fresh = emptyBookDraft("2026-12-17", LEAD);
+  assert.deepEqual([fresh.binder, fresh.deposit, fresh.merchant, fresh.agent, fresh.jobNo], ["", "", "", "", "5562401"]);
+  const html = render(
+    createElement(BookLeadDetailsStep, { subject: formLead, draft: fresh, onChange: () => {}, agentOptions: [], merchantOptions: [], sourceOptions: [], errors: [], onReview: () => {}, backHref: null }),
+  );
+  assert.ok(html.includes("Granot estimate $4,280 · reference only"));
+  assert.ok(!html.includes('value="4280'), "no field holds the Granot estimate");
+  assert.ok(!/use granot/i.test(html), "no Use Granot amounts action");
+});
+
+test("Change Lead keeps the draft: typed values stay, an untouched job follows the lead, a typed job asks again", () => {
+  const other = { ...LEAD, _id: "64c0f47e4d8b0e7777777777", job_no: "5562499" };
+  const cases: Array<[string, BookDraft, string, boolean]> = [
+    ["untouched job follows", filled(), "5562499", false],
+    ["typed job stays, check reset", filled({ jobNo: "5562401", jobTouched: true, jobAcknowledged: true }), "5562401", false],
+  ];
+  for (const [name, draft, job, acknowledged] of cases) {
+    const next = draftAfterLeadChange(draft, other);
+    assert.deepEqual([next.binder, next.deposit, next.merchant, next.agent, next.jobNo, next.jobAcknowledged], ["1850.01", "650", "Stripe", "Maya", job, acknowledged], name);
+  }
+});
+
+test("split preview in cents: spare cent to the primary agent", () => {
+  const cases: Array<[string, string, string, string]> = [
+    ["1850.01", "Maya", "Eli", "Maya $925.01 · Eli $925.00"],
+    ["1850", "Maya", "Eli", "Maya $925.00 · Eli $925.00"],
+    ["0.01", "Maya", "Eli", "Maya $0.01 · Eli $0.00"],
+    ["1850.01", "Maya", "", "Maya $1,850.01"],
+    ["", "Maya", "Eli", "Enter the binder and agent to preview the split."],
+  ];
+  for (const [binder, agent, split, expected] of cases) assert.equal(allocationPreview(binder, agent, split), expected, binder);
+});
+
+test("requests: leadless and referral are explicit, a lead booking asks the server to refuse instead of overwrite", () => {
+  const cases: Array<[string, BookSubject, Partial<BookDraft>, string | Record<string, unknown>]> = [
+    ["no subject", null, {}, "Find the lead, or choose Leadless or Referral explicitly."],
+    ["booked lead", { kind: "lead", leadType: "FormLead", lead: { ...LEAD, booked: "64c0f47e4d8b0e1111111111" } }, {}, "This lead can't be booked. Choose a different lead."],
+    ["job differs, unchecked", formLead, { jobNo: "5562499", jobTouched: true }, "Confirm that this lead belongs to the job number, or change the lead."],
+    ["referral without customer", { kind: "referral" }, {}, "Enter the customer name."],
+    ["leadless without source", { kind: "leadless" }, {}, "Choose the source company."],
+    ["form lead", formLead, {}, { mode: "source", lead_type: "FormLead", form_lead_id: LEAD._id, job_no: "5562401", binder_amount: 1850.01, require_unbooked_lead: true }],
+    ["call lead", { kind: "lead", leadType: "CallLead", lead: LEAD }, {}, { mode: "source", lead_type: "CallLead", call_job_no: "5562401", call_phone_number: "5550100001", require_unbooked_lead: true }],
+    ["leadless", { kind: "leadless" }, { sourceCompany: "top10_leads" }, { mode: "leadless", source_company: "top10_leads", total_binder_amount: 1850.01, form_lead_id: undefined, lead_type: undefined }],
+    ["referral", { kind: "referral" }, { customerName: "Pat Doe" }, { mode: "referral", customer_name: "Pat Doe", total_binder_amount: 1850.01, lead_type: undefined }],
+  ];
+  for (const [name, subject, patch, expected] of cases) {
+    const built = buildBookRequest(subject, filled(patch));
+    if (typeof expected === "string") {
+      assert.ok(!built.ok && built.errors.includes(expected), name);
+      continue;
+    }
+    assert.ok(built.ok, name);
+    const { mode, ...fields } = expected;
+    assert.equal(built.ok && built.request.mode, mode, name);
+    for (const [key, value] of Object.entries(fields)) assert.deepEqual(built.ok && built.request.payload[key], value, `${name}: ${key}`);
+  }
+});
+
+test("replay key: one per intent, reused for a retry of the same body, new when the body changes, never on leadless", () => {
+  let n = 0;
+  const attempt = createAttemptKeys(() => `key-${++n}`);
+  const form = buildBookRequest(formLead, filled());
+  const leadless = buildBookRequest({ kind: "leadless" }, filled({ sourceCompany: "top10_leads" }));
+  assert.ok(form.ok && leadless.ok);
+  const first = withSubmissionId(form.request, attempt.keyFor).submission_id;
+  assert.equal(withSubmissionId(form.request, attempt.keyFor).submission_id, first, "retry reuses the key");
+  const changed = buildBookRequest(formLead, filled({ deposit: "700" }));
+  assert.ok(changed.ok);
+  assert.notEqual(withSubmissionId(changed.request, attempt.keyFor).submission_id, first, "changed body, new key");
+  assert.equal("submission_id" in withSubmissionId(leadless.request, attempt.keyFor), false);
+
+  const replay = readBookingFileResponse(201, "Created", { ok: true, data: { booking: { _id: "64c0f47e4d8b0e4444444444" }, replayed: true } });
+  assert.deepEqual(replay, { bookingId: "64c0f47e4d8b0e4444444444", reconciliationCaseId: null, replayed: true });
+  assert.throws(
+    () => readBookingFileResponse(409, "Conflict", { ok: false, error: "This lead already has a booking", reason: "lead_already_booked", existing_booking_id: "64c0f47e4d8b0e4444444444" }),
+    (error: unknown) => error instanceof BookingRefusedError && error.reason === "lead_already_booked" && error.existingBookingId === "64c0f47e4d8b0e4444444444",
+  );
+});
+
+test("the steps render: explicit choices without a lead, review rows, receipt with the sheet receipt", () => {
+  const none = render(createElement(BookLeadSubjectCard, { subject: null, onChangeLead: () => {}, onChooseKind: () => {} }));
+  for (const text of ["No lead linked yet", "Find a lead", "Leadless", "Referral"]) assert.ok(none.includes(text), text);
+  const linked = render(createElement(BookLeadSubjectCard, { subject: formLead, onChangeLead: () => {}, onChooseKind: () => {} }));
+  assert.ok(linked.includes("Change Lead") && linked.includes("Jamie Reed"));
+
+  const rows = bookReviewRows(formLead as Exclude<BookSubject, null>, filled({ splitAgent: "Eli" }));
+  const review = render(createElement(BookLeadReviewStep, { rows, error: null, pending: false, onEdit: () => {}, onFile: () => {} }));
+  for (const text of ["5562401", "$1,850.01 / $650.00", "Maya $925.01 · Eli $925.00", "Save the official booking and queue Master Booked.", "File booking"]) {
+    assert.ok(review.includes(text) || rows.some((row) => row.value.includes(text)), `review: ${text}`);
+  }
+  const receipt = render(createElement(BookLeadReceiptStep, { filed: { bookingId: "64c0f47e4d8b0e4444444444", reconciliationCaseId: null, replayed: false }, leadHref: "/leads?lead=x&lk=form", onAnother: () => {} }));
+  assert.ok(receipt.includes("Booking filed") && receipt.includes("sheet-receipt") && receipt.includes("record=64c0f47e4d8b0e4444444444"));
+});

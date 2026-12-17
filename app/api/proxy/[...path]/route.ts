@@ -178,6 +178,9 @@ async function handleProxyRequest(request: NextRequest, context: ProxyContext, m
         // A repeat Record cancellation: the booking's existing cancellation, so Admin shows it instead of an error.
         existing_cancellation_id: error instanceof VantageApiError ? error.existingCancellationId : undefined,
         booked_lead_id: error instanceof VantageApiError ? error.bookedLeadId : undefined,
+        // A refused Book lead: the reason code and the booking that holds the lead or job number.
+        reason: error instanceof VantageApiError ? error.conflictReason : undefined,
+        existing_booking_id: error instanceof VantageApiError ? error.existingBookingId : undefined,
       },
       { status },
     );

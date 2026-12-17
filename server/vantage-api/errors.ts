@@ -12,6 +12,9 @@ export type VantageApiErrorOptions = {
   existingCancellationId?: string;
   /** The booking that 409 is about, so Admin can check it is the booking it submitted. */
   bookedLeadId?: string;
+  /** A refused new booking (server `NewBookingRefusedError`): why, and the booking that holds the lead or job. */
+  conflictReason?: string;
+  existingBookingId?: string;
 };
 
 export class VantageApiError extends Error {
@@ -25,6 +28,8 @@ export class VantageApiError extends Error {
   readonly path?: string;
   readonly existingCancellationId?: string;
   readonly bookedLeadId?: string;
+  readonly conflictReason?: string;
+  readonly existingBookingId?: string;
 
   constructor(options: VantageApiErrorOptions) {
     super(options.message);
@@ -39,6 +44,8 @@ export class VantageApiError extends Error {
     this.path = options.path;
     this.existingCancellationId = options.existingCancellationId;
     this.bookedLeadId = options.bookedLeadId;
+    this.conflictReason = options.conflictReason;
+    this.existingBookingId = options.existingBookingId;
   }
 }
 
