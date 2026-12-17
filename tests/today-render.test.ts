@@ -129,21 +129,47 @@ function pulse(props: Partial<PulseViewProps> = {}): string {
   );
 }
 
-test("Pulse: three Waiting columns with counts, lists and actions", () => {
+test("Pulse: three Needs attention rows with counts, reasons and links", () => {
   const markup = pulse();
-  assert.match(markup, /Waiting for you/);
+  assert.match(markup, /Needs attention/);
   assert.match(markup, /3 bookings to finish/);
   assert.match(markup, /5562365/);
   assert.match(markup, /Steve D\./);
   assert.match(markup, /1h/);
-  assert.match(markup, /href="\/intakes"[^>]*>Finish →/);
+  assert.match(markup, /href="\/intakes"[^>]*>.*?<b>3 bookings to finish<\/b>/);
   assert.match(markup, /5 unassigned leads/);
   assert.match(markup, /5 unassigned · 1 overdue/);
-  assert.match(markup, /href="\/outreach-desk\?view=team&amp;unassigned=true"[^>]*>Assign →/);
+  assert.match(markup, /href="\/outreach-desk\?view=team&amp;unassigned=true"[^>]*>.*?<b>5 unassigned leads<\/b>/);
   assert.match(markup, /2 exceptions/);
   assert.match(markup, /zip missing, CRM failed/);
-  assert.match(markup, /href="\/\?tab=operations&amp;lane=exception"[^>]*>Open →/);
+  assert.match(markup, /href="\/\?tab=operations&amp;lane=exception"[^>]*>.*?<b>2 exceptions<\/b>/);
+  // Waiting work is amber; a clear row is not.
+  assert.match(markup, /crm-attn__tile--urgent/);
   assert.doesNotMatch(markup, /waiting-granot/);
+});
+
+test("Pulse: the chart follows the chosen metric and says when the hourly breakdown is missing", () => {
+  const missing = pulse();
+  assert.match(missing, /data-chart-metric="leads"/);
+  assert.match(missing, /Lead volume/);
+  assert.match(missing, /41 today\. The hourly breakdown is not in this read yet\./);
+  assert.match(missing, /aria-pressed="true"[^>]*><span class="crm-metrics__label">Leads</);
+
+  const hourly = {
+    today: [
+      { hour: 9, leads: 20, bookings: 1, cancellations: 0, webhooks: 0, messages: 10 },
+      { hour: 11, leads: 21, bookings: 3, cancellations: 0, webhooks: 0, messages: 28 },
+    ],
+    yesterday: [
+      { hour: 9, leads: 30, bookings: 2, cancellations: 1, webhooks: 0, messages: 12 },
+      { hour: 16, leads: 6, bookings: 1, cancellations: 0, webhooks: 0, messages: 4 },
+    ],
+  };
+  const charted = pulse({ snapshot: { ...snapshot, hourly }, chartMetric: "bookings" });
+  assert.match(charted, /data-chart-metric="bookings"/);
+  assert.doesNotMatch(charted, /hourly breakdown is not in this read/);
+  // Through 2 PM New York: 4 Bookings today against 2 yesterday at the same hour.
+  assert.match(charted, /aria-label="Bookings through 2 PM: today 4, yesterday 2 at the same hour\."/);
 });
 
 test("Pulse: five tiles with trend, captions and the Spend placeholder", () => {

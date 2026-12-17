@@ -5,13 +5,13 @@
  *
  * A null count is pending, never 0. A failed read is said in words (`ReadFailure`), never an endless skeleton.
  */
+import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Ban, Banknote, CalendarPlus, ClipboardCheck, MessageSquareText, Star, TriangleAlert, UserPlus, UserX } from "lucide-react";
+import { ClipboardCheck, Star, TriangleAlert, UserX } from "lucide-react";
 import { dailyOperationsFloridaHour, dailyOperationsKindLabel } from "@/components/daily/daily-copy";
 import { AnimatedNumber } from "@/components/daily/animated-number";
 import { SpendPaceChip, useLeadSpend } from "@/components/daily/lead-spend-panel";
-import { HourlyRhythm } from "@/components/daily/hourly-rhythm";
 import {
   milestoneHeadline,
   milestoneLinks,
@@ -27,12 +27,10 @@ import { useTeam } from "@/components/outreach-desk/data/use-desk-reads";
 import { cadenceMetricText, repGoalText, unassignedCaption } from "@/components/outreach-desk/lib/format";
 import {
   CrmCard,
-  IconBadge,
   Person,
   Pill,
   ReadFailure,
   SkeletonLine,
-  SummaryCard,
   Track,
   TrendChip,
   formatAge,
@@ -61,7 +59,9 @@ import {
   isCelebration,
   openIntakePreviewFilters,
   tileTrend,
+  type PulseChartMetric,
 } from "./pulse-math";
+import { AttentionRow, MetricStrip, RunningTotalChart, type MetricStripItem } from "./pulse-metrics";
 import { todayCopy } from "./today-copy";
 import type { TodayRole } from "./today-url";
 
@@ -88,108 +88,76 @@ export type PulseViewProps = {
   /** Today's live lead spend (Owner only); null while loading or unavailable. */
   leadSpend?: InsightsLeadSpendDay | null;
   nowMs: number | undefined;
+  /** Which metric the running-total chart draws; the view keeps its own choice when this is omitted. */
+  chartMetric?: PulseChartMetric;
 };
 
-function WaitingColumn({
-  icon: Icon,
-  title,
-  sub,
-  children,
-  action,
-  href,
-  testId,
-}: {
-  icon: typeof ClipboardCheck;
-  title: string;
-  sub?: string | null;
-  children?: React.ReactNode;
-  action: string;
-  href: string;
-  testId: string;
-}) {
-  return (
-    <section className="flex min-w-0 flex-col gap-2" data-testid={testId} aria-label={title}>
-      <div className="flex items-center gap-3">
-        <IconBadge icon={Icon} tone="amber" />
-        <div className="min-w-0">
-          <h3 className="m-0 text-[15px] font-bold text-navy">{title}</h3>
-          {sub ? <p className="crm-text-muted crm-small m-0">{sub}</p> : null}
-        </div>
-      </div>
-      {children}
-      <Link href={href} className="crm-link crm-strong">
-        {action}
-      </Link>
-    </section>
-  );
-}
-
-function WaitingForYou({ snapshot, snapshotError, team, teamError, intakes, nowMs }: Pick<PulseViewProps, "snapshot" | "snapshotError" | "team" | "teamError" | "intakes" | "nowMs">) {
+function NeedsAttention({ snapshot, snapshotError, team, teamError, intakes, nowMs }: Pick<PulseViewProps, "snapshot" | "snapshotError" | "team" | "teamError" | "intakes" | "nowMs">) {
   const open = snapshot?.metrics.intakes.still_open ?? null;
   const bookingRows = intakes.items.filter((item) => item.kind === "booking").slice(0, 3);
   const unassignedCount = team?.unassigned.count ?? null;
   const unassignedSub = team ? unassignedCaption(team.unassigned) : null;
   const exceptions = snapshot ? exceptionsTotal(snapshot) : null;
   const kinds = snapshot ? exceptionKindsInWords(snapshot) : "";
+  const bookingSub = intakes.error
+    ? w.bookings.loadError
+    : intakes.loading
+      ? null
+      : bookingRows.length === 0
+        ? w.bookings.none
+        : null;
 
   return (
-    <CrmCard title={w.title} testId="pulse-waiting">
-      <div className="grid gap-5 p-4 md:grid-cols-3">
-        <WaitingColumn
-          testId="waiting-bookings"
-          icon={ClipboardCheck}
-          title={open === null ? (snapshotError ? todayCopy.snapshotLoadError : "…") : w.bookings.title(open)}
-          action={w.bookings.action}
-          href={w.bookings.href}
-        >
-          {intakes.error ? (
-            <p className="crm-text-muted crm-small m-0">{w.bookings.loadError}</p>
-          ) : intakes.loading ? (
-            <SkeletonLine />
-          ) : bookingRows.length === 0 ? (
-            <p className="crm-text-muted crm-small m-0">{w.bookings.none}</p>
-          ) : (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0">
-              {bookingRows.map((item) => (
-                <li key={`${item.kind}:${item.case_id}`} className="crm-small">
-                  <Link className="crm-link crm-strong" href={intakeCaseHref(item.case_id, { tab: "booking", state: "open" })}>
-                    {item.job_no || w.bookings.jobPending}
-                  </Link>{" "}
-                  <span>{item.customer_label || "—"}</span>
-                  {nowMs !== undefined ? <span className="crm-text-muted"> · {formatAge(item.last_evidence_at, nowMs)}</span> : null}
-                </li>
-              ))}
-              {open !== null && open > bookingRows.length ? <li className="crm-text-muted crm-small">{w.bookings.more(open - bookingRows.length)}</li> : null}
-            </ul>
-          )}
-        </WaitingColumn>
-
-        <WaitingColumn
-          testId="waiting-unassigned"
-          icon={UserX}
-          title={unassignedCount === null ? w.unassigned.pendingTitle : w.unassigned.title(unassignedCount)}
-          sub={unassignedCount === null ? (team ? w.unassigned.pending : teamError ? w.unassigned.unavailable : null) : unassignedSub}
-          action={w.unassigned.action}
-          href={w.unassigned.href}
-        >
-          {unassignedCount === 0 ? <p className="crm-text-muted crm-small m-0">{w.unassigned.none}</p> : null}
-        </WaitingColumn>
-
-        <WaitingColumn
-          testId="waiting-exceptions"
-          icon={TriangleAlert}
-          title={exceptions === null ? (snapshotError ? todayCopy.snapshotLoadError : "…") : w.exceptions.title(exceptions)}
-          sub={exceptions === null ? null : exceptions === 0 ? w.exceptions.none : kinds}
-          action={w.exceptions.action}
-          href={w.exceptions.href}
-        />
-
-      </div>
-    </CrmCard>
+    <article className="crm-card crm-attn-card" data-testid="pulse-waiting" aria-labelledby="pulse-attention-title">
+      <h2 id="pulse-attention-title" className="crm-card__title">
+        {w.title}
+      </h2>
+      <AttentionRow
+        testId="waiting-unassigned"
+        icon={UserX}
+        urgent={(unassignedCount ?? 0) > 0}
+        title={unassignedCount === null ? w.unassigned.pendingTitle : w.unassigned.title(unassignedCount)}
+        sub={unassignedCount === null ? (team ? w.unassigned.pending : teamError ? w.unassigned.unavailable : null) : unassignedCount === 0 ? w.unassigned.none : unassignedSub}
+        href={w.unassigned.href}
+      />
+      <AttentionRow
+        testId="waiting-bookings"
+        icon={ClipboardCheck}
+        urgent={(open ?? 0) > 0}
+        title={open === null ? (snapshotError ? todayCopy.snapshotLoadError : "…") : w.bookings.title(open)}
+        sub={bookingSub}
+        href={w.bookings.href}
+      >
+        {intakes.loading ? (
+          <SkeletonLine />
+        ) : bookingRows.length > 0 && !intakes.error ? (
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {bookingRows.map((item) => (
+              <li key={`${item.kind}:${item.case_id}`} className="crm-small">
+                <Link className="crm-link crm-strong" href={intakeCaseHref(item.case_id, { tab: "booking", state: "open" })}>
+                  {item.job_no || w.bookings.jobPending}
+                </Link>{" "}
+                <span>{item.customer_label || "—"}</span>
+                {nowMs !== undefined ? <span className="crm-text-muted"> · {formatAge(item.last_evidence_at, nowMs)}</span> : null}
+              </li>
+            ))}
+            {open !== null && open > bookingRows.length ? <li className="crm-text-muted crm-small">{w.bookings.more(open - bookingRows.length)}</li> : null}
+          </ul>
+        ) : null}
+      </AttentionRow>
+      <AttentionRow
+        testId="waiting-exceptions"
+        icon={TriangleAlert}
+        urgent={(exceptions ?? 0) > 0}
+        title={exceptions === null ? (snapshotError ? todayCopy.snapshotLoadError : "…") : w.exceptions.title(exceptions)}
+        sub={exceptions === null ? null : exceptions === 0 ? w.exceptions.none : kinds}
+        href={w.exceptions.href}
+      />
+    </article>
   );
 }
 
-function Tiles({ snapshot, leadSpend }: { snapshot: DailyOperationsSnapshot | null; leadSpend?: InsightsLeadSpendDay | null }) {
+function metricItems(snapshot: DailyOperationsSnapshot | null, leadSpend?: InsightsLeadSpendDay | null): MetricStripItem[] {
   const m = snapshot?.metrics;
   const t = todayCopy.tiles;
   const trendOf = (pace: Parameters<typeof tileTrend>[0]) => {
@@ -200,54 +168,31 @@ function Tiles({ snapshot, leadSpend }: { snapshot: DailyOperationsSnapshot | nu
       </TrendChip>
     ) : null;
   };
-  const value = (n: number | undefined) => (n === undefined ? "…" : String(n));
-  return (
-    <div className="crm-summary-row" data-testid="pulse-tiles">
-      <SummaryCard
-        testId="tile-leads"
-        icon={UserPlus}
-        tone="blue"
-        title={t.leads}
-        value={value(m?.leads.today)}
-        trend={m ? trendOf(m.leads) : null}
-        caption={m ? t.leadCaption(m.leads.form, m.leads.call) : null}
-        href="/?tab=operations&lane=lead"
-      />
-      <SummaryCard
-        testId="tile-bookings"
-        icon={CalendarPlus}
-        tone="green"
-        title={t.bookings}
-        value={value(m?.bookings.today)}
-        trend={m ? trendOf(m.bookings) : null}
-        href="/?tab=operations&lane=booking"
-      />
-      <SummaryCard
-        testId="tile-cancellations"
-        icon={Ban}
-        tone="red"
-        title={t.cancellations}
-        value={value(m?.cancellations.today)}
-        trend={m ? trendOf(m.cancellations) : null}
-        href="/?tab=operations&lane=cancellation"
-      />
-      <SummaryCard
-        testId="tile-texts"
-        icon={MessageSquareText}
-        tone="purple"
-        title={t.texts}
-        value={value(m?.texts.today)}
-        caption={m ? t.textsCaption(m.texts.held_now) : null}
-        href="/?tab=operations&lane=text"
-      />
-      <SummaryCard testId="tile-spend" icon={Banknote} tone="purple" title={t.spend} value={leadSpend ? <AnimatedNumber value={leadSpend.spend.today} format={(n) => formatMoney(n)} /> : t.spendValue}
-        trend={leadSpend ? <SpendPaceChip day={leadSpend} /> : null}
-        caption={leadSpend ? t.spendCaptionLive(leadSpend.leads.today) : t.spendCaption}
-        href="/?tab=money"
-      />
-    </div>
-  );
+  const value = (n: number | undefined) => (n === undefined ? "…" : <AnimatedNumber value={n} />);
+  return [
+    { key: "leads", testId: "tile-leads", label: t.leads, value: value(m?.leads.today), trend: m ? trendOf(m.leads) : null, caption: m ? t.leadCaption(m.leads.form, m.leads.call) : null, href: "/?tab=operations&lane=lead", hrefLabel: t.open("Leads"), chart: "leads" },
+    { key: "bookings", testId: "tile-bookings", label: t.bookings, value: value(m?.bookings.today), trend: m ? trendOf(m.bookings) : null, href: "/?tab=operations&lane=booking", hrefLabel: t.open("Bookings"), chart: "bookings" },
+    { key: "cancellations", testId: "tile-cancellations", label: t.cancellations, value: value(m?.cancellations.today), trend: m ? trendOf(m.cancellations) : null, href: "/?tab=operations&lane=cancellation", hrefLabel: t.open("Cancellations"), chart: "cancellations" },
+    { key: "texts", testId: "tile-texts", label: t.texts, value: value(m?.texts.today), caption: m ? t.textsCaption(m.texts.held_now) : null, href: "/?tab=operations&lane=text", hrefLabel: t.open("Texts"), chart: "texts" },
+    {
+      key: "spend",
+      testId: "tile-spend",
+      label: t.spend,
+      value: leadSpend ? <AnimatedNumber value={leadSpend.spend.today} format={(n) => formatMoney(n)} /> : t.spendValue,
+      trend: leadSpend ? <SpendPaceChip day={leadSpend} /> : null,
+      caption: leadSpend ? t.spendCaptionLive(leadSpend.leads.today) : t.spendCaption,
+      href: "/?tab=money",
+      hrefLabel: t.spendCaption,
+    },
+  ];
 }
+
+const CHART_LANE: Record<PulseChartMetric, string> = {
+  leads: "/?tab=operations&lane=lead",
+  bookings: "/?tab=operations&lane=booking",
+  cancellations: "/?tab=operations&lane=cancellation",
+  texts: "/?tab=operations&lane=text",
+};
 
 function pillVariant(event: DailyOperationsEventItem): PillVariant {
   if (isCelebration(event)) return "gold";
@@ -459,22 +404,24 @@ function CompaniesToday({ snapshot, leadSpend }: { snapshot: DailyOperationsSnap
 }
 
 export function PulseView(props: PulseViewProps) {
-  const { role, snapshot, snapshotError, events, eventsError, team, teamError, intakes, leadSpend, nowMs } = props;
+  const { role, snapshot, snapshotError, events, eventsError, team, teamError, intakes, leadSpend, nowMs, chartMetric: chartMetricProp } = props;
+  const [chartMetricState, setChartMetric] = useState<PulseChartMetric>("leads");
+  const chartMetric = chartMetricProp ?? chartMetricState;
   if (role !== "owner") return null;
   const nowHour = nowMs === undefined ? undefined : dailyOperationsFloridaHour(new Date(nowMs));
   return (
     <div className="crm-stack" data-testid="today-pulse">
       {snapshotError && !snapshot ? <ReadFailure what={todayCopy.snapshotLoadError} error={snapshotError} /> : null}
-      <WaitingForYou snapshot={snapshot} snapshotError={snapshotError} team={team} teamError={teamError} intakes={intakes} nowMs={nowMs} />
-      <Tiles snapshot={snapshot} leadSpend={leadSpend} />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <HourlyRhythm snapshot={snapshot} nowHour={nowHour} />
+      <MetricStrip items={metricItems(snapshot, leadSpend)} selected={chartMetric} onSelect={setChartMetric} />
+      <div className="crm-pulse-grid">
+        <RunningTotalChart snapshot={snapshot} metric={chartMetric} nowHour={nowHour} openHref={CHART_LANE[chartMetric]} />
+        <NeedsAttention snapshot={snapshot} snapshotError={snapshotError} team={team} teamError={teamError} intakes={intakes} nowMs={nowMs} />
+      </div>
+      <div className="crm-pulse-grid crm-pulse-grid--even">
+        <RepsToday team={team} teamError={teamError} goalReachedAt={repGoalReachedAtById(events ?? [])} />
         <Highlights events={events} eventsError={eventsError} nowMs={nowMs} />
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <RepsToday team={team} teamError={teamError} goalReachedAt={repGoalReachedAtById(events ?? [])} />
-        <CompaniesToday snapshot={snapshot} leadSpend={leadSpend} />
-      </div>
+      <CompaniesToday snapshot={snapshot} leadSpend={leadSpend} />
     </div>
   );
 }

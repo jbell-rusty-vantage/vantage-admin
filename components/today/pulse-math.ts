@@ -1,6 +1,7 @@
 import {
   trendFromPace,
   type DailyOperationsHeadlinePace,
+  type DailyOperationsHourlyBucket,
   type DailyOperationsSnapshot,
 } from "@/lib/api/dailyOperations";
 import { isMilestonePinned } from "@/components/daily/milestone";
@@ -81,4 +82,32 @@ export function openIntakePreviewFilters(kind: "booking" | "release" = "booking"
     order: "desc" as const,
     limit: OVERVIEW_INTAKE_PREVIEW_LIMIT,
   };
+}
+
+/** The Pulse metrics the running-total chart can draw, and the hourly bucket field each one reads. */
+export type PulseChartMetric = "leads" | "bookings" | "cancellations" | "texts";
+export const PULSE_CHART_FIELD = {
+  leads: "leads",
+  bookings: "bookings",
+  cancellations: "cancellations",
+  texts: "messages",
+} as const satisfies Record<PulseChartMetric, Exclude<keyof DailyOperationsHourlyBucket, "hour">>;
+
+/**
+ * Running totals per New York hour, from hour 0 through `throughHour` (inclusive): entry h is the count up to the
+ * end of hour h. A missing bucket counts as zero (the server omits empty hours).
+ */
+export function runningTotals(
+  buckets: readonly DailyOperationsHourlyBucket[] | undefined,
+  field: Exclude<keyof DailyOperationsHourlyBucket, "hour">,
+  throughHour: number,
+): number[] {
+  const byHour = new Map((buckets ?? []).map((bucket) => [bucket.hour, Number(bucket[field] ?? 0)]));
+  const totals: number[] = [];
+  let total = 0;
+  for (let hour = 0; hour <= Math.min(23, Math.max(0, throughHour)); hour += 1) {
+    total += byHour.get(hour) ?? 0;
+    totals.push(total);
+  }
+  return totals;
 }

@@ -1814,3 +1814,272 @@
     animation: none !important;
   }
 }
+
+/* ------------------------------------------------------------------ Harbor Blue Pulse */
+
+/* The metric strip: one card, a column per metric, the charted one filled and underlined. */
+.crm-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-r-card);
+  background: var(--crm-card);
+  box-shadow: var(--crm-shadow-card);
+}
+
+.crm-metrics__cell {
+  position: relative;
+  min-width: 0;
+  border-right: 1px solid var(--crm-border);
+}
+
+.crm-metrics__cell:last-child {
+  border-right: 0;
+}
+
+.crm-metrics__main {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 104px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 15px 17px;
+  border: 0;
+  background: transparent;
+  color: var(--crm-muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.crm-metrics__main:hover {
+  background: color-mix(in srgb, var(--crm-blue) 4%, transparent);
+}
+
+.crm-metrics__main[aria-pressed="true"] {
+  background: var(--crm-blue-50);
+  box-shadow: inset 0 -3px var(--crm-blue);
+  color: var(--crm-blue);
+}
+
+.crm-metrics__label {
+  font-weight: 600;
+}
+
+.crm-metrics__value {
+  display: block;
+  color: var(--crm-ink);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  line-height: 1.3;
+}
+
+.crm-metrics__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.crm-metrics__caption {
+  color: var(--crm-muted);
+}
+
+.crm-metrics__open {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--crm-faint);
+}
+
+.crm-metrics__open:hover {
+  background: var(--crm-card);
+  color: var(--crm-blue);
+}
+
+.crm-metrics__open svg {
+  width: 15px;
+  height: 15px;
+}
+
+.crm-pulse-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: var(--crm-gap);
+  align-items: start;
+}
+
+.crm-pulse-grid--even {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.crm-chart-card {
+  min-width: 0;
+  padding: 18px;
+}
+
+.crm-chart-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.crm-chart-card__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 0 8px;
+}
+
+.crm-chart-card__open {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.crm-chart-key {
+  display: inline-block;
+  width: 17px;
+  margin-right: 4px;
+  border-top: 3px solid var(--crm-blue);
+  vertical-align: middle;
+}
+
+.crm-chart-key--past {
+  margin-left: 14px;
+  border-top: 2px dashed var(--crm-muted);
+}
+
+.crm-text-ink {
+  color: var(--crm-ink);
+}
+
+/* "Needs attention": compact rows, a tinted tile, the title and a one-line reason, a chevron. */
+.crm-attn-card {
+  padding: 18px 18px 8px;
+}
+
+.crm-attn {
+  border-bottom: 1px solid var(--crm-border);
+}
+
+.crm-attn:last-child {
+  border-bottom: 0;
+}
+
+.crm-attn__main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 4px;
+  margin: 0 -4px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.crm-attn__main:hover {
+  background: color-mix(in srgb, var(--crm-blue) 5%, transparent);
+}
+
+.crm-attn__tile {
+  display: grid;
+  width: 34px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--crm-blue-50);
+  color: var(--crm-blue);
+}
+
+.crm-attn__tile svg {
+  width: 17px;
+  height: 17px;
+}
+
+.crm-attn__tile--urgent {
+  background: var(--crm-amber-50);
+  color: var(--crm-amber-ink);
+}
+
+.crm-attn__text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.crm-attn__text b {
+  color: var(--crm-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.crm-attn__text small {
+  margin-top: 2px;
+  color: var(--crm-muted);
+  font-size: 12px;
+}
+
+.crm-attn__chevron {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: var(--crm-muted);
+}
+
+.crm-attn__extra {
+  padding: 0 0 12px 45px;
+}
+
+@media (max-width: 1100px) {
+  .crm-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .crm-metrics__cell {
+    border-bottom: 1px solid var(--crm-border);
+  }
+}
+
+@media (max-width: 960px) {
+  .crm-pulse-grid,
+  .crm-pulse-grid--even {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .crm-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .crm-metrics__main {
+    min-height: 0;
+    padding: 11px 12px;
+  }
+
+  .crm-metrics__value {
+    font-size: 24px;
+  }
+
+  .crm-chart-card,
+  .crm-attn-card {
+    padding: 14px;
+  }
+}

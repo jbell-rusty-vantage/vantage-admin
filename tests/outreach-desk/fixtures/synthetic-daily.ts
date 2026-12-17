@@ -1,5 +1,37 @@
-import type { DailyOperationsSnapshot } from "@/lib/api/dailyOperations";
+import type { DailyOperationsHourlyBucket, DailyOperationsSnapshot } from "@/lib/api/dailyOperations";
 import { SYNTHETIC_AS_OF, SYNTHETIC_BUSINESS_DAY } from "./synthetic";
+
+type HourlyTotals = { leads: number; bookings: number; cancellations: number; messages: number };
+
+/** Spreads whole-day totals over business hours (8 AM–`lastHour`), front-loaded like a real day, summing exactly. */
+function syntheticHourly(totals: HourlyTotals, lastHour: number): DailyOperationsHourlyBucket[] {
+  const hours = Array.from({ length: lastHour - 7 }, (_, index) => 8 + index);
+  const weights = hours.map((hour) => 1 + Math.max(0, 4 - Math.abs(hour - 11)) / 2);
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+  const spread = (total: number) => {
+    const raw = weights.map((weight) => (total * weight) / totalWeight);
+    const whole = raw.map(Math.floor);
+    let rest = total - whole.reduce((sum, n) => sum + n, 0);
+    for (const index of raw.map((n, i) => [n - Math.floor(n), i] as const).sort((a, b) => b[0] - a[0]).map(([, i]) => i)) {
+      if (rest <= 0) break;
+      whole[index] += 1;
+      rest -= 1;
+    }
+    return whole;
+  };
+  const leads = spread(totals.leads);
+  const bookings = spread(totals.bookings);
+  const cancellations = spread(totals.cancellations);
+  const messages = spread(totals.messages);
+  return hours.map((hour, index) => ({
+    hour,
+    leads: leads[index],
+    bookings: bookings[index],
+    cancellations: cancellations[index],
+    webhooks: 0,
+    messages: messages[index],
+  }));
+}
 
 /** A synthetic Daily Operations snapshot for the desk's "Operations today" strip in mock mode (no real data). */
 export function syntheticDailyOperationsSnapshot(): DailyOperationsSnapshot {
@@ -27,6 +59,9 @@ export function syntheticDailyOperationsSnapshot(): DailyOperationsSnapshot {
     },
     origins: { granot_lead_created: 0, ringcentral: 12, wordpress_form: 30, best_relocation_sheet: 0, vantage_admin: 0 },
     companies: [],
-    hourly: { today: [], yesterday: [] },
+    hourly: {
+      today: syntheticHourly({ leads: 42, bookings: 6, cancellations: 1, messages: 31 }, 15),
+      yesterday: syntheticHourly({ leads: 51, bookings: 9, cancellations: 2, messages: 40 }, 20),
+    },
   };
 }

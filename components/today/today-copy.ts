@@ -16,7 +16,7 @@ export const todayCopy = {
   redirecting: "Opening Leads…",
 
   waiting: {
-    title: "Waiting for you",
+    title: "Needs attention",
     bookings: {
       title: (n: number) => (n === 1 ? "1 booking to finish" : `${n} bookings to finish`),
       none: "No Intakes are waiting.",
@@ -62,6 +62,25 @@ export const todayCopy = {
     spendCaption: "Open the Money tab",
     spendCaptionLive: (leads: number) => `${leads} leads priced today`,
     vsYesterday: "Versus yesterday at this hour",
+    stripLabel: "Today's numbers. Choose one to chart it.",
+    open: (what: string) => `Open ${what} in Operations`,
+  },
+
+  chart: {
+    title: {
+      leads: "Lead volume",
+      bookings: "Bookings",
+      cancellations: "Cancellations",
+      texts: "Texts",
+    },
+    subtitle: "Running total · New York",
+    today: "Today",
+    yesterday: "Yesterday",
+    noYesterday: "No yesterday baseline",
+    summary: (title: string, through: string, today: number, yesterday: number | null) =>
+      `${title} through ${through}: today ${today}${yesterday === null ? "" : `, yesterday ${yesterday} at the same hour`}.`,
+    open: "Open in Operations →",
+    hourlyMissing: (n: number) => `${n} today. The hourly breakdown is not in this read yet.`,
   },
 
   highlights: {
