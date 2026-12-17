@@ -34,7 +34,8 @@ async function expectBubblyTokens(page: Page) {
   expect(radius).toBeGreaterThanOrEqual(12);
   await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
   const navPill = page.locator('.od-nav__item[aria-current="page"]');
-  await expect(navPill).toHaveCSS("background-color", "rgb(234, 242, 254)");
+  // The teal Desk variation (Harbor Blue, 2026-12-16): a deep teal rail with a lighter teal active row.
+  await expect(navPill).toHaveCSS("background-color", "rgb(32, 96, 104)");
   const pillRadius = await navPill.evaluate((node) => Number.parseFloat(getComputedStyle(node).borderTopLeftRadius));
   expect(pillRadius).toBeGreaterThanOrEqual(8);
   // The flat Admin dashboard chrome (its sidebar nav and header) is not on the desk.
@@ -96,7 +97,7 @@ test("My desk (Rep) matches the sales-rep reference composition", async ({ page 
   // The first row is selected (tinted) and its panel is open.
   const selected = page.locator('.od-table--queue tr[aria-selected="true"]');
   await expect(selected).toHaveCount(1);
-  await expect(selected.locator("td").first()).toHaveCSS("background-color", "rgb(238, 244, 254)");
+  await expect(selected.locator("td").first()).toHaveCSS("background-color", "rgb(238, 249, 246)");
   await expect(page.locator(".od-lead__job")).toBeVisible();
   await expect(page.getByRole("button", { name: /Copy job #/ }).first()).toBeVisible();
   // A Rep has no team frame, no rep filter and no Unassigned.

@@ -2843,3 +2843,116 @@
 .od-row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .od-granot-link--compact .od-button { white-space: nowrap; min-height: 32px; padding: 6px 10px; font-size: 12px; }
 .od-granot-link--compact .od-lead__error { max-width: 220px; white-space: normal; }
+
+/* ------------------------------------------------------------------ Harbor Blue · teal Desk variation */
+
+/*
+ * The accepted teal Outreach Desk (VANTAGE-ADMIN-SPRINT-LEDGER, December 16, 2026): the same DM Sans and Harbor Blue
+ * geometry as the dashboard, with a deep teal rail and teal actions so the desk reads as its own room. Kept as one
+ * override block because the Owner may still refine the Desk.
+ */
+.od-root {
+  --od-blue: #087663;
+  --od-blue-strong: #006656;
+  --od-blue-ink: #075e50;
+  --od-blue-50: #e4f6f2;
+  --od-blue-100: #c8ece2;
+  --od-blue-tint: #eef9f6;
+  --od-muted: var(--crm-muted);
+  --od-focus: 0 0 0 3px rgba(8, 118, 99, 0.22);
+  --od-rail-from: #123e48;
+  --od-rail-to: #092333;
+  --od-rail-text: #cfe6e8;
+  --od-rail-icon: #9cc6cb;
+  --od-rail-active: #206068;
+  --od-rail-mark: #68e0c3;
+  --od-rail-line: #2b5862;
+  --od-sidebar-w: 200px;
+}
+
+.od-sidebar {
+  border-right: 0;
+  background: linear-gradient(155deg, var(--od-rail-from), var(--od-rail-to));
+  color: var(--od-rail-text);
+}
+
+.od-brand,
+.od-brand svg {
+  color: #ffffff;
+}
+
+.od-nav__item {
+  color: var(--od-rail-text);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.od-nav__item svg {
+  width: 17px;
+  height: 17px;
+  color: var(--od-rail-icon);
+}
+
+.od-nav__item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.od-nav__item[aria-current="page"] {
+  background: var(--od-rail-active);
+  box-shadow: inset 3px 0 var(--od-rail-mark);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.od-nav__item[aria-current="page"] svg {
+  color: var(--od-rail-mark);
+}
+
+.od-nav__group {
+  border-top-color: var(--od-rail-line);
+}
+
+.od-nav__grouplabel,
+.od-nav__item--minor {
+  color: #a6c8cc;
+}
+
+.od-identity {
+  border-top: 1px solid var(--od-rail-line);
+}
+
+.od-identity__button {
+  color: #ffffff;
+}
+
+.od-identity__button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.od-identity .od-avatar {
+  background: #cdeee6;
+  color: #0d3941;
+}
+
+.od-identity__name {
+  color: #ffffff;
+}
+
+.od-identity__role {
+  color: #a6c8cc;
+}
+
+.od-identity__menu {
+  color: var(--od-text);
+}
+
+.od-title {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -1.3px;
+}
+
+.od-subtitle {
+  font-size: 12.5px;
+}
