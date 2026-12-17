@@ -19,19 +19,19 @@ function hrefs(items: { href: string }[]): string[] {
 // Doc 17 (2026-10-06): Automations joined the sidebar as the Owner's tab for Granot updates and later Granot reads.
 // Doc 11b (2026-10-07): Systems joined, Owner only.
 // Harbor Blue (2026-12-16): Insights joins the daily destinations; Automations, Systems and Setup form the Workspace group.
-test("the sidebar has eight destinations in the Owner's order: Today, Leads, Bookings, Outreach Desk, Insights, then Workspace: Automations, Systems, Setup", () => {
+test("the sidebar has nine destinations in the Owner's order: Today, Leads, Bookings, Outreach Desk, Insights, then Workspace: Website Studio, Automations, Systems, Setup", () => {
   assert.deepEqual(
     dashboardNavItems.map((item) => item.key),
-    ["today", "leads", "bookings", "outreach-desk", "insights", "automations", "systems", "setup"],
+    ["today", "leads", "bookings", "outreach-desk", "insights", "studio", "automations", "systems", "setup"],
   );
-  assert.deepEqual(hrefs(visibleDashboardNav("owner")), ["/", "/leads", "/bookings", "/outreach-desk", "/insights", "/automations", "/systems", "/setup"]);
+  assert.deepEqual(hrefs(visibleDashboardNav("owner")), ["/", "/leads", "/bookings", "/outreach-desk", "/insights", "/studio", "/automations", "/systems", "/setup"]);
   assert.deepEqual(
     visibleDashboardNav("owner").map((item) => item.label),
-    ["Today", "Leads", "Bookings", "Outreach Desk", "Insights", "Automations", "Systems", "Setup"],
+    ["Today", "Leads", "Bookings", "Outreach Desk", "Insights", "Website Studio", "Automations", "Systems", "Setup"],
   );
   assert.deepEqual(
     dashboardNavItems.filter((item) => item.group === "workspace").map((item) => item.key),
-    ["automations", "systems", "setup"],
+    ["studio", "automations", "systems", "setup"],
   );
   const systems = dashboardNavItems.find((item) => item.key === "systems")!;
   assert.equal(systems.ownerOnly, true);
@@ -49,7 +49,7 @@ test("Admin sees Leads, Bookings, Insights and Setup; a Manager sees Today and t
 test("badges sit on Today, Leads and Bookings and are counts, never zero", () => {
   assert.deepEqual(
     visibleDashboardNav("owner").map((item) => item.badge ?? null),
-    ["today", "leads", "bookings", null, null, null, null, null],
+    ["today", "leads", "bookings", null, null, null, null, null, null],
   );
   assert.deepEqual(sidebarBadgeCounts({ stillOpen: 50, toFinish: 20, unassigned: 5 }), { today: 55, bookings: 20, leads: null });
   assert.deepEqual(sidebarBadgeCounts({ stillOpen: 0, toFinish: 0, unassigned: null }), { today: null, bookings: null, leads: null });

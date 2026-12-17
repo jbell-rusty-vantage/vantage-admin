@@ -1,6 +1,6 @@
 "use client";
 /**
- * The dashboard sidebar (dashboard-redesign-proposal/01-sidebar-and-information-architecture.md). Eight destinations
+ * The dashboard sidebar (dashboard-redesign-proposal/01-sidebar-and-information-architecture.md). Nine destinations
  * answer the Owner's questions — what needs me (Today), find this customer or job (Leads, Bookings), how is the team
  * doing (Outreach Desk), what can run for me (Automations: operations that read Granot and prepare updates, doc 17
  * first), where everything lives and how much room is left (Systems, doc 11b) — and push everything else behind
@@ -19,10 +19,11 @@ import {
   Server,
   Settings,
   Workflow,
+  PanelsTopLeft,
   type LucideIcon,
 } from "lucide-react";
 
-export type DashboardNavKey = "today" | "leads" | "bookings" | "outreach-desk" | "automations" | "systems" | "insights" | "setup";
+export type DashboardNavKey = "today" | "leads" | "bookings" | "outreach-desk" | "automations" | "systems" | "studio" | "insights" | "setup";
 
 export type DashboardNavItem = {
   key: DashboardNavKey;
@@ -67,6 +68,7 @@ export const dashboardNavItems: readonly DashboardNavItem[] = [
   { key: "insights", label: "Insights", href: "/insights", icon: BarChart3, activeFor: ["/insights", "/analytics"] },
   // Operations the Owner starts and approves (doc 17 Granot updates first; more Granot reads later). `/ingestion/granot`
   // redirects here, so it is not listed as an active prefix (its lifecycle sub-pages stay with Setup).
+  { key: "studio", label: "Website Studio", href: "/studio", icon: PanelsTopLeft, activeFor: ["/studio"], ownerOnly: true, group: "workspace" },
   { key: "automations", label: "Automations", href: "/automations", icon: Workflow, activeFor: ["/automations"], ownerOnly: true, group: "workspace" },
   // Where every property lives and how long until the database and the Master Sheets are full (doc 11b). Owner only;
   // its own tab, not a Setup section.

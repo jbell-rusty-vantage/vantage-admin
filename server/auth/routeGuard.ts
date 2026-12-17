@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import studioAssets from "@/server/studio/generated/assets.json";
 import { NextResponse } from "next/server";
 import { canAccessDashboardPath } from "./authorization";
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from "./cookies";
@@ -13,6 +14,7 @@ export const DASHBOARD_PATH_PREFIXES = [
   "/leads",
   "/insights",
   "/setup",
+  "/studio",
   "/form-leads",
   "/duplicate-form-leads",
   "/call-leads",
@@ -49,6 +51,7 @@ export const ACCEPT_INVITE_PAGE = "/accept-invite";
  * `routeGuard.test.ts` keeps this list equal to the `public/` folder.
  */
 export const PUBLIC_ASSET_PATHS: ReadonlySet<string> = new Set([
+  ...studioAssets,
   "/favicon.ico",
   "/file.svg",
   "/globe.svg",

@@ -13,6 +13,7 @@ const OWNER_ONLY_PAGE_PREFIXES = [
   "/setup/transportation-pricing",
   "/automations",
   "/systems",
+  "/studio",
   "/bookings/reconciliation",
   "/granot-lifecycle",
   "/ingestion/granot",
