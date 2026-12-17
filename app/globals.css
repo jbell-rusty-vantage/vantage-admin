@@ -8,48 +8,60 @@
    * both the dashboard and the desk. The dashboard shell opts into the look with `data-ui="crm"` (below); pages
    * outside it (the public employee booking form, legal pages, login) keep the brand palette.
    */
+  /* Harbor Blue (VANTAGE-ADMIN-SPRINT-LEDGER "Current design references", accepted December 16, 2026). */
   --crm-page: #f4f7fc;
   --crm-card: #ffffff;
   --crm-sidebar: #ffffff;
-  --crm-border: #e2e8f1;
-  --crm-border-strong: #d3dbe7;
-  --crm-divider: #edf1f6;
-  --crm-table-head: #f7f9fc;
-  --crm-ink: #101c3d;
-  --crm-text: #1d2943;
-  /* `muted` is darkened from the Desk's #66738c so it passes AA on the page background too (doc 15 guardrails). */
-  --crm-muted: #5f6c85;
-  --crm-faint: #8a95aa;
-  --crm-blue: #2f6fe6;
-  --crm-blue-strong: #1f5bd0;
-  --crm-blue-ink: #1b4fb8;
-  --crm-blue-50: #eaf2fe;
-  --crm-blue-100: #dbe8fd;
-  --crm-blue-tint: #eef4fe;
-  --crm-green: #2f9e4f;
-  --crm-green-bar: #3cb35a;
-  --crm-green-50: #e7f6ec;
-  --crm-amber: #e07b0a;
-  --crm-amber-ink: #a85a05;
-  --crm-amber-50: #fff2df;
-  --crm-red: #e03535;
+  --crm-border: #dfe6f0;
+  --crm-border-strong: #cdd8e6;
+  --crm-divider: #ebf0f7;
+  --crm-table-head: #f7f9fd;
+  --crm-ink: #142948;
+  --crm-text: #1b2f4f;
+  /* Secondary text: #5c6e88 passes AA on white and on the page background. */
+  --crm-muted: #5c6e88;
+  --crm-faint: #8695ab;
+  --crm-blue: #245fd1;
+  --crm-blue-strong: #1c4fb6;
+  --crm-blue-ink: #1d4fae;
+  --crm-blue-50: #eaf2ff;
+  --crm-blue-100: #d6e6ff;
+  --crm-blue-tint: #eff5ff;
+  --crm-green: #08775c;
+  --crm-green-bar: #16b483;
+  --crm-green-50: #e3f6ef;
+  --crm-amber: #d9740b;
+  --crm-amber-ink: #ae490d;
+  --crm-amber-50: #fff0df;
+  --crm-red: #d63a3a;
   --crm-red-50: #fdeaea;
   --crm-purple: #6a4fc6;
   --crm-purple-50: #efe9fc;
   --crm-gold: #f4b400;
   --crm-gold-50: #fff3d1;
-  --crm-track: #e6ebf2;
-  --crm-r-card: 12px;
-  --crm-r-control: 8px;
+  --crm-track: #e4eaf3;
+  --crm-r-card: 15px;
+  --crm-r-control: 9px;
   --crm-r-pill: 999px;
-  --crm-shadow-card: 0 1px 2px rgba(16, 28, 61, 0.04), 0 1px 3px rgba(16, 28, 61, 0.03);
-  --crm-shadow-pop: 0 10px 30px rgba(16, 28, 61, 0.12);
-  --crm-focus: 0 0 0 3px rgba(47, 111, 230, 0.2);
-  --crm-focus-field: 0 0 0 2px rgba(47, 111, 230, 0.12);
-  --crm-sidebar-w: 232px;
+  --crm-shadow-card: 0 2px 3px rgba(16, 41, 85, 0.024), 0 1px 2px rgba(16, 41, 85, 0.03);
+  --crm-shadow-pop: 0 12px 32px rgba(11, 32, 64, 0.16);
+  --crm-focus: 0 0 0 3px rgba(36, 95, 209, 0.22);
+  --crm-focus-field: 0 0 0 2px rgba(36, 95, 209, 0.14);
+  /* The navy sidebar: gradient, text, the active row and the sky mark. */
+  --crm-nav-from: #153664;
+  --crm-nav-to: #0b2040;
+  --crm-nav-text: #ccdef5;
+  --crm-nav-icon: #a9c3e6;
+  --crm-nav-hover: rgba(255, 255, 255, 0.07);
+  --crm-nav-active: #244e84;
+  --crm-nav-active-text: #b3deff;
+  --crm-nav-group: #9eb9dc;
+  --crm-nav-line: #304c70;
+  --crm-nav-mark: #77bdff;
+  --crm-sidebar-w: 216px;
   --crm-rail-w: 64px;
-  --crm-gap: 14px;
-  --crm-font: var(--font-plus-jakarta), system-ui, sans-serif;
+  --crm-gap: 15px;
+  --crm-font: var(--font-dm-sans), "Segoe UI", system-ui, sans-serif;
 
   /* Brand palette */
   --navy: #062b55;
@@ -150,8 +162,10 @@
 
   color: var(--crm-text);
   font-family: var(--crm-font);
-  font-size: 14.5px;
+  font-size: 13.5px;
   line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.06px;
 }
 
 [data-ui="crm"] h1,
@@ -159,7 +173,7 @@
 [data-ui="crm"] h3,
 [data-ui="crm"] h4 {
   color: var(--crm-ink);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 [data-ui="crm"] .eyebrow {

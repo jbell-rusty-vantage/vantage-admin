@@ -17,16 +17,21 @@ function hrefs(items: { href: string }[]): string[] {
 }
 
 // Doc 17 (2026-10-06): Automations joined the sidebar as the Owner's tab for Granot updates and later Granot reads.
-// Doc 11b (2026-10-07): Systems joined between Automations and Insights, Owner only.
-test("the sidebar has eight destinations in the Owner's order: Today, Leads, Bookings, Outreach Desk, Automations, Systems, Insights, Setup", () => {
+// Doc 11b (2026-10-07): Systems joined, Owner only.
+// Harbor Blue (2026-12-16): Insights joins the daily destinations; Automations, Systems and Setup form the Workspace group.
+test("the sidebar has eight destinations in the Owner's order: Today, Leads, Bookings, Outreach Desk, Insights, then Workspace: Automations, Systems, Setup", () => {
   assert.deepEqual(
     dashboardNavItems.map((item) => item.key),
-    ["today", "leads", "bookings", "outreach-desk", "automations", "systems", "insights", "setup"],
+    ["today", "leads", "bookings", "outreach-desk", "insights", "automations", "systems", "setup"],
   );
-  assert.deepEqual(hrefs(visibleDashboardNav("owner")), ["/", "/leads", "/bookings", "/outreach-desk", "/automations", "/systems", "/insights", "/setup"]);
+  assert.deepEqual(hrefs(visibleDashboardNav("owner")), ["/", "/leads", "/bookings", "/outreach-desk", "/insights", "/automations", "/systems", "/setup"]);
   assert.deepEqual(
     visibleDashboardNav("owner").map((item) => item.label),
-    ["Today", "Leads", "Bookings", "Outreach Desk", "Automations", "Systems", "Insights", "Setup"],
+    ["Today", "Leads", "Bookings", "Outreach Desk", "Insights", "Automations", "Systems", "Setup"],
+  );
+  assert.deepEqual(
+    dashboardNavItems.filter((item) => item.group === "workspace").map((item) => item.key),
+    ["automations", "systems", "setup"],
   );
   const systems = dashboardNavItems.find((item) => item.key === "systems")!;
   assert.equal(systems.ownerOnly, true);

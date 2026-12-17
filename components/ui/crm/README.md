@@ -11,7 +11,7 @@ Outreach Desk's bubbly look is the whole dashboard's look.
 | Dashboard theme | `app/globals.css` `[data-ui="crm"]` | Re-points the semantic aliases Tailwind reads (`--navy`, `--trust-blue`, `--steel-*`, `--pale-gold` → blue-50, `--shadow-*`, fonts) at the tokens, so existing `text-navy` / `bg-card` / `rounded-*` call sites recolour without edits. The dashboard shell (`components/layout/dashboard-shell.tsx`) renders the attribute on its root and mirrors it onto `<html>` while mounted, so portals (⌘K, side panels) get the same theme. |
 | Desk alias | `components/outreach-desk/styles/outreach-desk.css` | `.od-root { --od-blue: var(--crm-blue); … }` — the desk is pixel-identical by construction. |
 | Primitives | `app/crm.css` + `primitives.tsx` | `.crm-*` classes and React components (below). |
-| Font | `app/layout.tsx` | Plus Jakarta Sans (`--font-plus-jakarta`), self-hosted. |
+| Font | `app/layout.tsx` | DM Sans 400–800 (`--font-dm-sans`), self-hosted. Harbor Blue palette in `app/globals.css`. |
 
 ## Primitives
 

@@ -1,17 +1,17 @@
 "use client";
 /**
- * The dashboard shell in the CRM look (dashboard-redesign-proposal/15-crm-visual-system.md "The shell, after"): a
- * white 232 px sidebar with 40 px rows and a blue-50 active pill, the environment chip and the ⌘K record search at its
- * top, the signed-in identity at its foot; a slim topbar with the page title and the connection freshness chips; a
+ * The dashboard shell in Harbor Blue (VANTAGE-ADMIN-SPRINT-LEDGER, accepted December 16, 2026): a navy gradient
+ * sidebar with the sky V mark, 40 px rows and a lighter active row, a "Workspace" group for Automations, Systems and
+ * Setup, the environment chip and the ⌘K record search at its top, the signed-in identity at its foot; a slim topbar with the page title and the connection freshness chips; a
  * phone-width bottom tab bar. `data-ui="crm"` on the root (and mirrored onto <html> while mounted, for portals) turns
  * the shared theme on for everything inside.
  */
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ChevronDown, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { setLocalStorageBoolean, useLocalStorageBoolean } from "@/lib/state/use-local-storage-boolean";
+import { useMediaQuery } from "@/lib/state/use-media-query";
 import { Avatar, cx } from "@/components/ui/crm";
 import { DailyOperationsReadProvider } from "@/components/daily/daily-read-provider";
 import { MilestoneToastHost } from "@/components/daily/milestone-toast";
@@ -106,6 +106,16 @@ function IdentityMenu({ email, role, collapsed }: { email: string; role: Dashboa
   );
 }
 
+/** The Harbor Blue V mark: a sky-blue chevron with a white keystone, drawn for the navy sidebar. */
+function BrandMark() {
+  return (
+    <svg className="crm-brand__mark" viewBox="0 0 32 30" aria-hidden="true">
+      <path fill="var(--crm-nav-mark)" d="M0 3h8l8 15L24 3h8L18 28h-4Z" />
+      <path fill="#fff" d="M11 3h10l-5 10Z" />
+    </svg>
+  );
+}
+
 function SidebarBody({
   adminRole,
   adminEmail,
@@ -127,10 +137,9 @@ function SidebarBody({
     <>
       <div className="crm-sidebar__top">
         <Link href="/" className="crm-brand" aria-label="Vantage Movers admin, home">
-          <Image src="/vantage/vantage-mark.png" alt="" width={34} height={34} priority className="crm-brand__mark" />
+          <BrandMark />
           <span className="crm-brand__word">
             <span className="crm-brand__name">Vantage</span>
-            <span className="crm-brand__suffix">Movers</span>
           </span>
         </Link>
         {onClose ? (
@@ -171,7 +180,10 @@ export function DashboardShell({
   adminRole: DashboardShellRole;
   children: React.ReactNode;
 }) {
-  const collapsed = useLocalStorageBoolean(sidebarStorageKey);
+  const storedCollapsed = useLocalStorageBoolean(sidebarStorageKey);
+  // Tablet widths (768–1023 px) always get the compact rail; phones get the bottom bar and the drawer instead.
+  const tablet = useMediaQuery("(min-width: 768px) and (max-width: 1023px)");
+  const collapsed = storedCollapsed || tablet;
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const badges = useSidebarBadges(adminRole);
@@ -223,19 +235,23 @@ export function DashboardShell({
       <DailyOperationsReadProvider enabled={adminRole === "owner" || adminRole === "manager"}>
       <div className="crm-shell flex h-full min-h-0 overflow-hidden" data-ui="crm" data-role={adminRole}>
         <aside className="crm-sidebar" data-collapsed={collapsed ? "true" : undefined}>
-          <SidebarBody adminRole={adminRole} adminEmail={adminEmail} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} badges={badges} />
+          <SidebarBody adminRole={adminRole} adminEmail={adminEmail} collapsed={collapsed} onToggleCollapsed={tablet ? undefined : toggleCollapsed} badges={badges} />
         </aside>
         <div className="crm-main">
           <header className="crm-topbar">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <button type="button" className="crm-button crm-button--quiet crm-button--icon lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
+              <button type="button" className="crm-button crm-button--quiet crm-button--icon crm-topbar__menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
                 <Menu aria-hidden="true" />
               </button>
               <h1 className="crm-topbar__title">{pageTitleForPath(pathname)}</h1>
             </div>
             <div className="crm-topbar__right">
-              {adminRole === "owner" ? <TopbarFreshness /> : null}
-              <span className="lg:hidden">{adminRole === "manager" ? null : <GlobalSearch variant="icon" />}</span>
+              {adminRole === "owner" ? (
+                <span className="crm-topbar__freshness">
+                  <TopbarFreshness />
+                </span>
+              ) : null}
+              <span className="md:hidden">{adminRole === "manager" ? null : <GlobalSearch variant="icon" />}</span>
             </div>
           </header>
           <main
@@ -243,7 +259,7 @@ export function DashboardShell({
             className={
               pathname === "/sales-intelligence" || pathname.startsWith("/sales-intelligence/")
                 ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden overflow-x-hidden p-0"
-                : "crm-scroll min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain p-5 lg:p-6"
+                : "crm-scroll min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain p-3 md:p-5 lg:p-6"
             }
           >
             {pageAllowed ? (
@@ -261,7 +277,7 @@ export function DashboardShell({
         </div>
         {adminRole === "owner" || adminRole === "manager" ? <MilestoneToastHost /> : null}
         {mobileOpen ? (
-          <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="fixed inset-0 z-50 md:hidden">
             <button type="button" aria-label="Close navigation" className="crm-scrim" onClick={() => setMobileOpen(false)} />
             <aside className={cx("crm-sidebar crm-sidebar--drawer")}>
               <SidebarBody adminRole={adminRole} adminEmail={adminEmail} collapsed={false} onClose={() => setMobileOpen(false)} onNavigate={() => setMobileOpen(false)} badges={badges} />

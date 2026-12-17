@@ -7,7 +7,7 @@ import { isOutreachDeskRole } from "@/server/models/adminRoles";
 
 // The desk's own typeface (route-scoped desk token set, SPECIFICATION §5): self-hosted like the app fonts.
 const deskFont = localFont({
-  src: "../../fonts/plus-jakarta-sans-latin-wght.woff2",
+  src: "../../fonts/dm-sans-latin-wght.woff2",
   variable: "--font-od",
   weight: "400 800",
   display: "swap",

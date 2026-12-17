@@ -50,7 +50,7 @@
   --od-focus: var(--crm-focus);
   --od-sidebar-w: 186px;
   --od-gap: 14px;
-  --od-font: var(--font-od, var(--font-plus-jakarta, var(--font-public-sans))), system-ui, sans-serif;
+  --od-font: var(--font-od, var(--font-dm-sans, var(--font-public-sans))), system-ui, sans-serif;
 
   display: flex;
   height: 100%;

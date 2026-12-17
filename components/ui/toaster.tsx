@@ -12,7 +12,7 @@ export function Toaster() {
       richColors
       closeButton
       duration={4500}
-      toastOptions={{ style: { fontFamily: "var(--font-plus-jakarta), system-ui, sans-serif", fontSize: 14 } }}
+      toastOptions={{ style: { fontFamily: "var(--font-dm-sans), system-ui, sans-serif", fontSize: 14 } }}
     />
   );
 }

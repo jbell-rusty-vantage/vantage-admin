@@ -55,17 +55,16 @@ export function TodayChrome({
   liveChip?: React.ReactNode;
 }) {
   const tabs = todayTabsFor(role);
+  // Harbor Blue: the title and New York clock on the left, the live chip on the right, the tab strip on its own row.
   return (
-    <PageHeader
-      title={todayCopy.title}
-      subtitle={todaySubtitle(nowMs)}
-      right={
-        <>
-          {liveChip}
-          {tabs.length > 1 ? <Tabs<TodayTab> tabs={tabs} value={tab} hrefFor={todayTabHref} label={todayCopy.tabsLabel} /> : null}
-        </>
-      }
-    />
+    <div>
+      <PageHeader title={todayCopy.title} subtitle={todaySubtitle(nowMs)} right={liveChip} />
+      {tabs.length > 1 ? (
+        <div style={{ marginTop: 14 }}>
+          <Tabs<TodayTab> tabs={tabs} value={tab} hrefFor={todayTabHref} label={todayCopy.tabsLabel} />
+        </div>
+      ) : null}
+    </div>
   );
 }
 

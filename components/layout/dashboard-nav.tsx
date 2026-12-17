@@ -7,6 +7,7 @@
  * Insights and Setup. Nothing was deleted: the old destinations are
  * regrouped under tabs and reached by permanent redirects (`next.config.ts`).
  */
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -35,6 +36,8 @@ export type DashboardNavItem = {
   managerVisible?: boolean;
   /** Which badge the sidebar shows next to the item (counts come from `useSidebarBadges`). */
   badge?: "today" | "bookings" | "leads";
+  /** Harbor Blue groups the Owner's tools under a "Workspace" label below the daily destinations. */
+  group?: "workspace";
 };
 
 /** Roles that render the dashboard shell: the Owner, a generic Admin and (for Today → Operations only) a Manager. */
@@ -61,18 +64,19 @@ export const dashboardNavItems: readonly DashboardNavItem[] = [
   { key: "leads", label: "Leads", href: "/leads", icon: ListChecks, activeFor: ["/leads", "/job-timeline", "/manual", "/search"], badge: "leads" },
   { key: "bookings", label: "Bookings", href: "/bookings", icon: BookOpenCheck, activeFor: ["/bookings", "/intakes", "/cancellations"], badge: "bookings" },
   { key: "outreach-desk", label: "Outreach Desk", href: "/outreach-desk", icon: Headset, activeFor: ["/outreach-desk", "/sales-intelligence"], ownerOnly: true, managerVisible: true },
+  { key: "insights", label: "Insights", href: "/insights", icon: BarChart3, activeFor: ["/insights", "/analytics"] },
   // Operations the Owner starts and approves (doc 17 Granot updates first; more Granot reads later). `/ingestion/granot`
   // redirects here, so it is not listed as an active prefix (its lifecycle sub-pages stay with Setup).
-  { key: "automations", label: "Automations", href: "/automations", icon: Workflow, activeFor: ["/automations"], ownerOnly: true },
+  { key: "automations", label: "Automations", href: "/automations", icon: Workflow, activeFor: ["/automations"], ownerOnly: true, group: "workspace" },
   // Where every property lives and how long until the database and the Master Sheets are full (doc 11b). Owner only;
   // its own tab, not a Setup section.
-  { key: "systems", label: "Systems", href: "/systems", icon: Server, activeFor: ["/systems"], ownerOnly: true },
-  { key: "insights", label: "Insights", href: "/insights", icon: BarChart3, activeFor: ["/insights", "/analytics"] },
+  { key: "systems", label: "Systems", href: "/systems", icon: Server, activeFor: ["/systems"], ownerOnly: true, group: "workspace" },
   {
     key: "setup",
     label: "Setup",
     href: "/setup",
     icon: Settings,
+    group: "workspace",
     activeFor: ["/setup", "/operations-registry", "/granot-lifecycle", "/ingestion", "/extension", "/testimonials", "/settings"],
   },
 ];
@@ -190,8 +194,15 @@ export function DashboardNav({
 
   return (
     <nav aria-label="Dashboard" className="crm-nav">
-      {items.map((item) => (
-        <NavLink key={item.key} item={item} active={item.key === active} badge={item.badge ? badges[item.badge] : null} onNavigate={onNavigate} />
+      {items.map((item, index) => (
+        <Fragment key={item.key}>
+          {item.group === "workspace" && items[index - 1]?.group !== "workspace" ? (
+            <div className="crm-nav__group" aria-hidden="true">
+              Workspace
+            </div>
+          ) : null}
+          <NavLink item={item} active={item.key === active} badge={item.badge ? badges[item.badge] : null} onNavigate={onNavigate} />
+        </Fragment>
       ))}
     </nav>
   );

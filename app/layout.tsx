@@ -19,11 +19,12 @@ const publicSans = localFont({
   display: "swap",
 });
 
-// The CRM typeface (dashboard-redesign-proposal/15): Plus Jakarta Sans app-wide behind `data-ui="crm"`. The Outreach
-// Desk's `--font-od` falls back to this variable, so the desk and the dashboard share one font file.
-const plusJakarta = localFont({
-  src: "./fonts/plus-jakarta-sans-latin-wght.woff2",
-  variable: "--font-plus-jakarta",
+// The Harbor Blue typeface (VANTAGE-ADMIN-SPRINT-LEDGER, accepted December 16, 2026): DM Sans 400–800 app-wide
+// behind `data-ui="crm"`. The Outreach Desk's `--font-od` falls back to this variable, so the desk and the dashboard
+// share one font file.
+const dmSans = localFont({
+  src: "./fonts/dm-sans-latin-wght.woff2",
+  variable: "--font-dm-sans",
   weight: "400 800",
   display: "swap",
 });
@@ -45,7 +46,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${archivo.variable} ${publicSans.variable} ${plusJakarta.variable} h-full overflow-x-hidden antialiased`}
+      className={`${archivo.variable} ${publicSans.variable} ${dmSans.variable} h-full overflow-x-hidden antialiased`}
     >
       <body className="flex h-full min-h-0 flex-col overflow-x-hidden">
         {children}
