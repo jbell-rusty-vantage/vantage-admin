@@ -22,7 +22,7 @@ const CASES: MockCase[] = [
   { id: "mock-case-10856", job: "10856", name: "Alex Parker", mode: "create_missing_booking", minutesAgo: 21, origin: "Miami, FL", destination: "Raleigh, NC", estimate: 1850 },
   { id: "mock-case-10857", job: "10857", name: "Sydney Hall", mode: "create_missing_booking", minutesAgo: 55, origin: "Austin, TX", destination: "Denver, CO", estimate: 2300 },
   { id: "mock-case-10858", job: "10858", name: "Olivia Reed", mode: "create_referral_booking", minutesAgo: 90, origin: "Tampa, FL", destination: "Atlanta, GA", estimate: 1450 },
-  { id: "mock-case-10850", job: "10850", name: "Casey Miller", mode: "review_existing_booking", minutesAgo: 40, origin: "Orlando, FL", destination: "Charlotte, NC", estimate: 2840, booking: { id: "64c0f47e4d8b0e5555555555", binder: 2760, deposit: 600 } },
+  { id: "mock-case-10850", job: "10850", name: "Casey Miller", mode: "review_existing_booking", minutesAgo: 40, origin: "Orlando, FL", destination: "Charlotte, NC", estimate: 2840, booking: { id: "mock-booking-1", binder: 2760, deposit: 600 } },
 ];
 
 const SOURCE = { granot_crm_source_id: "mock-source", lead_source_company: "mock-company", source_granularity_id: "mock-feed" };
@@ -78,7 +78,7 @@ function detail(row: MockCase, now: Date) {
       : {},
     official_draft: {},
     timeline: { items: [], next_cursor: null },
-    capabilities: { commands: true, referral: row.mode === "create_referral_booking", confirm_cancellation: false, release_cases: false, discrepancies: false },
+    capabilities: { commands: true, referral: row.mode === "create_referral_booking", confirm_cancellation: row.mode === "review_existing_booking", release_cases: false, discrepancies: false },
   };
 }
 

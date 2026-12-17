@@ -6,7 +6,8 @@
  */
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchAdminDetail, type AdminRecord } from "@/lib/api/admin";
 import { CircleCheck, ClipboardList, RefreshCw } from "lucide-react";
 import { RecordList, useInfiniteScroll, useUrlState } from "@/components/records";
 import { formatRelative } from "@/components/ui/crm/format";
@@ -64,6 +65,25 @@ export function ToFinishPage() {
   });
   const items = useMemo(() => bookingsForTab(open.data?.pages.flatMap((page) => page.items) ?? [], tab), [open.data, tab]);
   const canFetchMore = Boolean(open.hasNextPage && !open.isFetchingNextPage && !open.isError);
+  // Granot reviews compare Granot with the saved official booking: read each review's booking once (cached).
+  const reviewBookingIds = tab === "existing" && density === "compact"
+    ? items.map((item) => item.deterministic_booking.id).filter((id): id is string => Boolean(id))
+    : [];
+  const savedBookings = useQueries({
+    queries: reviewBookingIds.map((id) => ({
+      queryKey: queryKeys.details.resource("booked-leads", id),
+      queryFn: () => fetchAdminDetail<AdminRecord>("booked-leads", id),
+      staleTime: 60_000,
+    })),
+  });
+  const savedById = new Map(
+    reviewBookingIds.map((id, index) => {
+      const record = savedBookings[index]?.data;
+      const binder = Number(record?.total_binder_amount);
+      const deposit = Number(record?.deposit_amount);
+      return [id, record && Number.isFinite(binder) && Number.isFinite(deposit) ? { binder, deposit } : null] as const;
+    }),
+  );
   const sentinelRef = useInfiniteScroll({
     canFetchMore,
     fetchMore: () => {
@@ -130,7 +150,8 @@ export function ToFinishPage() {
             },
             invalidate: invalidateCase,
           };
-          return density === "compact" ? <ToFinishRow {...props} /> : <ToFinishCard {...props} />;
+          const bookingId = item.deterministic_booking.id;
+          return density === "compact" ? <ToFinishRow {...props} saved={bookingId ? savedById.get(bookingId) : null} /> : <ToFinishCard {...props} />;
         }}
         rowHeader={<ToFinishRowHeader />}
         loading={open.isPending || (!open.isError && items.length === 0 && Boolean(open.hasNextPage))}

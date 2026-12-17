@@ -5,7 +5,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createAttemptKeys } from "../components/bookings/book-lead-model";
 import {
+  bookingChanges,
   confirmBookingBody,
+  NO_CHANGE_PROBLEM,
+  validateUpdate,
   draftAfterLeadChoice,
   finishAllocation,
   finishReviewRows,
@@ -18,6 +21,7 @@ import {
 } from "../components/intakes/finish-booking-model";
 import { FinishReceiptStep, FinishSubjectCard, GranotReferenceCard } from "../components/intakes/finish-booking-sheet";
 import { BookingFlowProgress } from "../components/records/booking-flow";
+import { intakeOwnerCommandConflictCopy } from "../components/intakes/intake-copy";
 import type { GranotLifecycleCandidateItem } from "../lib/api/granotLifecycle";
 
 const CASE_JOB = "10856";
@@ -175,4 +179,61 @@ test("the three steps and the receipt render", () => {
   assert.match(receipt, /No sheet change for this save/);
   assert.match(receipt, /Open booking/);
   assert.match(receipt, /Open lead/);
+});
+
+// ---- Chunk 5 · Granot review → updated booking -------------------------------------------------------------
+const AGENT_NAMES: Record<string, string> = { "agent-1": "Maya", "agent-2": "Eli" };
+const reviewNames = { agentName: (id: string) => AGENT_NAMES[id], merchantName: (id: string) => (id === "merchant-1" ? "Square" : "Stripe") };
+
+test("a review lists every change old → new, and no change means nothing is saved", () => {
+  const saved = initialFinishDraft(SAVED);
+  const cases: Array<[string, Partial<FinishDraft>, string[]]> = [
+    ["nothing changed", {}, []],
+    ["binder", { binder: "2840" }, ["Binder: $2,760.00 → $2,840.00"]],
+    ["same amount written differently", { binder: "2760.00" }, []],
+    ["deposit and date", { deposit: "650", bookDate: "2026-12-15" }, ["Book date: 2026-12-14 → 2026-12-15", "Deposit: $600.00 → $650.00"]],
+    ["split added", { splitId: "agent-2" }, ["Agents: Maya → Maya + Eli"]],
+    ["merchant", { merchantId: "merchant-1" }, ["Merchant: Stripe → Square"]],
+  ];
+  for (const [name, patch, expected] of cases) {
+    const draft = { ...saved, ...patch };
+    const changes = bookingChanges(SAVED, draft, reviewNames);
+    assert.deepEqual(changes.map((row) => `${row.field}: ${row.from} → ${row.to}`), expected, name);
+    assert.deepEqual(validateUpdate(SAVED, draft, changes), expected.length ? [] : [NO_CHANGE_PROBLEM], name);
+  }
+});
+
+test("a stale booking reloads and the diff is taken again against the new saved values", () => {
+  const draft = { ...initialFinishDraft(SAVED), binder: "2840" };
+  const reloaded = { ...SAVED, total_binder_amount: 2840, domain_revision: 4 };
+  assert.equal(bookingChanges(SAVED, draft, reviewNames).length, 1, "before the reload: one change");
+  const after = bookingChanges(reloaded, draft, reviewNames);
+  assert.deepEqual(after, [], "someone already saved $2,840: nothing left to change");
+  assert.deepEqual(validateUpdate(reloaded, draft, after), [NO_CHANGE_PROBLEM]);
+  assert.match(intakeOwnerCommandConflictCopy("DOMAIN_REVISION_CONFLICT"), /Booking revision changed .*Review and submit again/);
+  assert.match(intakeOwnerCommandConflictCopy("GRANOT_CASE_REVISION_CONFLICT"), /case revision .* changed/);
+});
+
+test("the review renders the saved booking summary, the change box and a cancellation receipt", () => {
+  const summary = render(
+    createElement(FinishSubjectCard, { subject: { kind: "existing" }, booking: SAVED, matchedBy: "none", searching: false, canSearch: false, onChangeLead: () => {}, onNoLead: () => {} }),
+  );
+  assert.match(summary, /Casey Miller/);
+  assert.match(summary, /\$2,760\.00 binder · \$600\.00 deposit/);
+  assert.match(summary, /Maya/);
+  assert.doesNotMatch(summary, /Change Lead|No lead/);
+  const card = render(createElement(GranotReferenceCard, { mode: "review", statement: { customer: {}, move: {}, money: { estimate: "$2,840.00" } }, raw: null, booking: SAVED }));
+  assert.match(card, /Official booking · \$2,760 binder · \$600 deposit\. A release may be an edit\./);
+  assert.match(card, /Edit the saved amounts manually if a change is needed\./);
+  const rows = finishReviewRows({ kind: "existing" }, "10850", initialFinishDraft(SAVED), { agent: "Maya", merchant: "Stripe" }, "Casey Miller");
+  assert.equal(rows[0].value, "Casey Miller");
+  const receipt = render(
+    createElement(FinishReceiptStep, {
+      filed: { message: "Cancellation recorded.", bookingId: SAVED.id, cancellationId: "64c0f47e4d8b0e4444444444" },
+      onClose: () => {},
+    }),
+  );
+  assert.match(receipt, /Cancellation recorded\./);
+  assert.match(receipt, /Open cancellation/);
+  assert.match(receipt, /Open booking/);
 });

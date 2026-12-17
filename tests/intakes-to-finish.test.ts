@@ -225,13 +225,15 @@ test("the exact Granot message reads as labelled rows, never as JSON", () => {
 
 test("compact rows read Customer · Move · Granot and the next step for each kind of case", () => {
   const summary = { origin: "Miami, FL", destination: "Raleigh, NC", pickup: "2026-10-12", total_estimate: 1850 };
-  const cases: Array<[string, Partial<GranotLifecycleCaseListItem>, string[], string[]]> = [
+  const cases: Array<[string, Partial<GranotLifecycleCaseListItem> & { saved?: { binder: number; deposit: number } }, string[], string[]]> = [
     ["new booking", { case_file_summary: summary }, ["Steve Dority", "#5562365", "Miami, FL → Raleigh, NC", "Pickup 2026-10-12", "Estimate $1,850", "No booking yet", "Finish booking →"], ["Review →"]],
     ["review", { mode: "review_existing_booking" }, ["Booking on file", "Review →", "Move not sent"], ["Finish booking →"]],
+    ["review with the saved amounts", { mode: "review_existing_booking", case_file_summary: { total_estimate: 2840 }, saved: { binder: 2760, deposit: 600 } }, ["Estimate $2,840", "$2,760 binder · $600 deposit", "Review →"], ["Booking on file"]],
     ["referral", { mode: "create_referral_booking" }, ["Referral · no lead", "Finish booking →"], ["Review →"]],
   ];
   for (const [name, patch, present, absent] of cases) {
-    const html = renderToStaticMarkup(createElement(ToFinishRow, { item: { ...base, ...patch }, now: NOW }));
+    const { saved, ...item } = patch;
+    const html = renderToStaticMarkup(createElement(ToFinishRow, { item: { ...base, ...item }, saved, now: NOW }));
     for (const text of present) assert.ok(html.includes(text.replace(/&/g, "&amp;")), `${name}: ${text}`);
     for (const text of absent) assert.ok(!html.includes(text), `${name}: no ${text}`);
   }

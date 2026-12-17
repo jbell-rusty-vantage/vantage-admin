@@ -301,3 +301,8 @@
 .tf-granot__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .tf-granot__money { font-variant-numeric: tabular-nums; font-weight: 600; }
 .tf-granot small { color: inherit; opacity: 0.85; font-size: 12px; }
+
+/* Granot review: the "Changes to booking #" box on Review, and Record cancellation. */
+.bf-changes { display: grid; gap: 6px; }
+.bf-changes h3 { margin: 0; font-size: 13px; font-weight: 700; color: var(--crm-ink); }
+.tf-cancel { justify-self: start; color: var(--crm-red); }

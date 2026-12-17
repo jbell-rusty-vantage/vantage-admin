@@ -20,6 +20,8 @@ export const TO_FINISH_ROW_COPY = {
   columns: { customer: "Customer", move: "Move", granot: "Granot", vantage: "Vantage" },
   noBooking: "No booking yet",
   bookingExists: "Booking on file",
+  saved: (binder: string, deposit: string) => `${binder} binder · ${deposit} deposit`,
+  closeNoAction: "Close with no action",
   referralBooking: "Referral · no lead",
   finishBooking: "Finish booking",
   review: "Review",
@@ -62,8 +64,11 @@ export function ToFinishRow({
   onToggleNoAction,
   onNoActionDone,
   invalidate,
+  saved,
 }: {
   item: GranotLifecycleCaseListItem;
+  /** A review row: the saved official booking's amounts, compared with what Granot sent. */
+  saved?: { binder: number; deposit: number } | null;
   active?: boolean;
   onOpen?: (item: GranotLifecycleCaseListItem) => void;
   now?: Date;
@@ -92,7 +97,7 @@ export function ToFinishRow({
   const menu = [
     ...(timeline ? [{ key: "timeline", label: TO_FINISH_COPY.openTimeline, href: timeline }] : []),
     ...(item.job_no ? [{ key: "copy", label: "Copy job #", onClick: () => void navigator.clipboard?.writeText(item.job_no) }] : []),
-    ...(mode === "review" ? [{ key: "no-action", label: TO_FINISH_COPY.noAction, onClick: () => onToggleNoAction?.(item) }] : []),
+    ...(mode === "review" ? [{ key: "no-action", label: r.closeNoAction, onClick: () => onToggleNoAction?.(item) }] : []),
   ];
 
   return (
@@ -120,7 +125,11 @@ export function ToFinishRow({
         {estimate ? <small>{r.estimate(estimate)}</small> : null}
       </span>
       <span className="crm-row__cell tf-row__next">
-        <small>{mode === "review" ? r.bookingExists : mode === "referral" ? r.referralBooking : r.noBooking}</small>
+        <small>
+          {mode === "review" && saved
+            ? r.saved(moneyText(saved.binder), moneyText(saved.deposit))
+            : mode === "review" ? r.bookingExists : mode === "referral" ? r.referralBooking : r.noBooking}
+        </small>
         <button type="button" className="crm-button crm-button--primary crm-button--sm" onClick={(event) => { stop(event); open(); }}>
           {mode === "review" ? r.review : r.finishBooking} →
         </button>

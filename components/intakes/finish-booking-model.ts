@@ -146,12 +146,21 @@ export function finishReviewRows(
   jobNo: string,
   draft: FinishDraft,
   names: FinishNames,
+  /** A review names the saved booking's customer instead of "Existing booking". */
+  existingCustomer?: string | null,
 ): Array<{ label: string; value: string }> {
   const binder = parseMoneyInput(draft.binder);
   const deposit = parseMoneyInput(draft.deposit);
   const lead = subject.kind === "lead" ? subject.lead : undefined;
   return [
-    { label: "Customer", value: lead ? `${subjectLabel(subject)}${lead.job_no ? ` · Lead job #${lead.job_no}` : ""}` : subjectLabel(subject) },
+    {
+      label: "Customer",
+      value: lead
+        ? `${subjectLabel(subject)}${lead.job_no ? ` · Lead job #${lead.job_no}` : ""}`
+        : subject.kind === "existing" && existingCustomer
+          ? existingCustomer
+          : subjectLabel(subject),
+    },
     { label: "Granot job", value: `#${jobNo}` },
     { label: "Book date", value: draft.bookDate || "—" },
     { label: "Binder", value: binder === undefined ? "—" : centsText(binder) },
@@ -185,4 +194,51 @@ export function confirmBookingBody(
  */
 export function draftAfterLeadChoice(draft: FinishDraft, pickerReason: string | undefined): FinishDraft {
   return pickerReason ? { ...draft, matchReason: pickerReason } : draft;
+}
+
+export type BookingChange = { field: string; from: string; to: string };
+
+const centsOf = (value: number) => Math.round(value * 100);
+
+/**
+ * A Granot review: every official field the draft changes on the saved booking, old → new. An empty list means
+ * nothing changed, so nothing is saved (the reviewer closes the case with No action instead).
+ */
+export function bookingChanges(
+  booking: SavedBooking,
+  draft: FinishDraft,
+  names: FinishNames & { agentName?: (id: string) => string | undefined; merchantName?: (id: string) => string | undefined },
+): BookingChange[] {
+  const changes: BookingChange[] = [];
+  const savedDate = booking.book_date.slice(0, 10);
+  if (draft.bookDate && draft.bookDate !== savedDate) changes.push({ field: "Book date", from: savedDate, to: draft.bookDate });
+  const binder = parseMoneyInput(draft.binder);
+  if (binder !== undefined && centsOf(binder) !== centsOf(booking.total_binder_amount)) {
+    changes.push({ field: "Binder", from: centsText(booking.total_binder_amount), to: centsText(binder) });
+  }
+  const deposit = parseMoneyInput(draft.deposit);
+  if (deposit !== undefined && centsOf(deposit) !== centsOf(booking.deposit_amount)) {
+    changes.push({ field: "Deposit", from: centsText(booking.deposit_amount), to: centsText(deposit) });
+  }
+  const savedAgents = booking.agent_allocations.map((row) => row.agent_id);
+  const draftAgents = [draft.agentId, draft.splitId].filter(Boolean);
+  if (draftAgents.join("|") !== savedAgents.join("|")) {
+    const savedNames = booking.agent_allocations.map((row) => row.agent_name).join(" + ") || "—";
+    const draftNames = draftAgents.map((id) => names.agentName?.(id) ?? id).join(" + ") || "—";
+    changes.push({ field: "Agents", from: savedNames, to: draftNames });
+  }
+  if (draft.merchantId && draft.merchantId !== (booking.merchant_id ?? "")) {
+    changes.push({ field: "Merchant", from: booking.merchant || "—", to: names.merchantName?.(draft.merchantId) ?? names.merchant ?? draft.merchantId });
+  }
+  return changes;
+}
+
+export const NO_CHANGE_PROBLEM = "Choose a change or close with no action.";
+
+/** Review of an update: valid fields and at least one change, or the reason it cannot go on. */
+export function validateUpdate(booking: SavedBooking | undefined, draft: FinishDraft, changes: readonly BookingChange[]): string[] {
+  const checked = validateFinish({ kind: "existing" }, draft, "");
+  if (!booking) return [...checked.errors, "The live official booking is unavailable, so it cannot be updated."];
+  if (checked.errors.length) return checked.errors;
+  return changes.length ? [] : [NO_CHANGE_PROBLEM];
 }

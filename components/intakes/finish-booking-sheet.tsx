@@ -40,7 +40,10 @@ import { OVERRIDE_REASON_MAX } from "@/components/records/lead-picker-copy";
 import { invalidateGranotLifecycleCommandViews } from "@/lib/query/granotLifecycle";
 import { queryKeys } from "@/lib/query/keys";
 import { CaseChangeLeadPanel } from "./case-change-lead-panel";
+import { GranotCancellationSteps } from "./granot-cancellation-steps";
 import {
+  bookingChanges,
+  centsText,
   confirmBookingBody,
   draftAfterLeadChoice,
   finishAllocation,
@@ -51,6 +54,7 @@ import {
   validateFinish,
   type FinishDraft,
   type FinishSubject,
+  validateUpdate,
 } from "./finish-booking-model";
 import { GranotMessage } from "./granot-message";
 import { granotSentLine, readGranotStatement, type GranotStatement } from "./granot-statement-reading";
@@ -66,6 +70,8 @@ const REFRESH_WHILE_OPEN_MS = 15_000;
 export type FinishFiled = {
   message: string;
   bookingId?: string;
+  /** Set when a Granot review recorded a cancellation: the receipt follows that cancellation's chain. */
+  cancellationId?: string;
   sheetSync?: SaveSheetSync;
   lead?: { model: "FormLead" | "CallLead"; id: string };
 };
@@ -120,14 +126,24 @@ export function FinishBookingSheet({ caseId, onClose }: { caseId: string; onClos
 /** 3 · Receipt: what was filed, the sheet write it queued, and where to go next. */
 export function FinishReceiptStep({ filed, onClose }: { filed: FinishFiled; onClose: () => void }) {
   const booking = filed.bookingId ? recordHref("booked_lead", filed.bookingId) : null;
+  const cancellation = filed.cancellationId ? recordHref("cancelled_lead", filed.cancellationId) : null;
   const lead = filed.lead ? leadHref(filed.lead.model === "FormLead" ? "form" : "call", filed.lead.id) : null;
   return (
     <div className="bf" data-testid="finish-booking-receipt">
       <BookingFlowProgress step="receipt" />
       <Notice icon={CircleCheck} tone="green" title={filed.message} testId="finish-booking-notice" />
-      {filed.bookingId ? <SheetWriteReceipt entityModel="BookedLead" entityId={filed.bookingId} save={filed.sheetSync} /> : null}
+      {filed.cancellationId ? (
+        <SheetWriteReceipt entityModel="CancelledLead" entityId={filed.cancellationId} save={filed.sheetSync} />
+      ) : filed.bookingId ? (
+        <SheetWriteReceipt entityModel="BookedLead" entityId={filed.bookingId} save={filed.sheetSync} />
+      ) : null}
       <div className="bf-actions">
         <div className="bf-actions__end" style={{ marginLeft: 0 }}>
+          {cancellation ? (
+            <Link href={cancellation} className="crm-button crm-button--quiet crm-button--sm">
+              {FLOW.openCancellation}
+            </Link>
+          ) : null}
           {booking ? (
             <Link href={booking} className="crm-button crm-button--quiet crm-button--sm">
               {FLOW.openBooking}
@@ -183,6 +199,7 @@ export function GranotReferenceCard({
 /** The linked lead (or Leadless, Referral, or the existing booking) with Change Lead and No lead. */
 export function FinishSubjectCard({
   subject,
+  booking,
   matchedBy,
   searching,
   searchFailure,
@@ -192,6 +209,8 @@ export function FinishSubjectCard({
   disabled = false,
 }: {
   subject: FinishSubject;
+  /** The saved official booking, summarised for a Granot review. */
+  booking?: GranotLifecycleCaseDetail["official_current"]["booking"];
   matchedBy: "owner_chose" | "vantage_matched" | "none";
   searching: boolean;
   searchFailure?: string;
@@ -200,6 +219,23 @@ export function FinishSubjectCard({
   onNoLead: () => void;
   disabled?: boolean;
 }) {
+  if (subject.kind === "existing" && booking) {
+    const agents = booking.agent_allocations.map((row) => row.agent_name).join(" + ") || "—";
+    return (
+      <div className="bf-subject" data-testid="finish-booking-summary" data-kind="existing">
+        <div className="bf-subject__head">
+          <span className="bf-subject__name">{booking.customer_name ?? FLOW.existingTitle}</span>
+          <span className="bf-subject__facts">Job #{booking.job_no ?? booking.normalized_job_no}</span>
+        </div>
+        <div className="bf-subject__facts">
+          <span>{FLOW.summaryMoney(centsText(booking.total_binder_amount), centsText(booking.deposit_amount))}</span>
+          <span>{agents}</span>
+          <span>{booking.merchant}</span>
+        </div>
+        <small>{COPY.reviewExisting}</small>
+      </div>
+    );
+  }
   if (subject.kind === "referral" || subject.kind === "existing") {
     return (
       <div className="bf-subject" data-testid="finish-booking-subject" data-kind={subject.kind}>
@@ -293,7 +329,7 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
     merchant: merchants.find((item) => item.id === effective.merchantId)?.name,
   };
 
-  const [step, setStep] = useState<"details" | "review">("details");
+  const [step, setStep] = useState<"details" | "review" | "cancel">("details");
   const [errors, setErrors] = useState<string[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -309,20 +345,34 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
     await queryClient.invalidateQueries({ queryKey: queryKeys.dailyOperations.snapshot() });
   };
 
+  const changes =
+    mode === "review" && booking
+      ? bookingChanges(booking, effective, {
+          ...names,
+          agentName: (id) => agents.find((item) => item.id === id)?.name,
+          merchantName: (id) => merchants.find((item) => item.id === id)?.name,
+        })
+      : [];
+
   const toReview = () => {
-    const checked = validateFinish(subject, effective, detail.normalized_job_no);
-    if (mode === "review" && !booking) checked.errors.push(FLOW.noLiveBooking);
-    setErrors(checked.errors);
-    if (!checked.errors.length) {
+    const problems = mode === "review" ? validateUpdate(booking, effective, changes) : validateFinish(subject, effective, detail.normalized_job_no).errors;
+    setErrors(problems);
+    if (!problems.length) {
       setFileError(null);
       setStep("review");
     }
   };
 
   const file = async () => {
-    const checked = validateFinish(subject, effective, detail.normalized_job_no);
+    const checked = validateFinish(mode === "review" ? { kind: "existing" } : subject, effective, detail.normalized_job_no);
     if (!checked.details) {
       setErrors(checked.errors);
+      setStep("details");
+      return;
+    }
+    if (mode === "review" && !changes.length) {
+      // Nothing changed since the review opened (the booking may have been reloaded): nothing to save.
+      setErrors(validateUpdate(booking, effective, changes));
       setStep("details");
       return;
     }
@@ -379,11 +429,31 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
     }
   };
 
+  if (step === "cancel" && booking) {
+    return (
+      <GranotCancellationSteps
+        detail={detail}
+        booking={booking}
+        commandsEnabled={commandsEnabled}
+        agentNames={agents.map((item) => item.name)}
+        onBack={() => setStep("details")}
+        onFiled={onFiled}
+        invalidate={() => invalidate(booking.id)}
+      />
+    );
+  }
+
   if (step === "review") {
     return (
       <div className="bf" data-testid="finish-booking-review" data-mode={mode}>
         <BookingFlowProgress step="review" />
-        <BookingFlowReview rows={finishReviewRows(subject, detail.job_no, effective, names)} testId="finish-booking-review-rows" />
+        {mode === "review" ? (
+          <section className="bf-changes" aria-label={FLOW.changesTitle(detail.job_no)} data-testid="finish-booking-changes">
+            <h3>{FLOW.changesTitle(detail.job_no)}</h3>
+            <BookingFlowReview rows={changes.map((row) => ({ label: row.field, value: `${row.from} → ${row.to}` }))} />
+          </section>
+        ) : null}
+        <BookingFlowReview rows={finishReviewRows(subject, detail.job_no, effective, names, booking?.customer_name)} testId="finish-booking-review-rows" />
         <BookingFlowNote testId="finish-booking-review-copy">
           <p>{mode === "review" ? FLOW.reviewUpdateCopy : FLOW.reviewCopy}</p>
         </BookingFlowNote>
@@ -425,6 +495,7 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
       <GranotReferenceCard mode={mode} statement={statement} raw={sent.data?.granot_statement} booking={booking} />
       <FinishSubjectCard
         subject={subject}
+        booking={booking}
         matchedBy={matched.origin}
         searching={matched.stillSearching}
         searchFailure={matched.searchFailure}
@@ -470,10 +541,10 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
           />
           {!draft.merchantId && remembered ? <span className="bf-field__hint">{COPY.lastUsed}</span> : null}
         </div>
-        <FlowField label={COPY.binder} id="tf-binder" hint={mode === "review" && booking ? FLOW.savedValue(moneyText(booking.total_binder_amount)) : undefined}>
+        <FlowField label={COPY.binder} id="tf-binder" hint={mode === "review" && booking ? FLOW.savedValue(centsText(booking.total_binder_amount), statement?.money.estimate) : undefined}>
           <input id="tf-binder" inputMode="decimal" className="crm-input" value={draft.binder} onChange={(event) => change({ binder: event.target.value })} />
         </FlowField>
-        <FlowField label={COPY.deposit} id="tf-deposit" hint={mode === "review" && booking ? FLOW.savedValue(moneyText(booking.deposit_amount)) : undefined}>
+        <FlowField label={COPY.deposit} id="tf-deposit" hint={mode === "review" && booking ? FLOW.savedValue(centsText(booking.deposit_amount)) : undefined}>
           <input id="tf-deposit" inputMode="decimal" className="crm-input" value={draft.deposit} onChange={(event) => change({ deposit: event.target.value })} />
         </FlowField>
         <div className="bf-field">
@@ -513,9 +584,13 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
         </ul>
       ) : null}
       {!commandsEnabled && health.isSuccess ? <p className="bf-field__hint" role="status">{INTAKE_COMMANDS_OFF}</p> : null}
-      {mode === "review" && intakeWorkbenchShowsPublicCancel(detail) && booking?.id ? (
+      {mode === "review" && booking && detail.capabilities.confirm_cancellation ? (
+        <button type="button" className="crm-button crm-button--quiet crm-button--sm tf-cancel" onClick={() => setStep("cancel")} data-testid="finish-record-cancellation">
+          {FLOW.recordCancellation}
+        </button>
+      ) : mode === "review" && intakeWorkbenchShowsPublicCancel(detail) && booking?.id ? (
         <Link className="crm-link" href={intakePublicCancelHref(booking.id)}>
-          {COPY.cancelBooking}
+          {FLOW.recordCancellation} →
         </Link>
       ) : null}
       <div className="bf-actions">
