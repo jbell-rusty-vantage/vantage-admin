@@ -46,6 +46,7 @@ import {
   leadJobNo,
   leadUnavailable,
   withSubmissionId,
+  JOB_REASON_MAX,
   type BookDraft,
   type BookRequest,
   type BookSubject,
@@ -308,7 +309,7 @@ export function BookLeadDetailsStep({
             value={draft.jobNo}
             readOnly={locked}
             aria-describedby={locked ? "book-lead-job-locked" : undefined}
-            onChange={(event) => onChange({ jobNo: event.target.value, jobTouched: true, jobAcknowledged: false })}
+            onChange={(event) => onChange({ jobNo: event.target.value, jobTouched: true })}
             required
           />
           {locked ? <span id="book-lead-job-locked" className="bf-field__hint">{COPY.jobLocked}</span> : null}
@@ -317,9 +318,17 @@ export function BookLeadDetailsStep({
           <div className="bf-field bf-field--wide">
             <div className="bf-note bf-note--amber" data-testid="book-lead-job-differs">
               <p>{COPY.jobDiffers(leadJobNo(subject.lead))}</p>
-              <label className="bf-check">
-                <input type="checkbox" checked={draft.jobAcknowledged} onChange={(event) => onChange({ jobAcknowledged: event.target.checked })} />
-                {COPY.jobAcknowledge}
+              <label className="bf-field" style={{ marginTop: 8 }}>
+                <span className="bf-field__label">{COPY.jobReason}</span>
+                <textarea
+                  className="crm-input"
+                  rows={2}
+                  maxLength={JOB_REASON_MAX}
+                  value={draft.jobReason}
+                  onChange={(event) => onChange({ jobReason: event.target.value })}
+                  aria-describedby="book-lead-job-reason-count"
+                />
+                <span id="book-lead-job-reason-count" className="bf-field__hint">{COPY.jobReasonHint(draft.jobReason.trim().length)}</span>
               </label>
             </div>
           </div>

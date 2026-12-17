@@ -4,7 +4,7 @@
  *
  * Owner rules (sprint ledger): official binder and deposit are typed by staff. Granot amounts are reference only and
  * never prefill a field. Leadless and Referral are explicit choices; no lead is ever made up. A job number different
- * from the linked lead's needs an explicit check. The split gives the spare cent to the primary agent.
+ * from the linked lead's needs a 10–500 character reason, which the server stores with the booking. The split gives the spare cent to the primary agent.
  */
 import { moneyText } from "@/components/bookings/booking-card-model";
 import { estimateText, isBooked, isCancelled, isDuplicate, leadName, routeText } from "@/components/leads/lead-card-model";
@@ -27,7 +27,8 @@ export type BookDraft = {
   jobNo: string;
   /** Whether the job number was typed (so Change Lead does not overwrite it). */
   jobTouched: boolean;
-  jobAcknowledged: boolean;
+  /** Why the job number differs from the lead's; sent and stored only when it does. */
+  jobReason: string;
   binder: string;
   deposit: string;
   merchant: string;
@@ -57,7 +58,7 @@ export function emptyBookDraft(bookDate: string, lead?: AdminRecord | null): Boo
     bookDate,
     jobNo: leadJobNo(lead),
     jobTouched: false,
-    jobAcknowledged: false,
+    jobReason: "",
     binder: "",
     deposit: "",
     merchant: "",
@@ -71,12 +72,15 @@ export function emptyBookDraft(bookDate: string, lead?: AdminRecord | null): Boo
 }
 
 /**
- * The draft after Change Lead: every typed value is kept. An untouched job number follows the new lead; a typed one
- * stays, and the job check is asked again.
+ * The draft after Change Lead: every typed value is kept, the job reason included. An untouched job number follows
+ * the new lead; a typed one stays, and the reason is asked for again only if it now differs.
  */
 export function draftAfterLeadChange(draft: BookDraft, lead: AdminRecord): BookDraft {
-  return { ...draft, jobNo: draft.jobTouched ? draft.jobNo : leadJobNo(lead), jobAcknowledged: false };
+  return { ...draft, jobNo: draft.jobTouched ? draft.jobNo : leadJobNo(lead) };
 }
+
+export const JOB_REASON_MIN = 10;
+export const JOB_REASON_MAX = 500;
 
 /** A call lead is matched on the server by its job number, so a call lead that has one keeps it. */
 export function jobLocked(subject: BookSubject): boolean {
@@ -142,7 +146,9 @@ export function buildBookRequest(subject: BookSubject, draft: BookDraft): { ok: 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.bookDate.trim())) errors.push(COPY.errDate);
   const jobNo = draft.jobNo.trim();
   if (!jobNo) errors.push(COPY.errJob);
-  if (jobDiffersFromLead(subject, draft) && !draft.jobAcknowledged) errors.push(COPY.errAcknowledge);
+  const differs = jobDiffersFromLead(subject, draft);
+  const jobReason = draft.jobReason.trim();
+  if (differs && (jobReason.length < JOB_REASON_MIN || jobReason.length > JOB_REASON_MAX)) errors.push(COPY.errJobReason);
   const binder = parseMoneyInput(draft.binder);
   if (binder === undefined) errors.push(COPY.errBinder);
   const deposit = parseMoneyInput(draft.deposit);
@@ -170,7 +176,7 @@ export function buildBookRequest(subject: BookSubject, draft: BookDraft): { ok: 
         mode: "source",
         payload:
           subject.leadType === "FormLead"
-            ? { ...base, form_lead_id: id, job_no: jobNo }
+            ? { ...base, form_lead_id: id, job_no: jobNo, ...(differs ? { job_no_override_reason: jobReason } : {}) }
             : { ...base, call_job_no: jobNo, call_phone_number: text(subject.lead.phone_number) || undefined },
       },
     };
@@ -213,7 +219,10 @@ export function bookReviewRows(
   const rows: Array<{ label: string; value: string }> = [{ label: COPY.rowLead, value: subjectLine(subject) }];
   if (subject.kind !== "lead") rows.push({ label: COPY.rowCustomer, value: draft.customerName.trim() || "—" });
   rows.push({ label: COPY.rowJob, value: draft.jobNo.trim() });
-  if (jobDiffersFromLead(subject, draft)) rows.push({ label: COPY.rowJobNote, value: `${COPY.jobNoteValue} (${leadJobNo(subject.kind === "lead" ? subject.lead : null)})` });
+  if (jobDiffersFromLead(subject, draft)) {
+    const leadJob = leadJobNo(subject.kind === "lead" ? subject.lead : null);
+    rows.push({ label: COPY.rowJobNote, value: `${draft.jobReason.trim()} (lead's job ${leadJob})` });
+  }
   rows.push(
     { label: COPY.rowDate, value: draft.bookDate.trim() },
     { label: COPY.rowAmounts, value: `${moneyText(parseMoneyInput(draft.binder))} / ${moneyText(parseMoneyInput(draft.deposit))}` },

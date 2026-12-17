@@ -42,13 +42,14 @@ test("Granot amounts never prefill: a new draft and a lead change keep official 
 
 test("Change Lead keeps the draft: typed values stay, an untouched job follows the lead, a typed job asks again", () => {
   const other = { ...LEAD, _id: "64c0f47e4d8b0e7777777777", job_no: "5562499" };
-  const cases: Array<[string, BookDraft, string, boolean]> = [
-    ["untouched job follows", filled(), "5562499", false],
-    ["typed job stays, check reset", filled({ jobNo: "5562401", jobTouched: true, jobAcknowledged: true }), "5562401", false],
+  const reason = "Granot merged the customer's two quotes";
+  const cases: Array<[string, BookDraft, string]> = [
+    ["untouched job follows", filled(), "5562499"],
+    ["typed job and its reason stay", filled({ jobNo: "5562401", jobTouched: true, jobReason: reason }), "5562401"],
   ];
-  for (const [name, draft, job, acknowledged] of cases) {
+  for (const [name, draft, job] of cases) {
     const next = draftAfterLeadChange(draft, other);
-    assert.deepEqual([next.binder, next.deposit, next.merchant, next.agent, next.jobNo, next.jobAcknowledged], ["1850.01", "650", "Stripe", "Maya", job, acknowledged], name);
+    assert.deepEqual([next.binder, next.deposit, next.merchant, next.agent, next.jobNo, next.jobReason], ["1850.01", "650", "Stripe", "Maya", job, draft.jobReason], name);
   }
 });
 
@@ -67,7 +68,10 @@ test("requests: leadless and referral are explicit, a lead booking asks the serv
   const cases: Array<[string, BookSubject, Partial<BookDraft>, string | Record<string, unknown>]> = [
     ["no subject", null, {}, "Find the lead, or choose Leadless or Referral explicitly."],
     ["booked lead", { kind: "lead", leadType: "FormLead", lead: { ...LEAD, booked: "64c0f47e4d8b0e1111111111" } }, {}, "This lead can't be booked. Choose a different lead."],
-    ["job differs, unchecked", formLead, { jobNo: "5562499", jobTouched: true }, "Confirm that this lead belongs to the job number, or change the lead."],
+    ["job differs, no reason", formLead, { jobNo: "5562499", jobTouched: true }, "Explain the different job number in 10 to 500 characters, or change the lead."],
+    ["job differs, reason too short", formLead, { jobNo: "5562499", jobTouched: true, jobReason: "  typo  " }, "Explain the different job number in 10 to 500 characters, or change the lead."],
+    ["job differs, reason sent", formLead, { jobNo: "5562499", jobTouched: true, jobReason: "  Granot merged two quotes  " }, { mode: "source", job_no: "5562499", job_no_override_reason: "Granot merged two quotes" }],
+    ["same job, no reason sent", formLead, { jobReason: "left over from before" }, { mode: "source", job_no: "5562401", job_no_override_reason: undefined }],
     ["referral without customer", { kind: "referral" }, {}, "Enter the customer name."],
     ["leadless without source", { kind: "leadless" }, {}, "Choose the source company."],
     ["form lead", formLead, {}, { mode: "source", lead_type: "FormLead", form_lead_id: LEAD._id, job_no: "5562401", binder_amount: 1850.01, require_unbooked_lead: true }],
