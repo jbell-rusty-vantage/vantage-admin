@@ -166,36 +166,6 @@ export const LAST_MERCHANT_STORAGE_KEY = "vantage-admin-last-merchant";
 
 // ---- The review line and the sheet label ------------------------------------------------------------------------------
 
-/** "Booking for Steve Dority · $1,978.40 binder · $578 deposit · Austin · Stripe" (missing parts are skipped). */
-export function reviewLine(input: {
-  customer?: string | null;
-  jobNo?: string | null;
-  leadless?: boolean;
-  binder?: number;
-  deposit?: number;
-  agents?: readonly string[];
-  merchant?: string | null;
-}): string {
-  const who = input.customer?.trim() || (input.jobNo ? `job ${input.jobNo}` : "this job");
-  const parts = [`Booking for ${who}`];
-  if (input.leadless) parts.push("no lead");
-  const binder = moneyText(input.binder);
-  if (binder) parts.push(`${binder} binder`);
-  const deposit = moneyText(input.deposit);
-  if (deposit) parts.push(`${deposit} deposit`);
-  const agents = (input.agents ?? []).filter(Boolean);
-  if (agents.length) parts.push(agents.join(" + "));
-  if (input.merchant?.trim()) parts.push(input.merchant.trim());
-  return parts.join(" · ");
-}
-
-/** "Sheet: Master Booked (with lead)" or "(leadless)"; the other two modes name what they do. */
-export function sheetLabel(mode: FinishMode, hasLead: boolean): string {
-  if (mode === "referral") return "Sheet: Master Booked (referral, no lead)";
-  if (mode === "review") return "Sheet: Master Booked (update)";
-  return hasLead ? "Sheet: Master Booked (with lead)" : "Sheet: Master Booked (leadless)";
-}
-
 // ---- The Form submitted / Granot chip ---------------------------------------------------------------------------------
 
 /** "Form submitted ⇄ Granot: same" or "differs"; undefined when Granot has no contact card for the lead. */

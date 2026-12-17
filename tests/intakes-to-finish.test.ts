@@ -3,6 +3,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ToFinishCard } from "../components/intakes/to-finish-card";
+import { ToFinishRow } from "../components/intakes/to-finish-row";
 import { GranotMessage, granotMessageRows, granotReadingGroups, humanizeKey } from "../components/intakes/granot-message";
 import { parseToFinishUrl } from "../components/intakes/to-finish-page";
 import { TO_FINISH_COPY } from "../components/intakes/to-finish-copy";
@@ -19,8 +20,6 @@ import {
   overrideReasonProblem,
   possibleCustomerCount,
   rememberedMerchantId,
-  reviewLine,
-  sheetLabel,
   TO_FINISH_OPEN_FILTERS,
 } from "../lib/api/bookingsToFinish";
 import type { GranotLifecycleCaseListItem } from "../lib/api/granotLifecycle";
@@ -147,19 +146,9 @@ test("the override reason must be 10 to 500 characters once trimmed", () => {
   assert.ok(overrideReasonProblem("x".repeat(501)));
 });
 
-test("the review line reads like the booking it files", () => {
-  assert.equal(
-    reviewLine({ customer: "Steve Dority", binder: 1978.4, deposit: 578, agents: ["Austin"], merchant: "Stripe" }),
-    "Booking for Steve Dority · $1,978.40 binder · $578 deposit · Austin · Stripe",
-  );
-  assert.equal(
-    reviewLine({ customer: null, jobNo: "5562365", leadless: true, binder: 2000, agents: ["Austin", "Sam"] }),
-    "Booking for job 5562365 · no lead · $2,000 binder · Austin + Sam",
-  );
+test("money reads as Granot wrote it, and absent stays blank", () => {
   assert.equal(moneyText("$1,978.40"), "$1,978.40");
   assert.equal(moneyText(undefined), "");
-  assert.equal(sheetLabel("create", true), "Sheet: Master Booked (with lead)");
-  assert.equal(sheetLabel("create", false), "Sheet: Master Booked (leadless)");
 });
 
 test("the merchant is remembered only while still active", () => {
@@ -232,4 +221,18 @@ test("the exact Granot message reads as labelled rows, never as JSON", () => {
   assert.match(markup, /Every field Granot sent/);
   assert.match(markup, /Event type/);
   assert.doesNotMatch(markup, /<pre|[{}]|must-not-surface|<dt>Password/);
+});
+
+test("compact rows read Customer · Move · Granot and the next step for each kind of case", () => {
+  const summary = { origin: "Miami, FL", destination: "Raleigh, NC", pickup: "2026-10-12", total_estimate: 1850 };
+  const cases: Array<[string, Partial<GranotLifecycleCaseListItem>, string[], string[]]> = [
+    ["new booking", { case_file_summary: summary }, ["Steve Dority", "#5562365", "Miami, FL → Raleigh, NC", "Pickup 2026-10-12", "Estimate $1,850", "No booking yet", "Finish booking →"], ["Review →"]],
+    ["review", { mode: "review_existing_booking" }, ["Booking on file", "Review →", "Move not sent"], ["Finish booking →"]],
+    ["referral", { mode: "create_referral_booking" }, ["Referral · no lead", "Finish booking →"], ["Review →"]],
+  ];
+  for (const [name, patch, present, absent] of cases) {
+    const html = renderToStaticMarkup(createElement(ToFinishRow, { item: { ...base, ...patch }, now: NOW }));
+    for (const text of present) assert.ok(html.includes(text.replace(/&/g, "&amp;")), `${name}: ${text}`);
+    for (const text of absent) assert.ok(!html.includes(text), `${name}: no ${text}`);
+  }
 });

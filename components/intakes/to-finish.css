@@ -260,3 +260,44 @@
   gap: 10px;
   margin-top: 12px;
 }
+
+/* Compact rows (Rows density): Customer · Move · Granot · Next step, the menu last. */
+.tf-row {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr) 34px;
+}
+
+.tf-row__next {
+  align-items: flex-start;
+}
+
+.tf-row__panel {
+  grid-column: 1 / -1;
+  cursor: default;
+}
+
+/* Phones: customer and next step, then move and Granot, the menu beside both. */
+@media (max-width: 640px) {
+  .tf-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px;
+    grid-template-areas:
+      "name next menu"
+      "move granot menu"
+      "ev ev ev"
+      "panel panel panel";
+    row-gap: 8px;
+  }
+
+  .tf-row > .crm-row__cell:nth-of-type(1) { grid-area: name; }
+  .tf-row > .crm-row__cell:nth-of-type(2) { grid-area: move; }
+  .tf-row > .crm-row__cell:nth-of-type(3) { grid-area: granot; }
+  .tf-row > .crm-row__cell:nth-of-type(4) { grid-area: next; align-items: flex-end; text-align: right; }
+  .tf-row > .crm-row__menu { grid-area: menu; }
+  .tf-row > .crm-row__evidence { grid-area: ev; }
+  .tf-row > .tf-row__panel { grid-area: panel; }
+}
+
+/* The Granot reference card in the finish sheet: reference only, never inside a field. */
+.tf-granot { display: grid; gap: 4px; }
+.tf-granot__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.tf-granot__money { font-variant-numeric: tabular-nums; font-weight: 600; }
+.tf-granot small { color: inherit; opacity: 0.85; font-size: 12px; }

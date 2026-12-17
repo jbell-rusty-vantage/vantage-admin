@@ -10,7 +10,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { CircleCheck, ClipboardList, RefreshCw } from "lucide-react";
 import { RecordList, useInfiniteScroll, useUrlState } from "@/components/records";
 import { formatRelative } from "@/components/ui/crm/format";
-import { IconBadge, Notice, PageHeader, ReadFailure, Tabs } from "@/components/ui/crm/primitives";
+import { DensityToggle, IconBadge, Notice, PageHeader, ReadFailure, Tabs, useDensity } from "@/components/ui/crm/primitives";
 import {
   finishedToday,
   bookingsForTab,
@@ -24,6 +24,7 @@ import { queryKeys } from "@/lib/query/keys";
 import { type UrlStateUpdate } from "@/lib/api/url-state-update";
 import { FinishBookingSheet } from "./finish-booking-sheet";
 import { ToFinishCard } from "./to-finish-card";
+import { ToFinishRow, ToFinishRowHeader } from "./to-finish-row";
 import { TO_FINISH_COPY as COPY } from "./to-finish-copy";
 
 type ToFinishUrlPatch = { case?: string | null; tab?: ToFinishTab };
@@ -43,6 +44,7 @@ export function ToFinishPage() {
   const { caseId, tab } = useMemo(() => parseToFinishUrl(searchParams), [searchParams]);
   const update = useUrlState<ToFinishUrlPatch>(toUpdate);
   const queryClient = useQueryClient();
+  const [density, setDensity] = useDensity(COPY.density, "compact");
 
   // No action on the card (2026-10-06): one panel open at a time; the closed job is said in a notice above the list.
   const [noActionCaseId, setNoActionCaseId] = useState<string | null>(null);
@@ -77,10 +79,13 @@ export function ToFinishPage() {
         subtitle={COPY.subtitle}
         help={COPY.help}
         right={
-          <button type="button" className="crm-button crm-button--quiet" disabled={open.isFetching} onClick={() => void open.refetch()}>
-            <RefreshCw aria-hidden="true" width={16} height={16} />
-            {open.isFetching && !open.isFetchingNextPage ? COPY.refreshing : COPY.refresh}
-          </button>
+          <>
+            <DensityToggle value={density} onChange={setDensity} />
+            <button type="button" className="crm-button crm-button--quiet" disabled={open.isFetching} onClick={() => void open.refetch()}>
+              <RefreshCw aria-hidden="true" width={16} height={16} />
+              {open.isFetching && !open.isFetchingNextPage ? COPY.refreshing : COPY.refresh}
+            </button>
+          </>
         }
       />
 
@@ -111,28 +116,30 @@ export function ToFinishPage() {
       <RecordList<GranotLifecycleCaseListItem>
         items={items}
         keyOf={(item) => item.case_id}
-        renderItem={(item) => (
-          <ToFinishCard
-            item={item}
-            active={item.case_id === caseId}
-            onOpen={(row) => update({ case: row.case_id })}
-            noActionOpen={item.case_id === noActionCaseId}
-            commandsEnabled={commandsEnabled}
-            onToggleNoAction={(row) => setNoActionCaseId((current) => (current === row.case_id ? null : row.case_id))}
-            onNoActionDone={(row) => {
+        renderItem={(item) => {
+          const props = {
+            item,
+            active: item.case_id === caseId,
+            onOpen: (row: GranotLifecycleCaseListItem) => update({ case: row.case_id }),
+            noActionOpen: item.case_id === noActionCaseId,
+            commandsEnabled,
+            onToggleNoAction: (row: GranotLifecycleCaseListItem) => setNoActionCaseId((current) => (current === row.case_id ? null : row.case_id)),
+            onNoActionDone: (row: GranotLifecycleCaseListItem) => {
               setNoActionCaseId(null);
               setClosedNotice(COPY.noActionClosed(row.job_no));
-            }}
-            invalidate={invalidateCase}
-          />
-        )}
+            },
+            invalidate: invalidateCase,
+          };
+          return density === "compact" ? <ToFinishRow {...props} /> : <ToFinishCard {...props} />;
+        }}
+        rowHeader={<ToFinishRowHeader />}
         loading={open.isPending || (!open.isError && items.length === 0 && Boolean(open.hasNextPage))}
         error={open.error}
         onRetry={() => void open.refetch()}
         canFetchMore={canFetchMore}
         fetchingMore={open.isFetchingNextPage}
         sentinelRef={sentinelRef}
-        density="comfortable"
+        density={density}
         copy={{
           loadFailed: COPY.loadFailed,
           loadMore: COPY.loadMore,

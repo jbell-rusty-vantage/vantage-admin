@@ -169,7 +169,9 @@ export function LeadPicker({ caseId, bookingId, onChoose, excludeIds, chosenId, 
                 ) : (
                   <span className="crm-subtitle" style={{ margin: 0 }}>{COPY.noPhoneOrEmail}</span>
                 )}
-                <span className="crm-record__right">{candidate.lead_ref.model === "CallLead" ? COPY.phoneCall : COPY.webForm}</span>
+                <span className="crm-record__right">
+                  {[candidate.job_no ? `Job #${candidate.job_no}` : "", candidate.lead_ref.model === "CallLead" ? COPY.phoneCall : COPY.webForm].filter(Boolean).join(" · ")}
+                </span>
               </div>
               <div className="crm-record__line crm-record__line--evidence">
                 <EvidenceChip state={candidate.in_source_scope ? "ok" : "warn"}>

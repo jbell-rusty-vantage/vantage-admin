@@ -4,7 +4,8 @@
  * finish sheet: the same reasons, the same `expected_case_revision` lock, the same idempotency key that survives a
  * retry of the same body, the same 409 copy. It changes no lead, booking or sheet.
  */
-import { useRef, useState } from "react";
+import { createAttemptKeys } from "@/components/bookings/book-lead-model";
+import { useState } from "react";
 import { CrmSelect } from "@/components/ui/crm/primitives";
 import {
   GranotLifecycleApiError,
@@ -15,18 +16,11 @@ import {
 import { intakeOwnerCommandConflictCopy } from "./intake-copy";
 import { FINISH_SHEET_COPY as COPY, NO_ACTION_NOTE_MAX, NO_ACTION_REASONS } from "./to-finish-copy";
 
+/** One Idempotency-Key per body: the same body keeps its key across a retry, a changed body gets a new one. */
 export function useAttempt() {
-  const ref = useRef<{ canonical: string; key: string } | undefined>(undefined);
-  return {
-    /** The same body keeps its Idempotency-Key across a retry; a changed body gets a new one. */
-    keyFor(canonical: string): string {
-      if (ref.current?.canonical !== canonical) ref.current = { canonical, key: crypto.randomUUID() };
-      return ref.current.key;
-    },
-    clear() {
-      ref.current = undefined;
-    },
-  };
+  // One keeper per mounted form; its key changes only in the event handlers that file.
+  const [keys] = useState(() => createAttemptKeys());
+  return keys;
 }
 
 export function NoActionPanel({

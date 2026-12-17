@@ -7,6 +7,7 @@ export const TO_FINISH_HREF = "/intakes";
 
 export const TO_FINISH_COPY = {
   title: "Bookings to finish",
+  density: "vantage-admin-to-finish-density",
   subtitle: "File new bookings from Granot, or review changes to bookings already in Vantage.",
   help: "New bookings need an official booking in Vantage. Existing bookings already have one: review it if something needs updating, or choose No action. What Granot sent is shown as facts; nothing is filled in for you.",
   tabsLabel: "Booking intakes",
@@ -149,3 +150,43 @@ export const NO_ACTION_REASONS = [
 ] as const;
 
 export const NO_ACTION_NOTE_MAX = 1000;
+
+/** The Details → Review → Receipt words of the finish sheet (Booking workflows mockup, Alex Parker and Casey Miller). */
+export const FINISH_FLOW_COPY = {
+  reviewTitle: (job: string) => `Review booking · Job ${job}`,
+  granotTitle: (action: string) => `Granot · ${action}`,
+  granotBooked: "Booked",
+  granotUpdate: "Update",
+  referenceOnly: "Reference only",
+  granotEstimate: "Estimate",
+  granotPayment: "Customer payment",
+  enterOfficial: "Enter the official binder and deposit below.",
+  officialNow: (binder: string, deposit: string) => `Official booking · ${binder} binder · ${deposit} deposit. A release may be an edit.`,
+  editSaved: "Edit the saved amounts manually if a change is needed.",
+  savedValue: (amount: string) => `Saved ${amount}`,
+  changeLead: "Change Lead",
+  findLead: "Find Lead",
+  formLead: "Form lead",
+  callLead: "Call lead",
+  noStrongMatchTitle: "No strong match",
+  referralTitle: "Referral · No lead attached",
+  existingTitle: "Existing booking",
+  differentJob: "Different job number · Explain the match",
+  differentJobHint: (leadJob: string, caseJob: string) =>
+    `This lead is job #${leadJob}, and Granot booked job #${caseJob}. Write why they are the same customer; the reason is stored with the booking.`,
+  otherSource: "Outside this job's source · Explain the match",
+  otherSourceHint: "This lead came in through a different source than the job did. Write what makes them the same customer.",
+  explainMatch: "Why this lead belongs to this job",
+  reasonCount: (length: number) => `${length} of 10–500 characters`,
+  allocation: "Agent allocation",
+  toReview: "Review booking →",
+  toReviewUpdate: "Review changes →",
+  editDetails: "← Edit details",
+  reviewCopy: "Save the official booking and queue Master Booked. Row verification is a separate check.",
+  reviewUpdateCopy: "Update the official booking and queue Master Booked. Row verification is a separate check.",
+  noLiveBooking: "The live official booking is unavailable, so it cannot be updated.",
+  missingBookingRef: "The booking response left out the new booking reference.",
+  fileFailed: "The booking was not filed.",
+  openBooking: "Open booking",
+  openLead: "Open lead",
+} as const;
