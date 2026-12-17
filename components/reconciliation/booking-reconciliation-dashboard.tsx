@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -264,6 +265,8 @@ export function BookingReconciliationDashboard() {
   const [queueCursor, setQueueCursor] = useState<string | undefined>();
   const [queueCursorHistory, setQueueCursorHistory] = useState<string[]>([]);
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
+  /** The last case write that may have queued sheet jobs (its answer names them). */
+  const [lastSave, setLastSave] = useState<unknown>();
   const [pendingBookingForm, setPendingBookingForm] = useState<PendingBookingForm | null>(null);
   const [selectedLeadAction, setSelectedLeadAction] = useState<LeadActionDraft | null>(null);
   const [selectedLeadNotes, setSelectedLeadNotes] = useState("");
@@ -398,6 +401,7 @@ export function BookingReconciliationDashboard() {
       await invalidateReconciliationMutations(queryClient);
       if (selectedCaseIdRef.current === variables.caseId) {
         setQueueMessage("Candidates refreshed.");
+        setLastSave(undefined);
       }
     },
     onError: (error, variables) => {
@@ -418,6 +422,7 @@ export function BookingReconciliationDashboard() {
       await invalidateReconciliationMutations(queryClient);
       if (selectedCaseIdRef.current === variables.caseId) {
         setQueueMessage("Pending booking updated.");
+        setLastSave(detail);
       }
     },
     onError: (error, variables) => {
@@ -439,6 +444,7 @@ export function BookingReconciliationDashboard() {
       if (selectedCaseIdRef.current === variables.caseId) {
         clearUnsafeDrafts();
         setQueueMessage("Reconciliation command completed.");
+        setLastSave(detail);
       }
     },
     onError: (error, variables) => {
@@ -462,6 +468,7 @@ export function BookingReconciliationDashboard() {
       if (selectedCaseIdRef.current === variables.caseId) {
         clearUnsafeDrafts();
         setQueueMessage("Case reopened.");
+        setLastSave(detail);
       }
     },
     onError: (error, variables) => {
@@ -660,6 +667,7 @@ export function BookingReconciliationDashboard() {
       </div>
 
       {queueMessage ? <FeedbackMessage>{queueMessage}</FeedbackMessage> : null}
+      {queueMessage && lastSave ? <SaveSheetReceipt result={lastSave} /> : null}
 
       <div className="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
         <Card>

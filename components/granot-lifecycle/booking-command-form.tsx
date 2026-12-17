@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,7 @@ export function BookingCommandForm({
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [notice, setNotice] = useState<string>();
+  const [saved, setSaved] = useState<unknown>();
   const lastAttempt = useRef<{ canonical: string; key: string } | undefined>(undefined);
   const errorSummary = useRef<HTMLDivElement>(null);
   const agents = catalog.agents.filter((item) => item.active);
@@ -95,8 +97,10 @@ export function BookingCommandForm({
     lastAttempt.current = attempt;
     setSubmitting(true);
     setNotice(undefined);
+    setSaved(undefined);
     try {
       const result = await confirmGranotBooking(detail.case_id, body, attempt.key);
+      setSaved(result);
       if (!result.booking_ref) throw new Error("Booking command response omitted the created Booking reference.");
       lastAttempt.current = undefined;
       setReviewing(false);
@@ -146,6 +150,7 @@ export function BookingCommandForm({
       </CardHeader>
       <CardContent className="space-y-5">
         {notice ? <FeedbackMessage>{notice}</FeedbackMessage> : null}
+        {notice && saved ? <SaveSheetReceipt result={saved} /> : null}
         {errors.length ? (
           <div ref={errorSummary} role="alert" tabIndex={-1} className="rounded-md border border-destructive p-3">
             <strong>Correct the following:</strong>

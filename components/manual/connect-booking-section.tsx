@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -217,6 +218,7 @@ export function ConnectBookingSection() {
         <p className="mt-1 text-sm text-muted-foreground">{MANUAL_COPY.connectHint}</p>
       </div>
       {notice ? <FeedbackMessage tone="success">{notice}</FeedbackMessage> : null}
+      {notice && connect.isSuccess ? <SaveSheetReceipt result={connect.data} /> : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-4 rounded-md border p-4">
           <h3 className="text-sm font-semibold text-navy">{MANUAL_COPY.findBookingTitle}</h3>

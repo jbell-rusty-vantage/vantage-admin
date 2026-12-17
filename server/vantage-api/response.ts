@@ -1,3 +1,4 @@
+import { parseSaveSheetSync, type SaveSheetSync } from "@/lib/api/saveSheetSync";
 import { VantageApiError } from "./errors";
 
 export type VantageApiResponse<T = unknown> =
@@ -7,6 +8,8 @@ export type VantageApiResponse<T = unknown> =
       headers: Headers;
       data: T;
       metadata?: { as_of?: unknown; coverage?: unknown };
+      /** The sheet jobs a dashboard write queued (validated `sheet_sync`), forwarded to the browser. */
+      sheetSync?: SaveSheetSync;
     }
   | {
       kind: "csv";
@@ -27,7 +30,7 @@ export type VantageApiResponse<T = unknown> =
     };
 
 type BackendEnvelope<T> =
-  | { ok: true; data: T }
+  | { ok: true; data: T; sheet_sync?: unknown }
   | {
       ok: false;
       error?: string;
@@ -159,6 +162,7 @@ export async function parseVantageApiResponse<T = unknown>(
         status: response.status,
         headers: response.headers,
         data: envelope.data,
+        ...saveSheetSyncField(envelope.sheet_sync),
         ...(path && /^\/?api\/v1\/admin\/sales-intelligence(?:\/|\?|$)/.test(path) ? { metadata: {
           as_of: "as_of" in envelope ? envelope.as_of : undefined,
           coverage: "coverage" in envelope ? envelope.coverage : undefined,
@@ -202,4 +206,9 @@ export async function parseVantageApiResponse<T = unknown>(
     headers: response.headers,
     text,
   };
+}
+
+function saveSheetSyncField(value: unknown): { sheetSync?: SaveSheetSync } {
+  const sheetSync = parseSaveSheetSync(value);
+  return sheetSync ? { sheetSync } : {};
 }

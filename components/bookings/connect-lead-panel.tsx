@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FeedbackMessage } from "@/components/ui/feedback";
@@ -36,7 +37,7 @@ export function ConnectLeadPanel({
   onConnected,
 }: {
   record: AdminRecord;
-  onConnected?: (notice: string) => void;
+  onConnected?: (ownerNotice: string, result: unknown) => void;
 }) {
   const bookingId = getRecordId(record);
   const queryClient = useQueryClient();
@@ -82,7 +83,7 @@ export function ConnectLeadPanel({
         queryClient.invalidateQueries({ queryKey: queryKeys.details.resource("booked-leads", bookingId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.lists.resource("booked-leads") }),
       ]);
-      onConnected?.(ownerNotice);
+      onConnected?.(ownerNotice, result);
     },
   });
 
@@ -175,6 +176,7 @@ export function ConnectLeadPanel({
         </FeedbackMessage>
       ) : null}
       {notice ? <FeedbackMessage tone="success">{notice}</FeedbackMessage> : null}
+      {notice && connect.isSuccess ? <SaveSheetReceipt result={connect.data} record={{ entityModel: "BookedLead", entityId: bookingId }} /> : null}
     </section>
   );
 }

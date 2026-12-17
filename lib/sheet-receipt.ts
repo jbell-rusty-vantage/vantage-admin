@@ -1,4 +1,5 @@
-import type { RecordSheetStage, RecordSheetStatus, RecordSheetTarget } from "@/lib/api/admin";
+import type { RecordSheetStage, RecordSheetStatus, RecordSheetTarget, SheetJobRecord, SheetJobStatusRead } from "@/lib/api/admin";
+import type { SaveSheetSync } from "@/lib/api/saveSheetSync";
 
 /**
  * Sheet write receipt (Harbor Blue booking workflows): Saved in Vantage → Sheet job created → Sheet sync in
@@ -28,6 +29,8 @@ export type ReceiptView = {
   steps: ReceiptStep[];
   /** Tabs the record is stored on, with row numbers where the worker recorded them. */
   rows: string[];
+  /** Extra facts about this save, e.g. that it joined a write already queued. */
+  notes?: string[];
 };
 
 export const SHEET_RECEIPT_COPY = {
@@ -39,6 +42,13 @@ export const SHEET_RECEIPT_COPY = {
   unknown: ["Sheet status unknown", "The write is still pending after five minutes. The record is saved. Check again later."],
   disabled: ["Sheet sync is off", "The record is saved. Sheet sync is turned off on the server."],
   untracked: ["No sheet job found", "The record is saved. This record has no tracked sheet write."],
+  noChange: ["No sheet change for this save", "The record is saved. This save didn’t need a sheet write."],
+  notTrackedMode: ["Sheet write not tracked", "The record is saved. The server writes sheets without a tracked job right now."],
+  joined: "Joined a queued write",
+  recordLabel: { booking: "Booking", lead: "Lead", cancellation: "Cancellation" } as Record<SheetJobRecord["record"], string>,
+  waiting: (tab: string) => `${tab} · waiting`,
+  removal: "Removing its sheet rows",
+  jobs: (count: number) => `${count} sheet jobs`,
   loading: ["Checking the sheet job…", "The record is saved."],
   readFailed: "Couldn’t read the sheet job. The record is saved.",
   title: "Sheet sync",
@@ -96,4 +106,79 @@ export function receiptView(status: RecordSheetStatus | undefined, timedOut: boo
     case "not_tracked":
       return view("gray", copy.untracked, steps("saved"));
   }
+}
+
+const STAGE_RANK: Record<RecordSheetStage, number> = { failed: 4, in_process: 3, created: 2, written: 1, not_tracked: 0 };
+
+/** The stage a save's jobs add up to: the least finished job speaks for the save, a failure first. */
+export function combinedStage(stages: readonly RecordSheetStage[]): RecordSheetStage {
+  if (!stages.length) return "not_tracked";
+  const tracked = stages.filter((stage) => stage !== "not_tracked");
+  if (!tracked.length) return "not_tracked";
+  return tracked.reduce((worst, stage) => (STAGE_RANK[stage] > STAGE_RANK[worst] ? stage : worst));
+}
+
+/**
+ * One line per tab for each record the save's jobs write, grouped by record (Booking · Lead · Cancellation):
+ * the stored row when the worker recorded it, otherwise "waiting" for each tab the record is expected on.
+ */
+export function jobRecordLines(records: readonly SheetJobRecord[]): string[] {
+  const lines: string[] = [];
+  for (const record of records) {
+    const label = SHEET_RECEIPT_COPY.recordLabel[record.record];
+    if (record.removal) {
+      lines.push(`${label} · ${SHEET_RECEIPT_COPY.removal}`);
+      continue;
+    }
+    const written = record.rows.filter((row) => row.tab_name && row.status === "synced" && row.row_number);
+    const tabs = new Set(written.map((row) => row.tab_name!));
+    for (const row of written) lines.push(`${label} · ${SHEET_RECEIPT_COPY.row(row.tab_name!, row.row_number)}`);
+    for (const tab of record.expected_tabs) if (!tabs.has(tab)) lines.push(`${label} · ${SHEET_RECEIPT_COPY.waiting(tab)}`);
+  }
+  return [...new Set(lines)];
+}
+
+/**
+ * Receipt for a save that named its jobs (`sheet_sync`). `read` is the job-status answer; a job missing from it
+ * was retired after syncing, so it counts as written and `fallback` (the record's own status) supplies its rows.
+ */
+export function saveReceiptView(
+  save: SaveSheetSync,
+  read: SheetJobStatusRead | undefined,
+  timedOut: boolean,
+  fallback?: RecordSheetStatus,
+): ReceiptView {
+  const copy = SHEET_RECEIPT_COPY;
+  const notes = save.jobs.some((job) => job.coalesced) ? [copy.joined] : [];
+  const base = (tone: ReceiptView["tone"], [headline, detail]: readonly [string, string], list: ReceiptStep[], rows: string[] = []): ReceiptView =>
+    ({ tone, headline, detail, steps: list, rows, notes });
+  if (save.mode === "disabled") return base("gray", copy.disabled, steps("saved"));
+  if (save.mode !== "queued") return base("gray", copy.notTrackedMode, steps("saved"));
+  if (!save.jobs.length) return base("gray", copy.noChange, steps("saved"));
+  if (!read) return base("gray", copy.loading, steps("saved", { active: "created" }));
+  if (read.mode !== "queued") return base("gray", copy.notTrackedMode, steps("saved"));
+
+  const found = save.jobs.map((ref) => read.jobs.find((job) => job.id === ref.job_id));
+  const stages = found.map((job) => job?.stage ?? "written");
+  const rows = [
+    ...jobRecordLines(found.flatMap((job) => job?.records ?? [])),
+    ...(found.some((job) => !job) && fallback ? rowLines(fallback.targets) : []),
+  ];
+  switch (combinedStage(stages)) {
+    case "written":
+      return base("green", copy.written, steps("written"), rows);
+    case "failed":
+      return base("red", copy.failed, steps("created", { failed: "written" }), rows);
+    case "in_process":
+      return timedOut ? base("amber", copy.unknown, steps("created"), rows) : base("blue", copy.in_process, steps("created", { active: "in_process" }), rows);
+    case "created":
+      return timedOut ? base("amber", copy.unknown, steps("created"), rows) : base("blue", copy.created, steps("created"), rows);
+    case "not_tracked":
+      return base("gray", copy.untracked, steps("saved"), rows);
+  }
+}
+
+/** The receipt follows the save's own jobs unless the save named none it could (old server, or an unnamed replay). */
+export function followsSaveJobs(save: SaveSheetSync | undefined): save is SaveSheetSync {
+  return Boolean(save && !save.replayed);
 }

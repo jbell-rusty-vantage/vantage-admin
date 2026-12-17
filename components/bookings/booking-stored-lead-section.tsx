@@ -12,7 +12,8 @@ import {
   readGranotContactSnapshot,
 } from "@/components/operational/form-lead-contacts";
 import { useDashboardRole } from "@/components/layout/dashboard-role-context";
-import { fetchAdminDetail, type AdminRecord } from "@/lib/api/admin";
+import { fetchAdminDetail, getRecordId, type AdminRecord } from "@/lib/api/admin";
+import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
 import { queryKeys } from "@/lib/query/keys";
 import { BOOKINGS_CONNECT_COPY } from "./bookings-copy";
 import {
@@ -37,6 +38,7 @@ export function BookingStoredLeadSection({
   const allowConnect = role === "owner" && !readOnly && canConnectBookingToLead(record);
   const [open, setOpen] = useState(startOpen && allowConnect);
   const [notice, setNotice] = useState<string>();
+  const [connected, setConnected] = useState<unknown>();
   const leadQuery = useQuery({
     queryKey: queryKeys.details.resource(
       attached?.model === "CallLead" ? "call-leads" : "form-leads",
@@ -74,12 +76,14 @@ export function BookingStoredLeadSection({
           </>
         )}
         {notice ? <FeedbackMessage tone="success">{notice}</FeedbackMessage> : null}
+        {notice && connected ? <SaveSheetReceipt result={connected} record={{ entityModel: "BookedLead", entityId: getRecordId(record) }} /> : null}
         {open && allowConnect && !attached ? (
           <ConnectLeadPanel
             record={record}
-            onConnected={(ownerNotice) => {
+            onConnected={(ownerNotice, result) => {
               setOpen(false);
               setNotice(ownerNotice);
+              setConnected(result);
             }}
           />
         ) : null}

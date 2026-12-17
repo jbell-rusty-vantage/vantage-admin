@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { intakeOwnerCommandConflictCopy } from "@/components/intakes/intake-copy";
@@ -36,6 +37,7 @@ export function CancellationCommandForm({
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [notice, setNotice] = useState<string>();
+  const [saved, setSaved] = useState<unknown>();
   const errorRef = useRef<HTMLDivElement>(null);
   const lastAttempt = useRef<{ canonical: string; key: string } | undefined>(undefined);
 
@@ -84,10 +86,12 @@ export function CancellationCommandForm({
     lastAttempt.current = attempt;
     setSubmitting(true);
     setNotice(undefined);
+    setSaved(undefined);
     try {
       const result = confirm === "booking"
         ? await confirmGranotBookingCancellation(detail.case_id, body, attempt.key)
         : await confirmGranotCancellation(detail.case_id, body, attempt.key);
+      setSaved(result);
       lastAttempt.current = undefined;
       setReviewing(false);
       setNotice(result.outcome === "cancellation_created"
@@ -113,6 +117,7 @@ export function CancellationCommandForm({
       <CardHeader><CardTitle>Create Cancellation</CardTitle><CardDescription>Enter complete official Vantage cancellation values. Granot evidence is context only and never pre-fills this form.</CardDescription></CardHeader>
       <CardContent className="space-y-5">
         {notice ? <FeedbackMessage>{notice}</FeedbackMessage> : null}
+        {notice && saved ? <SaveSheetReceipt result={saved} /> : null}
         {errors.length ? <div ref={errorRef} role="alert" tabIndex={-1} className="rounded-md border border-destructive p-3"><strong>Correct or review the following:</strong><ul className="mt-2 list-disc pl-5">{errors.map((error) => <li key={error}>{error}</li>)}</ul></div> : null}
         <fieldset className="grid gap-4 md:grid-cols-2" disabled={reviewing || submitting}>
           <legend className="mb-3 font-semibold">Complete official Cancellation</legend>

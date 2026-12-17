@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -223,6 +224,9 @@ export function MarkBadLeadControl({
     <div className={compact ? "flex min-w-[230px] items-center gap-2" : "space-y-3"}>
       {message && !compact ? (
         <FeedbackMessage tone={mutation.isError ? "error" : "success"}>{message}</FeedbackMessage>
+      ) : null}
+      {message && !compact && mutation.isSuccess ? (
+        <SaveSheetReceipt result={mutation.data} record={{ entityModel: "FormLead", entityId: getRecordId(record) }} />
       ) : null}
       <div className={compact ? "flex items-center gap-2" : "flex flex-wrap items-end gap-2"}>
         <label className={compact ? "flex items-center" : "grid gap-1 text-sm font-medium"}>

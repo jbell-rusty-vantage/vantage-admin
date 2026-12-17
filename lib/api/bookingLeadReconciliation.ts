@@ -1,3 +1,4 @@
+import { attachSaveSheetSync } from "./saveSheetSync";
 import { filtersToQueryString, type SerializableFilters } from "./filters";
 import type { ApiResponse, PaginatedResult } from "./types";
 
@@ -390,7 +391,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     throw new BookingLeadReconciliationApiError(message, response.status);
   }
 
-  return payload.data;
+  return attachSaveSheetSync(payload.data, payload);
 }
 
 export function fetchBookingLeadReconciliationCases(

@@ -1,3 +1,4 @@
+import { attachSaveSheetSync } from "./saveSheetSync";
 import { filtersToQueryString, type SerializableFilters } from "./filters";
 import type { ApiResponse } from "./types";
 
@@ -607,7 +608,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
       issues: failure?.issues,
     });
   }
-  return unwrapEnvelope(payload.data);
+  return attachSaveSheetSync(unwrapEnvelope<T>(payload.data), payload);
 }
 
 function unwrapEnvelope<T>(value: unknown): T {

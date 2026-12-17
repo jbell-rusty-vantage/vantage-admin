@@ -477,7 +477,7 @@ export function BookLeadReceiptStep({ filed, leadHref: backLead, onAnother }: { 
       <Notice icon={filed.replayed ? Info : Check} title={title} tone={filed.replayed || filed.reconciliationCaseId ? "amber" : "green"} testId="book-lead-filed">
         {filed.replayed ? <p style={{ margin: 0 }}>{COPY.replayedBody}</p> : filed.reconciliationCaseId ? <p style={{ margin: 0 }}>{COPY.pendingBody}</p> : null}
       </Notice>
-      {filed.bookingId ? <SheetWriteReceipt entityModel="BookedLead" entityId={filed.bookingId} /> : null}
+      {filed.bookingId ? <SheetWriteReceipt entityModel="BookedLead" entityId={filed.bookingId} save={filed.sheetSync} /> : null}
       <div className="crm-toolbar">
         {filed.bookingId ? (
           <Link href={bookingHref(filed.bookingId)} className="crm-button crm-button--quiet crm-button--sm">

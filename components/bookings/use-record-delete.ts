@@ -9,21 +9,27 @@ import type { DeleteTarget } from "@/components/operational/operational-configs"
 import { deleteSuccessCopy } from "@/components/operational/operational-copy";
 import { hasAttachedCancellation, invalidateOperationalMutations } from "@/components/operational/operational-helpers";
 import { deleteBookedLead, deleteCancelledLead, getRecordId } from "@/lib/api/admin";
+import type { SaveSheetSync } from "@/lib/api/saveSheetSync";
 
 export function useRecordDelete({ onDeleted }: { onDeleted: (id: string) => void }) {
   const queryClient = useQueryClient();
   const [target, setTarget] = useState<DeleteTarget | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  /** The delete's sheet jobs (rows being removed), when the server named them. */
+  const [sheetSync, setSheetSync] = useState<SaveSheetSync | undefined>();
 
   const mutation = useMutation({
     mutationFn: async (next: DeleteTarget) => {
       const id = getRecordId(next.record);
-      if (next.resource === "bookings") await deleteBookedLead(id, { cascade: hasAttachedCancellation(next.record) });
-      else await deleteCancelledLead(id);
-      return next;
+      const save =
+        next.resource === "bookings"
+          ? await deleteBookedLead(id, { cascade: hasAttachedCancellation(next.record) })
+          : await deleteCancelledLead(id);
+      return { next, save };
     },
-    onSuccess: async (next) => {
+    onSuccess: async ({ next, save }) => {
+      setSheetSync(save);
       await invalidateOperationalMutations(queryClient);
       onDeleted(getRecordId(next.record));
       setTarget(null);
@@ -37,9 +43,11 @@ export function useRecordDelete({ onDeleted }: { onDeleted: (id: string) => void
     target,
     error,
     message,
+    sheetSync,
     pending: mutation.isPending,
     request: (next: DeleteTarget) => {
       setMessage(null);
+      setSheetSync(undefined);
       setError(null);
       setTarget(next);
     },

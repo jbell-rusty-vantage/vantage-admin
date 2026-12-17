@@ -156,7 +156,12 @@ async function handleProxyRequest(request: NextRequest, context: ProxyContext, m
     }
 
     return NextResponse.json(
-      { ok: true, data: vantageResponse.data, ...vantageResponse.metadata },
+      {
+        ok: true,
+        data: vantageResponse.data,
+        ...vantageResponse.metadata,
+        ...(vantageResponse.sheetSync ? { sheet_sync: vantageResponse.sheetSync } : {}),
+      },
       { status: vantageResponse.status },
     );
   } catch (error) {

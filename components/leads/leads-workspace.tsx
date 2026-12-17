@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -203,6 +204,8 @@ export function LeadsWorkspace() {
 
   // ---- Card actions -----------------------------------------------------------------------------------------
   const [actionError, setActionError] = useState<string | null>(null);
+  /** The latest card action (assign, hide/show in sheets) and what its answer says about the sheet write. */
+  const [actionSave, setActionSave] = useState<{ result: unknown; model: "FormLead" | "CallLead"; id: string } | null>(null);
   const assignMutation = useMutation({
     mutationFn: ({ item, agentId }: { item: LeadItem; agentId: string }) =>
       // The Desk `assign` command (source manual) is server work; this is the same write the panel's Edit tab makes.
@@ -210,8 +213,9 @@ export function LeadsWorkspace() {
         receiver_agent: agentId,
         receiver_agent_source: "manual",
       }),
-    onSuccess: async () => {
+    onSuccess: async (result, { item }) => {
       setActionError(null);
+      setActionSave({ result, model: item.__kind === "form" ? "FormLead" : "CallLead", id: getRecordId(item) });
       await invalidateOperationalMutations(queryClient);
     },
     onError: (error) => setActionError(errorMessage(error, "Assign failed.")),
@@ -219,8 +223,9 @@ export function LeadsWorkspace() {
   const hideMutation = useMutation({
     mutationFn: (item: LeadItem) =>
       updateLeadNoSync(item.__kind === "form" ? "form-leads" : "call-leads", getRecordId(item), item.no_sync !== true),
-    onSuccess: async () => {
+    onSuccess: async (result, item) => {
       setActionError(null);
+      setActionSave({ result, model: item.__kind === "form" ? "FormLead" : "CallLead", id: getRecordId(item) });
       await invalidateOperationalMutations(queryClient);
     },
     onError: (error) => setActionError(errorMessage(error, "Update failed.")),
@@ -393,6 +398,9 @@ export function LeadsWorkspace() {
         </Notice>
       ) : null}
       {actionError ? <ReadFailure what="Lead update failed." error={actionError} /> : null}
+      {actionSave && !actionError ? (
+        <SaveSheetReceipt key={actionSave.id} result={actionSave.result} record={{ entityModel: actionSave.model, entityId: actionSave.id }} />
+      ) : null}
 
       <SelectBar verify={verify} visibleIds={visibleIds} testId="leads-select-bar" />
 

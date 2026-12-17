@@ -204,7 +204,7 @@ export function CancellationReceiptStep({ outcome, onAnother }: { outcome: Cance
       ) : (
         <Notice icon={Check} title={COPY.doneTitle} tone="green" testId="cancellation-recorded" />
       )}
-      {outcome.cancellationId ? <SheetWriteReceipt entityModel="CancelledLead" entityId={outcome.cancellationId} /> : null}
+      {outcome.cancellationId ? <SheetWriteReceipt entityModel="CancelledLead" entityId={outcome.cancellationId} save={outcome.sheetSync} /> : null}
       <div className="crm-toolbar">
         <Link href={cancellationHref(outcome.cancellationId)} className="crm-button crm-button--quiet crm-button--sm">
           {COPY.doneCancellation}

@@ -2,6 +2,7 @@
  * Pure rules of the Record cancellation flow (Details → Review → Receipt): the payload, the review rows, the outcome of
  * a save (including the server's "already cancelled" 409) and the Recorded by default.
  */
+import type { SaveSheetSync } from "@/lib/api/saveSheetSync";
 import { moneyText } from "@/components/bookings/booking-card-model";
 import type { CreateCancellationResult } from "@/lib/api/admin";
 import { parseMoneyInput } from "@/lib/booking/parseMoneyInput";
@@ -77,7 +78,13 @@ export function cancellationReviewRows(
 }
 
 /** What the Receipt step shows: a new cancellation, or the booking's existing one after a repeat submit. */
-export type CancellationOutcome = { cancellationId: string | null; bookingId: string; alreadyRecorded: boolean };
+export type CancellationOutcome = {
+  cancellationId: string | null;
+  bookingId: string;
+  alreadyRecorded: boolean;
+  /** The sheet jobs the save queued, when the server named them. */
+  sheetSync?: SaveSheetSync;
+};
 
 export function cancellationOutcome(result: CreateCancellationResult, bookingId: string): CancellationOutcome {
   if (result.kind === "already_recorded") return { cancellationId: result.cancellationId, bookingId, alreadyRecorded: true };
@@ -85,6 +92,7 @@ export function cancellationOutcome(result: CreateCancellationResult, bookingId:
   const booked = result.record.booked_lead;
   const bookedId = typeof booked === "string" ? booked : booked && typeof booked === "object" ? (booked as { _id?: unknown })._id : undefined;
   return {
+    ...(result.sheetSync ? { sheetSync: result.sheetSync } : {}),
     cancellationId: typeof id === "string" && id.trim() ? id.trim() : null,
     bookingId: typeof bookedId === "string" && bookedId.trim() ? bookedId.trim() : bookingId,
     alreadyRecorded: false,

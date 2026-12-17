@@ -1,5 +1,6 @@
 "use client";
 
+import { SheetWriteReceipt } from "@/components/records/sheet-write-receipt";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -256,6 +257,7 @@ export function CancellationsWorkspace() {
         </Notice>
       ) : null}
       {remove.message ? <Notice icon={Ban} title={remove.message} tone="green" /> : null}
+      {remove.message && remove.sheetSync ? <SheetWriteReceipt save={remove.sheetSync} /> : null}
 
       <SelectBar verify={verify} visibleIds={visibleIds} testId="cancellations-select-bar" />
 

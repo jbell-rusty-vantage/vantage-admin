@@ -54,33 +54,25 @@ test("detail, facets and overview reads never send a database scope", async () =
   );
 });
 
-test("deleteBookedLead calls the public booked-leads endpoint with cascade option", async () => {
-  const { calls, restore } = stubFetch();
-  try {
-    await deleteBookedLead("66f0a1b2c3d4e5f6a7b8c9d0", { cascade: true });
-  } finally {
-    restore();
+test("deletes ask for their save receipt and read it, or none from a 204", async () => {
+  const job = { job_id: "6b2374d4a7567f0a6c7a22ad", resource: "delete_cancelled_lead", entity_model: "CancelledLead", entity_id: "66f0a1b2c3d4e5f6a7b8c9d0", coalesced: false };
+  const receipt = JSON.stringify({ ok: true, data: { deleted: true }, sheet_sync: { mode: "queued", jobs: [job] } });
+  const cases: Array<[() => Promise<unknown>, string | null, number, string, unknown]> = [
+    [() => deleteBookedLead("66f0a1b2c3d4e5f6a7b8c9d0", { cascade: true }), null, 204,
+      "/api/proxy/api/v1/booked-leads/66f0a1b2c3d4e5f6a7b8c9d0?cascade=true&sheet_receipt=true", undefined],
+    [() => deleteCancelledLead("66f0a1b2c3d4e5f6a7b8c9d0"), receipt, 200,
+      "/api/proxy/api/v1/cancelled-leads/66f0a1b2c3d4e5f6a7b8c9d0?sheet_receipt=true", { mode: "queued", jobs: [job] }],
+  ];
+  for (const [remove, body, status, url, expected] of cases) {
+    const { calls, restore } = stubFetch(body, status);
+    try {
+      assert.deepEqual(await remove(), expected);
+    } finally {
+      restore();
+    }
+    assert.equal(calls[0]?.url, url);
+    assert.equal(calls[0]?.init?.method, "DELETE");
   }
-
-  assert.equal(calls.length, 1);
-  assert.equal(
-    calls[0]?.url,
-    "/api/proxy/api/v1/booked-leads/66f0a1b2c3d4e5f6a7b8c9d0?cascade=true",
-  );
-  assert.equal(calls[0]?.init?.method, "DELETE");
-});
-
-test("deleteCancelledLead calls the public cancelled-leads endpoint", async () => {
-  const { calls, restore } = stubFetch();
-  try {
-    await deleteCancelledLead("66f0a1b2c3d4e5f6a7b8c9d0");
-  } finally {
-    restore();
-  }
-
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0]?.url, "/api/proxy/api/v1/cancelled-leads/66f0a1b2c3d4e5f6a7b8c9d0");
-  assert.equal(calls[0]?.init?.method, "DELETE");
 });
 
 function stubFetch(body: string | null = null, status = 204) {

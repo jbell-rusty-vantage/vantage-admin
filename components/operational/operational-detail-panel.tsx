@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -57,6 +58,7 @@ import {
   fetchAdminDetail,
   getRecordId,
   updateProductionRecord,
+  RESOURCE_ENTITY_MODEL,
   type AdminRecord,
   type AdminResource,
   type UiResource,
@@ -251,6 +253,9 @@ function EditForm({
       }}
     >
       {message ? <FeedbackMessage tone={mutation.isError ? "error" : "success"}>{message}</FeedbackMessage> : null}
+      {message && mutation.isSuccess ? (
+        <SaveSheetReceipt result={mutation.data} record={{ entityModel: RESOURCE_ENTITY_MODEL[resource], entityId: getRecordId(record) }} />
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         {config.editFields.map((field) => {
           const value = resolveEditFieldValue(

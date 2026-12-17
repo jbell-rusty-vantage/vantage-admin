@@ -1,8 +1,11 @@
 "use client";
 /**
- * Sheet write receipt shown after a save (booking workflows): Saved in Vantage → Sheet job created → Sheet sync in
- * process → Written. Reads `GET sheet-sync/record-status` with bounded backoff (lib/sheet-receipt.ts) and stops once
- * the write settles or five minutes pass. Verify row is an on-demand Owner check (`POST sheet-sync/contains`, one id).
+ * Sheet write receipt shown after a save: Saved in Vantage → Sheet job created → Sheet sync in process → Written.
+ * When the save named its jobs (`save`, from the write's `sheet_sync`), it follows exactly those jobs through
+ * `GET sheet-sync/job-status` and lists every record they write (Booking · Lead · Cancellation rows). Otherwise it
+ * follows the record through `GET sheet-sync/record-status`. Both poll with bounded backoff (lib/sheet-receipt.ts)
+ * and stop once the write settles or five minutes pass. Verify row is an on-demand Owner check
+ * (`POST sheet-sync/contains`, one id) that never re-runs the write.
  */
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -12,13 +15,18 @@ import { cx } from "@/components/ui/crm/primitives";
 import {
   checkSheetContains,
   fetchRecordSheetStatus,
+  fetchSheetJobStatuses,
   type SheetContainsEntityModel,
   type SheetContainsItem,
 } from "@/lib/api/admin";
+import { saveSheetSyncOf, type SaveSheetSync } from "@/lib/api/saveSheetSync";
 import { queryKeys } from "@/lib/query/keys";
 import {
+  combinedStage,
+  followsSaveJobs,
   nextReceiptPoll,
   receiptView,
+  saveReceiptView,
   RECEIPT_WATCH_WINDOW_MS,
   SHEET_RECEIPT_COPY as COPY,
   type ReceiptStepState,
@@ -27,7 +35,17 @@ import {
 
 const STEP_ICON: Record<ReceiptStepState, LucideIcon> = { done: Check, active: LoaderCircle, failed: X, waiting: Minus };
 
-export function SheetWriteReceipt({ entityModel, entityId }: { entityModel: SheetContainsEntityModel; entityId: string }) {
+export function SheetWriteReceipt({
+  entityModel,
+  entityId,
+  save,
+}: {
+  /** The saved record; optional only when `save` names the jobs (a delete leaves no record to follow). */
+  entityModel?: SheetContainsEntityModel;
+  entityId?: string;
+  /** The jobs the save answered with; without it the receipt follows the record. */
+  save?: SaveSheetSync;
+}) {
   const isOwner = useDashboardRole() === "owner";
   const [windowPassed, setWindowPassed] = useState(false);
   useEffect(() => {
@@ -35,33 +53,74 @@ export function SheetWriteReceipt({ entityModel, entityId }: { entityModel: Shee
     return () => window.clearTimeout(timer);
   }, [entityId]);
 
+  const bySave = followsSaveJobs(save);
+  const jobIds = bySave ? save.jobs.map((job) => job.job_id) : [];
+  const jobs = useQuery({
+    queryKey: queryKeys.sheetSync.jobStatus(jobIds),
+    queryFn: () => fetchSheetJobStatuses(jobIds),
+    enabled: bySave && save.mode === "queued" && jobIds.length > 0,
+    refetchInterval: (query) => {
+      const read = query.state.data;
+      const stage = read ? combinedStage(jobIds.map((id) => read.jobs.find((job) => job.id === id)?.stage ?? "written")) : undefined;
+      return nextReceiptPoll(read?.mode === "queued" ? stage : read ? "not_tracked" : undefined, query.state.dataUpdateCount, windowPassed) ?? false;
+    },
+    refetchIntervalInBackground: false,
+  });
+  // The record's own status: the receipt itself when the save named no jobs, or the rows of a retired job.
+  const hasRecord = Boolean(entityModel && entityId);
+  const needsRecord = hasRecord && (!bySave || Boolean(jobs.data?.missing.length));
   const status = useQuery({
-    queryKey: queryKeys.sheetSync.recordStatus(entityModel, entityId),
-    queryFn: () => fetchRecordSheetStatus(entityModel, entityId),
-    refetchInterval: (query) => nextReceiptPoll(query.state.data?.stage, query.state.dataUpdateCount, windowPassed) ?? false,
+    queryKey: queryKeys.sheetSync.recordStatus(entityModel ?? "", entityId ?? ""),
+    queryFn: () => fetchRecordSheetStatus(entityModel!, entityId!),
+    enabled: needsRecord,
+    refetchInterval: (query) =>
+      bySave ? false : (nextReceiptPoll(query.state.data?.stage, query.state.dataUpdateCount, windowPassed) ?? false),
     refetchIntervalInBackground: false,
   });
 
   const verify = useMutation({
-    mutationFn: () => checkSheetContains({ entity_model: entityModel, ids: [entityId] }),
+    mutationFn: () => checkSheetContains({ entity_model: entityModel!, ids: [entityId!] }),
   });
 
+  const view = bySave ? saveReceiptView(save, jobs.data, windowPassed, status.data) : receiptView(status.data, windowPassed);
+  const active = bySave ? jobs : status;
+  const jobLabel = bySave ? (jobIds.length > 1 ? COPY.jobs(jobIds.length) : (jobIds[0] ?? null)) : (status.data?.job?.id ?? null);
   return (
     <SheetWriteReceiptView
-      view={receiptView(status.data, windowPassed)}
-      jobId={status.data?.job?.id ?? null}
-      readFailed={status.isError && !status.data}
+      view={view}
+      jobId={jobLabel}
+      readFailed={active.isError && !active.data}
       onCheckAgain={() => {
         setWindowPassed(false);
-        void status.refetch();
+        void active.refetch();
       }}
-      canVerify={isOwner && status.data?.stage === "written"}
+      canVerify={isOwner && hasRecord && view.tone === "green"}
       onVerify={() => verify.mutate()}
       verifying={verify.isPending}
       verifyFailed={verify.isError}
       verdict={verify.data?.items[0] ?? null}
     />
   );
+}
+
+/**
+ * The receipt for any save whose answer may name its sheet jobs (a write helper result, see
+ * `saveSheetSyncOf`). `record` is the saved record to fall back to when the answer names none; with neither,
+ * nothing renders. The Verify row target is the record, else the save's first job's record.
+ */
+export function SaveSheetReceipt({
+  result,
+  record,
+}: {
+  result: unknown;
+  record?: { entityModel: SheetContainsEntityModel; entityId: string } | null;
+}) {
+  const save = saveSheetSyncOf(result);
+  const target = record ?? (save?.jobs[0] && !save.jobs[0].resource.startsWith("delete_")
+    ? { entityModel: save.jobs[0].entity_model, entityId: save.jobs[0].entity_id }
+    : null);
+  if (!target && !followsSaveJobs(save)) return null;
+  return <SheetWriteReceipt save={save} entityModel={target?.entityModel} entityId={target?.entityId} />;
 }
 
 /** Stateless markup so render tests can cover every stage without a query client. */
@@ -94,7 +153,7 @@ export function SheetWriteReceiptView({
           <b role="status">{view.headline}</b>
           <small>{readFailed ? COPY.readFailed : view.detail}</small>
         </div>
-        {jobId ? <span className="sheet-receipt__job">{COPY.job(jobId)}</span> : null}
+        {jobId ? <span className="sheet-receipt__job">{/^[a-f\d]{24}$/i.test(jobId) ? COPY.job(jobId) : jobId}</span> : null}
       </div>
       <ol className="sheet-receipt__steps">
         {view.steps.map((step) => {
@@ -107,6 +166,13 @@ export function SheetWriteReceiptView({
           );
         })}
       </ol>
+      {view.notes?.length ? (
+        <p className="sheet-receipt__notes">
+          {view.notes.map((note) => (
+            <span key={note}>{note}</span>
+          ))}
+        </p>
+      ) : null}
       {view.rows.length ? (
         <ul className="sheet-receipt__rows">
           {view.rows.map((row) => (

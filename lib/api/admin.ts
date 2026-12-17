@@ -1,6 +1,7 @@
 "use client";
 
 import { filtersToQueryString, type SerializableFilters } from "./filters";
+import { attachSaveSheetSync, parseSaveSheetSync, type SaveSheetSync } from "./saveSheetSync";
 import type {
   ApiResponse,
   GlobalSearchResponse,
@@ -12,6 +13,14 @@ export type AdminResource =
   | "call-leads"
   | "booked-leads"
   | "cancelled-leads";
+
+/** The sheet-tracked model each Admin resource saves (for its sheet write receipt). */
+export const RESOURCE_ENTITY_MODEL = {
+  "form-leads": "FormLead",
+  "call-leads": "CallLead",
+  "booked-leads": "BookedLead",
+  "cancelled-leads": "CancelledLead",
+} as const satisfies Record<AdminResource, string>;
 
 export type UiResource =
   | "form-leads"
@@ -253,32 +262,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     throw new Error(cleanErrorMessage(rawMessage, response.status, response.statusText));
   }
 
-  return payload.data;
-}
-
-async function requestEmpty(url: string, init?: RequestInit): Promise<void> {
-  const response = await fetch(url, {
-    ...init,
-    credentials: "include",
-    headers: {
-      ...(init?.body ? { "content-type": "application/json" } : {}),
-      ...init?.headers,
-    },
-  });
-
-  if (response.ok) {
-    return;
-  }
-
-  let payload: ApiResponse<unknown> | undefined;
-  try {
-    payload = (await response.json()) as ApiResponse<unknown>;
-  } catch {
-    payload = undefined;
-  }
-
-  const rawMessage = payload && !payload.ok ? payload.error : response.statusText;
-  throw new Error(cleanErrorMessage(rawMessage, response.status, response.statusText));
+  return attachSaveSheetSync(payload.data, payload);
 }
 
 export function getRecordId(record: AdminRecord): string {
@@ -385,6 +369,8 @@ export type BookingFiled = {
   reconciliationCaseId: string | null;
   /** The server answered a retry with the booking an earlier attempt created. */
   replayed: boolean;
+  /** The sheet jobs this save queued, when the server named them. */
+  sheetSync?: SaveSheetSync;
 };
 
 /** A refused booking (server 409 with a reason): already booked, cancelled, duplicate or a taken job number. */
@@ -413,6 +399,7 @@ export function readBookingFileResponse(status: number, statusText: string, payl
       bookingId: typeof id === "string" && id.trim() ? id.trim() : null,
       reconciliationCaseId: typeof caseId === "string" && caseId.trim() ? caseId.trim() : null,
       replayed: data.replayed === true,
+      ...(parseSaveSheetSync(body.sheet_sync) ? { sheetSync: parseSaveSheetSync(body.sheet_sync) } : {}),
     };
   }
   const message = cleanErrorMessage(typeof body?.error === "string" ? body.error : statusText, status, statusText);
@@ -452,7 +439,7 @@ export async function fileBooking(mode: BookingFileMode, body: Record<string, un
  * instead of an error. It does not say who recorded it.
  */
 export type CreateCancellationResult =
-  | { kind: "created"; record: AdminRecord }
+  | { kind: "created"; record: AdminRecord; sheetSync?: SaveSheetSync }
   | { kind: "already_recorded"; cancellationId: string };
 
 /**
@@ -468,7 +455,8 @@ export function readCreateCancellationResponse(
   const body = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : undefined;
   if (status >= 200 && status < 300 && body?.ok === true) {
     const data = body.data;
-    return { kind: "created", record: data && typeof data === "object" ? (data as AdminRecord) : {} };
+    const sheetSync = parseSaveSheetSync(body.sheet_sync);
+    return { kind: "created", record: data && typeof data === "object" ? (data as AdminRecord) : {}, ...(sheetSync ? { sheetSync } : {}) };
   }
   const existing = body?.existing_cancellation_id;
   const aboutBooking = body?.booked_lead_id;
@@ -501,19 +489,34 @@ export async function createCancellation(body: { booked_lead: string } & Record<
   return readCreateCancellationResponse(response.status, response.statusText, payload, body.booked_lead);
 }
 
-export async function deleteBookedLead(id: string, options: { cascade?: boolean } = {}): Promise<void> {
-  return requestEmpty(
+/** A delete asked for its save receipt (`sheet_receipt=true`); a server without it answers 204 and no receipt. */
+async function requestDeleteReceipt(url: string): Promise<SaveSheetSync | undefined> {
+  const response = await fetch(url, { method: "DELETE", credentials: "include" });
+  let payload: unknown;
+  try {
+    payload = response.status === 204 ? undefined : await response.json();
+  } catch {
+    payload = undefined;
+  }
+  const body = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : undefined;
+  if (!response.ok || (body && body.ok === false)) {
+    const raw = typeof body?.error === "string" ? body.error : response.statusText;
+    throw new Error(cleanErrorMessage(raw, response.status, response.statusText));
+  }
+  return parseSaveSheetSync(body?.sheet_sync);
+}
+
+export async function deleteBookedLead(id: string, options: { cascade?: boolean } = {}): Promise<SaveSheetSync | undefined> {
+  return requestDeleteReceipt(
     proxyUrl(`api/v1/booked-leads/${encodeURIComponent(id)}`, {
       ...(options.cascade ? { cascade: "true" } : {}),
+      sheet_receipt: "true",
     }),
-    { method: "DELETE" },
   );
 }
 
-export async function deleteCancelledLead(id: string): Promise<void> {
-  return requestEmpty(proxyUrl(`api/v1/cancelled-leads/${encodeURIComponent(id)}`), {
-    method: "DELETE",
-  });
+export async function deleteCancelledLead(id: string): Promise<SaveSheetSync | undefined> {
+  return requestDeleteReceipt(proxyUrl(`api/v1/cancelled-leads/${encodeURIComponent(id)}`, { sheet_receipt: "true" }));
 }
 
 export async function fetchGlobalSearch(filters: SerializableFilters): Promise<GlobalSearchResponse> {
@@ -645,6 +648,53 @@ export async function fetchRecordSheetStatus(entityModel: SheetContainsEntityMod
   return requestJson<RecordSheetStatus>(
     proxyUrl("api/v1/admin/sheet-sync/record-status", { entity_model: entityModel, entity_id: entityId }),
   );
+}
+
+export type SheetJobRecordRow = {
+  target: string | null;
+  tab_name: string | null;
+  status: string | null;
+  row_number: number | null;
+  last_synced_at: string | null;
+};
+
+/** One record a sheet job writes: the saved record, and for a chain its booking and lead. */
+export type SheetJobRecord = {
+  record: "lead" | "booking" | "cancellation";
+  entity_model: SheetContainsEntityModel;
+  entity_id: string;
+  found: boolean;
+  /** A delete job: the record's rows are being removed. */
+  removal: boolean;
+  expected_tabs: string[];
+  skip_reason: string | null;
+  rows: SheetJobRecordRow[];
+};
+
+export type SheetJobStatus = {
+  id: string;
+  status: string;
+  stage: RecordSheetStage;
+  resource: string;
+  entity_model: SheetContainsEntityModel;
+  entity_id: string;
+  attempts: number;
+  created_at: string | null;
+  updated_at: string | null;
+  last_error_at: string | null;
+  records: SheetJobRecord[];
+};
+
+export type SheetJobStatusRead = {
+  mode: RecordSheetStatus["mode"];
+  jobs: SheetJobStatus[];
+  /** Ids no longer in the outbox (retired after syncing). Normal, not an error. */
+  missing: string[];
+};
+
+/** The jobs a save answered with, read by id (signed Owner or Admin). Read-only. */
+export async function fetchSheetJobStatuses(ids: readonly string[]): Promise<SheetJobStatusRead> {
+  return requestJson<SheetJobStatusRead>(proxyUrl("api/v1/admin/sheet-sync/job-status", { ids: ids.join(",") }));
 }
 
 export async function checkSheetContains(body: {

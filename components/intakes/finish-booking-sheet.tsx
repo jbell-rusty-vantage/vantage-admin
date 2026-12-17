@@ -56,11 +56,12 @@ import { rememberMerchant, useLastMerchant } from "./last-merchant";
 import { NoActionPanel, useAttempt } from "./no-action-panel";
 import { FINISH_SHEET_COPY as COPY } from "./to-finish-copy";
 import { SheetWriteReceipt } from "@/components/records/sheet-write-receipt";
+import { saveSheetSyncOf, type SaveSheetSync } from "@/lib/api/saveSheetSync";
 
 const REFRESH_WHILE_OPEN_MS = 15_000;
 
 export function FinishBookingSheet({ caseId, onClose }: { caseId: string; onClose: () => void }) {
-  const [notice, setNotice] = useState<{ message: string; bookingId?: string } | null>(null);
+  const [notice, setNotice] = useState<{ message: string; bookingId?: string; sheetSync?: SaveSheetSync } | null>(null);
   const detail = useQuery({
     queryKey: queryKeys.granotLifecycle.caseDetail(caseId),
     queryFn: () => fetchGranotLifecycleCase(caseId),
@@ -79,7 +80,7 @@ export function FinishBookingSheet({ caseId, onClose }: { caseId: string; onClos
                 {COPY.done}
               </button>
             </Notice>
-            {notice.bookingId ? <SheetWriteReceipt entityModel="BookedLead" entityId={notice.bookingId} /> : null}
+            {notice.bookingId ? <SheetWriteReceipt entityModel="BookedLead" entityId={notice.bookingId} save={notice.sheetSync} /> : null}
           </>
         ) : null}
         {detail.isPending ? (
@@ -95,7 +96,7 @@ export function FinishBookingSheet({ caseId, onClose }: { caseId: string; onClos
             {COPY.finishedBody}
           </Notice>
         ) : null}
-        {data && open ? <FinishForm key={data.case_id} detail={data} onFiled={(message, bookingId) => setNotice({ message, bookingId })} /> : null}
+        {data && open ? <FinishForm key={data.case_id} detail={data} onFiled={(message, bookingId, sheetSync) => setNotice({ message, bookingId, sheetSync })} /> : null}
         {data ? (
           <details className="tf-details">
             <summary>
@@ -109,7 +110,7 @@ export function FinishBookingSheet({ caseId, onClose }: { caseId: string; onClos
   );
 }
 
-function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; onFiled: (message: string, bookingId?: string) => void }) {
+function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; onFiled: (message: string, bookingId?: string, sheetSync?: SaveSheetSync) => void }) {
   const queryClient = useQueryClient();
   const mode: FinishMode = finishModeOf(detail.mode);
   const showNoAction = mode === "review";
@@ -206,6 +207,7 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
     try {
       let bookingId: string | undefined;
       let message: string;
+      let sheetSync: SaveSheetSync | undefined;
       if (mode === "create") {
         const body = {
           expected_case_revision: detail.case_revision,
@@ -216,6 +218,7 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
         const result = await confirmGranotBooking(detail.case_id, body, attempt.keyFor(JSON.stringify(body)));
         if (!result.booking_ref) throw new Error("The booking response left out the new booking reference.");
         bookingId = result.booking_ref.id;
+        sheetSync = saveSheetSyncOf(result);
         message =
           result.outcome === "booking_created"
             ? (result.owner_notice ?? (result.is_leadless_booking ? INTAKE_LEAD_OPTIONAL.leadlessCreated : COPY.filedWithLead))
@@ -225,6 +228,7 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
         const result = await createGranotReferralBooking(detail.case_id, body, attempt.keyFor(JSON.stringify(body)));
         if (!result.booking_ref) throw new Error("The referral response left out the booking reference.");
         bookingId = result.booking_ref.id;
+        sheetSync = saveSheetSyncOf(result);
         message = result.outcome === "referral_booking_created" ? COPY.filedReferral : COPY.alreadySatisfied;
       } else {
         const body = {
@@ -234,11 +238,12 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
         };
         const result = await updateGranotBooking(detail.case_id, body, attempt.keyFor(JSON.stringify(body)));
         bookingId = result.booking_ref?.id ?? booking!.id;
+        sheetSync = saveSheetSyncOf(result);
         message = result.outcome === "booking_updated" ? COPY.filedUpdated : COPY.alreadySatisfied;
       }
       attempt.clear();
       rememberMerchant(merchantId);
-      onFiled(message, bookingId);
+      onFiled(message, bookingId, sheetSync);
       await invalidate(bookingId);
     } catch (error) {
       if (error instanceof GranotLifecycleApiError && error.status === 409) {

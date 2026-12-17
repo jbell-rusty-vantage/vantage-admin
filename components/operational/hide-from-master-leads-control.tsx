@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,12 @@ export function HideFromMasterLeadsControl({
         <FeedbackMessage tone={mutation.isError ? "error" : "success"}>
           {message}
         </FeedbackMessage>
+      ) : null}
+      {message && mutation.isSuccess ? (
+        <SaveSheetReceipt
+          result={mutation.data}
+          record={{ entityModel: resource === "form-leads" ? "FormLead" : "CallLead", entityId: getRecordId(record) }}
+        />
       ) : null}
       <p className="text-sm text-muted-foreground">{copy.helper}</p>
       <Button
