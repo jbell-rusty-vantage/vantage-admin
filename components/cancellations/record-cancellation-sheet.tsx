@@ -6,6 +6,7 @@
  * the date and, when the signed-in user matches a roster name, Recorded by.
  */
 import Link from "next/link";
+import { SheetWriteReceipt } from "@/components/records/sheet-write-receipt";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -248,6 +249,7 @@ export function RecordCancellationSheet({ adminEmail = null }: { adminEmail?: st
           </div>
         </Notice>
       ) : null}
+      {done?.cancellationId ? <SheetWriteReceipt entityModel="CancelledLead" entityId={done.cancellationId} /> : null}
 
       {bookingId ? (
         <CancelSheet

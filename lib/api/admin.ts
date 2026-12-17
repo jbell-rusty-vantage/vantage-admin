@@ -493,6 +493,43 @@ export type SheetContainsResult = {
   items: SheetContainsItem[];
 };
 
+/** Receipt stage from `GET sheet-sync/record-status`: created → in process → written. */
+export type RecordSheetStage = "created" | "in_process" | "written" | "failed" | "not_tracked";
+
+export type RecordSheetTarget = {
+  /** `booking` rows belong to the cancelled booking (the cancellation chain rewrites Booked Deals). */
+  record: "self" | "booking";
+  target: string | null;
+  tab_name: string | null;
+  status: string | null;
+  row_number: number | null;
+  last_synced_at: string | null;
+};
+
+export type RecordSheetStatus = {
+  entity_model: SheetContainsEntityModel;
+  entity_id: string;
+  mode: "queued" | "legacy" | "disabled";
+  stage: RecordSheetStage;
+  job: {
+    id: string;
+    status: string;
+    resource: string;
+    attempts: number;
+    created_at: string | null;
+    updated_at: string | null;
+    last_error_at: string | null;
+  } | null;
+  targets: RecordSheetTarget[];
+};
+
+/** One saved record's sheet write receipt (signed Owner or Admin). Read-only. */
+export async function fetchRecordSheetStatus(entityModel: SheetContainsEntityModel, entityId: string): Promise<RecordSheetStatus> {
+  return requestJson<RecordSheetStatus>(
+    proxyUrl("api/v1/admin/sheet-sync/record-status", { entity_model: entityModel, entity_id: entityId }),
+  );
+}
+
 export async function checkSheetContains(body: {
   entity_model: SheetContainsEntityModel;
   ids: string[];

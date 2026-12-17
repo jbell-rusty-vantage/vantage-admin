@@ -96,6 +96,11 @@ export const queryKeys = {
       [...queryKeys.testimonials.all, "list", stableFilters(filters)] as const,
     reviewerNames: () => [...queryKeys.testimonials.all, "reviewer-names"] as const,
   },
+  sheetSync: {
+    all: ["sheet-sync"] as const,
+    recordStatus: (entityModel: string, entityId: string) =>
+      [...queryKeys.sheetSync.all, "record-status", entityModel, entityId] as const,
+  },
   granotLifecycle: {
     all: ["granot-lifecycle"] as const,
     cases: (filters?: QueryFilters) =>

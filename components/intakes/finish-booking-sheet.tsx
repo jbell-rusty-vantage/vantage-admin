@@ -55,11 +55,12 @@ import { IntakeReferenceDrawers } from "./intake-reference";
 import { rememberMerchant, useLastMerchant } from "./last-merchant";
 import { NoActionPanel, useAttempt } from "./no-action-panel";
 import { FINISH_SHEET_COPY as COPY } from "./to-finish-copy";
+import { SheetWriteReceipt } from "@/components/records/sheet-write-receipt";
 
 const REFRESH_WHILE_OPEN_MS = 15_000;
 
 export function FinishBookingSheet({ caseId, onClose }: { caseId: string; onClose: () => void }) {
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ message: string; bookingId?: string } | null>(null);
   const detail = useQuery({
     queryKey: queryKeys.granotLifecycle.caseDetail(caseId),
     queryFn: () => fetchGranotLifecycleCase(caseId),
@@ -72,11 +73,14 @@ export function FinishBookingSheet({ caseId, onClose }: { caseId: string; onClos
     <RecordDrawer title={data ? COPY.title(data.job_no) : COPY.titleLoading} onClose={onClose} testId="finish-booking-sheet" wide>
       <div className="crm-stack tf-sheet">
         {notice ? (
-          <Notice icon={CircleCheck} tone="green" title={notice} testId="finish-booking-notice">
-            <button type="button" className="crm-button crm-button--primary crm-button--sm" onClick={onClose}>
-              {COPY.done}
-            </button>
-          </Notice>
+          <>
+            <Notice icon={CircleCheck} tone="green" title={notice.message} testId="finish-booking-notice">
+              <button type="button" className="crm-button crm-button--primary crm-button--sm" onClick={onClose}>
+                {COPY.done}
+              </button>
+            </Notice>
+            {notice.bookingId ? <SheetWriteReceipt entityModel="BookedLead" entityId={notice.bookingId} /> : null}
+          </>
         ) : null}
         {detail.isPending ? (
           <div className="crm-stack" aria-busy="true">
@@ -91,7 +95,7 @@ export function FinishBookingSheet({ caseId, onClose }: { caseId: string; onClos
             {COPY.finishedBody}
           </Notice>
         ) : null}
-        {data && open ? <FinishForm key={data.case_id} detail={data} onFiled={setNotice} /> : null}
+        {data && open ? <FinishForm key={data.case_id} detail={data} onFiled={(message, bookingId) => setNotice({ message, bookingId })} /> : null}
         {data ? (
           <details className="tf-details">
             <summary>
@@ -105,7 +109,7 @@ export function FinishBookingSheet({ caseId, onClose }: { caseId: string; onClos
   );
 }
 
-function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; onFiled: (message: string) => void }) {
+function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; onFiled: (message: string, bookingId?: string) => void }) {
   const queryClient = useQueryClient();
   const mode: FinishMode = finishModeOf(detail.mode);
   const showNoAction = mode === "review";
@@ -229,11 +233,12 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
           official_booking_details: details,
         };
         const result = await updateGranotBooking(detail.case_id, body, attempt.keyFor(JSON.stringify(body)));
+        bookingId = result.booking_ref?.id ?? booking!.id;
         message = result.outcome === "booking_updated" ? COPY.filedUpdated : COPY.alreadySatisfied;
       }
       attempt.clear();
       rememberMerchant(merchantId);
-      onFiled(message);
+      onFiled(message, bookingId);
       await invalidate(bookingId);
     } catch (error) {
       if (error instanceof GranotLifecycleApiError && error.status === 409) {
