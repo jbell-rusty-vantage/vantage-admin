@@ -91,6 +91,14 @@ Owner and Admin open `/insights` at [`app/(dashboard)/insights/page.tsx`](../app
 
 ## Offline verification
 
+### Desk DTO fixtures
+
+The [Admin fixture set](../tests/outreach-desk/fixtures/server) includes compatibility cases. [`salesOutreach.test.ts`](../lib/api/salesOutreach.test.ts) round-trips the local JSON examples with the Admin schemas. To check a server change, also compare the [current API examples](https://github.com/jbell-rusty-vantage/vantage-movers-server/tree/main/src/services/salesOutreach/testSupport/dto-examples), including `commands/`. Use `READ_RULES` or `COMMAND_RULES` by file prefix. Check that request bodies parse, response data survives unchanged and no unknown-enum report fires.
+
+At [Admin 292e07c](https://github.com/jbell-rusty-vantage/vantage-admin/actions/runs/50282194892) and [API 033504e6](https://github.com/jbell-rusty-vantage/vantage-movers-server/actions/runs/50280880081), all 51 API examples and 12 included command bodies passed. Six local examples differ. Four capabilities files omit `queue_scope` and `outreach_pool`. Two subject details omit `granot_link_available: false`. Admin also has `queue.rep.pool.json` and `outreach.rep.pool.json`. The historical October packet has its own manifest. Use the runtime schemas and the [current binder rules](#booked-binder-priority-and-copying) for Desk changes.
+
+### Focused commands
+
 Run these focused checks from the Admin repo with dependencies installed. They use fixtures, request stubs and pure helpers.
 
 ```powershell
