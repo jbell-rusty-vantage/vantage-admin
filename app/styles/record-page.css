@@ -1,23 +1,23 @@
 /* Full-page lead and booking records (Linked Leads and Bookings mockup; components/records/record-page.tsx). */
-.rp { display: grid; gap: 12px; max-width: 1080px; }
+.rp { display: grid; gap: 12px; max-width: 1200px; container: record / inline-size; }
 .rp-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .rp-back { gap: 6px; }
 .rp-step { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
 .rp-step__label { min-width: 64px; text-align: center; color: var(--crm-text); font-size: 13px; font-weight: 600; }
-.rp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 6px; }
+.rp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 6px; }
 .rp-title { margin: 0; color: var(--crm-ink); font-size: 26px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
 .rp-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.rp-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; color: var(--crm-text); font-size: 13px; }
+.rp-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; color: var(--crm-text); font-size: 13px; }
 .rp-sub small { color: var(--crm-muted); font-size: 12px; }
 .rp-job { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-weight: 600; }
-.rp-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--crm-border); }
+.rp-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .rp-tab { min-height: 40px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--crm-muted); font-size: 13px; font-weight: 600; cursor: pointer; }
-.rp-tab--current { border-bottom-color: var(--crm-blue); color: var(--crm-ink); }
+.rp-tab--current { border-bottom-color: var(--crm-blue); color: var(--crm-blue-ink); }
 .rp-tab:focus-visible { outline: 2px solid var(--crm-blue); outline-offset: -2px; }
-.rp-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-.rp-box { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; border: 1px solid var(--crm-border); border-radius: var(--crm-r-card); background: var(--crm-card); box-shadow: var(--crm-shadow-card); }
+.rp-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.rp-box { display: grid; gap: 14px; min-width: 0; padding: 18px; overflow-wrap: anywhere; border: 1px solid var(--crm-border); border-radius: var(--crm-r-card); background: var(--crm-card); box-shadow: var(--crm-shadow-card); }
 .rp-box--wide { grid-column: 1 / -1; }
-.rp-box h2 { margin: 0; color: var(--crm-ink); font-size: 14px; font-weight: 700; }
+.rp-box h2 { margin: 0; color: var(--crm-ink); font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 9px; }
 .rp-line { display: grid; grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.6fr); gap: 4px 12px; font-size: 13px; }
 .rp-line > span:first-child { color: var(--crm-muted); }
 .rp-line > span:last-child { min-width: 0; color: var(--crm-text); overflow-wrap: anywhere; }
@@ -25,10 +25,78 @@
 .rp-ids summary { cursor: pointer; min-height: 32px; color: var(--crm-text); font-weight: 600; }
 .rp-copy { display: inline-flex; align-items: center; gap: 6px; font-family: ui-monospace, monospace; font-size: 12px; }
 
-@media (max-width: 760px) {
+@container record (max-width: 800px) {
   .rp-body { grid-template-columns: minmax(0, 1fr); }
   .rp-title { font-size: 22px; }
 }
-@media (max-width: 420px) {
+@container record (max-width: 480px) {
   .rp-line { grid-template-columns: minmax(0, 1fr); }
 }
+
+.rp-header {
+  display: grid;
+  gap: 8px;
+  padding: 12px 18px 0;
+  border-radius: var(--crm-r-card);
+  border: 1px solid var(--crm-border);
+  background: var(--crm-card);
+  box-shadow: var(--crm-shadow-card);
+}
+.rp-header, .rp-body, .rp-body > *, .rp-box > *, .rp-column { min-width: 0; }
+.rp-column { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.rp-box h2 svg, .rp-ids summary { color: var(--crm-blue); }
+.rp-box > .rp-line + .rp-line, .rp-ids { border-top: 1px solid var(--crm-divider); padding-top: 12px; }
+.rp-ids .rp-line { margin-block: 10px; }
+.rp-copy, .rp-job { max-width: 100%; overflow-wrap: anywhere; }
+.rp-tab:hover { color: var(--crm-blue); }
+.rp-box .rp-facts { background: var(--crm-page); border-radius: 10px; padding: 14px; }
+.rp-facts .rp-line { display: flex; flex-direction: column; min-width: 0; }
+.rp-facts .rp-line > span:last-child { font-size: 15px; font-weight: 700; }
+.rp-body[data-tab="messages"] .rp-box:first-child > .rp-line { background: var(--crm-blue-tint); padding: 12px; border-radius: 8px; }
+.rp-body[data-tab="edit"] .rp-box { gap: 20px; }
+.rp-actions { align-items: center; gap: 12px; }
+.rp-actions:empty { display: none; }
+.rp-actions > .crm-link { margin-left: auto; }
+.rp-workflow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.rp-workflow > *, .rp-visibility > div { min-width: 0; max-width: 100%; }
+.rp-reason summary, .rp-visibility > div > button {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  min-height: 40px;
+  padding: 8px 14px;
+  background: var(--crm-card);
+  border: 1px solid var(--crm-border-strong);
+  color: var(--crm-text);
+  border-radius: var(--crm-r-control);
+  font-size: 14px;
+  font-weight: 600;
+}
+.rp-reason summary::after { content: "⌄"; margin-left: 8px; }
+.rp-reason[open] { padding: 10px; background: var(--crm-card); border-radius: var(--crm-r-card); border: 1px solid var(--crm-border); }
+.rp-reason[open] summary { margin-bottom: 12px; }
+.rp-workflow a, .rp-actions .tf-cancel { color: var(--crm-red); background: var(--crm-card); border: 1px solid var(--crm-border); }
+.rp-events { display: grid; list-style: none; padding: 0; margin: 0; }
+.rp-events li { position: relative; display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 14px; padding-bottom: 20px; }
+.rp-events li:not(:last-child)::before { content: ""; position: absolute; top: 36px; bottom: 0; left: 17px; border-left: 1px solid var(--crm-border-strong); }
+.rp-events li > span { display: grid; place-items: center; width: 36px; height: 36px; background: var(--crm-blue-50); border-radius: 50%; color: var(--crm-blue); }
+.rp-events time, .rp-events p { color: var(--crm-muted); font-size: 13px; }
+.rp-events h3 { font-size: 15px; font-weight: 700; color: var(--crm-text); }
+.rp-events details { border: none; margin-top: 5px; padding-top: 0; }
+@container record (max-width: 520px) {
+  .rp-header, .rp-box { padding: 12px; }
+  .rp-tab { padding-inline: 6px; }
+  .rp-facts { grid-template-columns: minmax(0,1fr); }
+  .rp-facts .rp-line { flex-direction: row; justify-content: space-between; flex-wrap: wrap; }
+}
+
+.rp-primary { margin-left: auto; }
+.rp-workflow a, .rp-workflow .rp-visibility button { min-height: 40px; border-radius: var(--crm-r-control); }
+.rp-body[data-tab="messages"] pre { background: var(--crm-page); padding: 16px; line-height: 1.65; font-family: var(--crm-font); }
+.rp-body[data-tab="messages"] dl > div { min-width: 0; }
+.rp-box .rp-verify { background: var(--crm-blue-tint); border-color: var(--crm-blue-100); color: var(--crm-blue-ink); }
+
+.rp-connect { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.rp-connect > :not(button, p) { flex-basis: 100%; min-width: 0; }
+.rp-connect > button { margin-left: auto; }
+.rp-workflow a { font-size: 14px; font-weight: 600; }

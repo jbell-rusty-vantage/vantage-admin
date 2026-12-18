@@ -3,6 +3,8 @@ import test from "node:test";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RecordTimeline } from "../components/records/record-timeline";
+import { v2Page } from "./job-timeline-fixtures";
 import { BookingRecordSections, bookingRecordTabs } from "../components/bookings/booking-record-page";
 import { LeadRecordSections, leadRecordTabs } from "../components/leads/lead-record-page";
 import { bookingPageHref, leadPageHref } from "../components/operational/record-href";
@@ -45,11 +47,13 @@ test("record tabs and sections keep the mockup's order, and the Owner alone gets
   const order = (html: string, ids: string[]) => ids.map((id) => html.indexOf(`data-testid="${id}"`));
   for (const [role, isOwner] of [["Owner", true], ["Admin", false]] as const) {
     const lead = render(createElement(LeadRecordSections, { record: LEAD, kind: "form", tab: "overview", isOwner, onTab: () => {} }));
-    const positions = order(lead, ["lead-record-contact", "lead-record-move", "lead-record-outreach", "lead-record-verification"]);
+    assert.ok(lead.includes("Start cancellation") && lead.indexOf("Start cancellation") < lead.indexOf("lead-record-move"));
+    assert.match(lead, /Mark lead bad/);
+    const positions = order(lead, ["lead-record-move", "lead-record-outreach", "lead-record-contact", "lead-record-verification"]);
     assert.ok(positions.every((at, index) => at > -1 && (index === 0 || at > positions[index - 1]!)), `${role}: lead Overview order`);
     assert.equal(lead.includes("Verify in Master Sheet"), isOwner, `${role}: lead verify`);
     const booking = render(createElement(BookingRecordSections, { record: BOOKING, tab: "overview", isOwner }));
-    const boxes = order(booking, ["booking-record-booking", "booking-record-sales", "booking-record-cancellation", "booking-record-sheet", "booking-record-lead"]);
+    const boxes = order(booking, ["booking-record-booking", "booking-record-sales", "booking-record-cancellation", "booking-record-lead", "booking-record-sheet"]);
     assert.ok(boxes.every((at, index) => at > -1 && (index === 0 || at > boxes[index - 1]!)), `${role}: booking Overview order`);
     assert.equal(booking.includes("Verify in Master Sheet"), isOwner, `${role}: booking verify`);
     const ids = render(createElement(LeadRecordSections, { record: LEAD, kind: "form", tab: "source", isOwner, onTab: () => {} }));
@@ -120,4 +124,13 @@ test("old drawer deep links redirect to the record pages, keeping the list's fil
   for (const [from, redirect, to] of cases) {
     assert.equal(redirect(new URLSearchParams(from.split("?")[1])), to, from);
   }
+});
+
+test("record timeline shows newest milestones first and keeps full evidence available", () => {
+  const html = render(createElement(RecordTimeline, { searched: true, loading: false, result: { status: "ok", page: v2Page } }));
+  const first = v2Page.events[0]!;
+  const last = v2Page.events.at(-1)!;
+  assert.ok(html.includes(first.headline) && html.includes(last.headline));
+  assert.ok(html.indexOf(last.headline) < html.indexOf(first.headline));
+  assert.match(html, /Full timeline and supporting evidence/);
 });

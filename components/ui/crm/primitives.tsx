@@ -128,7 +128,7 @@ export function Person({ name, fallback = "Unassigned", size = "sm" }: { name: s
 }
 
 /** Copy a job number to the clipboard. Disabled (never fabricated) while the job number is pending. */
-export function CopyJobButton({ jobNo, size = "sm", label = "Copy job #" }: { jobNo: string | null | undefined; size?: "sm" | "md"; label?: string }) {
+export function CopyJobButton({ jobNo, size = "sm", label = "Copy job #", compact = false }: { compact?: boolean; jobNo: string | null | undefined; size?: "sm" | "md"; label?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -154,10 +154,10 @@ export function CopyJobButton({ jobNo, size = "sm", label = "Copy job #" }: { jo
       onKeyDown={(event) => event.stopPropagation()}
       disabled={!jobNo}
       aria-label={jobNo ? `${label} ${jobNo}` : "Job number pending"}
-      title={jobNo ? undefined : "Job number pending"}
+      title={jobNo ? label : "Job number pending"}
     >
       {state === "copied" ? <Check aria-hidden="true" /> : <ClipboardCopy aria-hidden="true" />}
-      <span aria-live="polite">{text}</span>
+      <span className={compact && state === "idle" ? "sr-only" : undefined} aria-live="polite">{text}</span>
     </button>
   );
 }
@@ -183,7 +183,7 @@ export function Segmented<T extends string>({
           <button key={option.value} type="button" className="crm-segmented__item" aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
             {Icon ? <Icon aria-hidden="true" width={14} height={14} /> : null}
             {option.label}
-            {option.count !== undefined && option.count !== null ? <span className="crm-segmented__count">{option.count}</span> : null}
+            {option.count !== undefined && option.count !== null ? <span className="crm-segmented__count">{option.count.toLocaleString("en-US")}</span> : null}
           </button>
         );
       })}

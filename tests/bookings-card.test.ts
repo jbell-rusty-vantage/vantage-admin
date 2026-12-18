@@ -196,3 +196,13 @@ test("a cancelled booking's panel gains the Cancellation tab; an active one does
   assert.deepEqual(visibleDetailTabs("bookings", active, ctx), ["summary", "contact", "actions", "production", "source"]);
   assert.deepEqual(visibleDetailTabs("cancellations", cancelled, ctx), ["summary", "contact", "production", "source"]);
 });
+
+test("Connect a lead appears for eligible Owner cards outside sheet selection", () => {
+  const leadless = { _id: "b", is_leadless_booking: true };
+  assert.match(render(leadless, { allowConnect: true }), /Connect a lead/);
+  assert.doesNotMatch(render(leadless), /Connect a lead/);
+  assert.doesNotMatch(render(leadless, { allowConnect: true, selectMode: true }), /Connect a lead/);
+  for (const item of [active, cancelled, { ...leadless, is_referral_booking: true }, { ...leadless, has_pending_reconciliation_case: true }]) {
+    assert.doesNotMatch(render(item, { allowConnect: true }), /Connect a lead/);
+  }
+});

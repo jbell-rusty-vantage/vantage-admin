@@ -12,6 +12,7 @@ import {
   EvidenceChip,
   IconBadge,
   OverflowMenu,
+  MoneyTile,
   Person,
   Pill,
 } from "@/components/ui/crm/primitives";
@@ -125,46 +126,54 @@ export function LeadCard({
       onClick={open}
       onKeyDown={onKeyDown}
     >
-      {selectMode ? (
-        <label className="crm-record__check" onClick={stop}>
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={(event) => onToggleSelect?.(id, event.target.checked)}
-            aria-label={`Select ${name}`}
-          />
-        </label>
-      ) : (
-        <IconBadge icon={kind === "form" ? FileText : Phone} tone={leadTone(item)} />
-      )}
-      <div className="crm-record__body">
-        <div className="crm-record__line crm-record__line--top">
-          <span className="crm-record__name">{name}</span>
-          <Pill variant={status.variant} title={status.title}>
-            {status.label}
-          </Pill>
-          {priority ? <Pill variant="purple">{priority}</Pill> : null}
-          {source ? <span className="crm-record__source">{source}</span> : null}
+      <div className="record-tile__head">
+        {selectMode ? (
+          <label className="crm-record__check" onClick={stop}>
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={(event) => onToggleSelect?.(id, event.target.checked)}
+              aria-label={`Select ${name}`}
+            />
+          </label>
+        ) : (
+          <IconBadge icon={kind === "form" ? FileText : Phone} tone={leadTone(item)} />
+        )}
+        <div className="record-tile__identity">
+          <div className="crm-record__line crm-record__line--top">
+            <span className="crm-record__name">{name}</span>
+            <Pill variant={status.variant} title={status.title}>
+              {status.label}
+            </Pill>
+            {priority ? <Pill variant="purple">{priority}</Pill> : null}
+          </div>
+          <div className="record-tile__meta">
+            {job ? (
+              <>
+                <span>Job {job}</span>
+                <CopyJobButton compact jobNo={job} />
+              </>
+            ) : null}
+            {source ? <span className="crm-record__source">{source}</span> : null}
+          </div>
         </div>
+        <div onClick={stop} onKeyDown={stop}><OverflowMenu label={LEADS_COPY.cardActions.more} items={menu} /></div>
+      </div>
+      <div className="crm-record__body">
         <div className="crm-record__line">
           {phone ? <span>{phone}</span> : null}
           {email ? <span className="crm-record__sep">{phone ? "· " : ""}{email}</span> : null}
           <span className="crm-record__right">
             <span title={formatAbsolute(item.timestamp)}>{formatRelative(item.timestamp, now)}</span>
-            <Person name={agentName} fallback={LEADS_COPY.card.unassigned} />
           </span>
         </div>
-        <div className="crm-record__line crm-record__line--money">
-          {job ? (
-            <>
-              <span>Job {job}</span>
-              <CopyJobButton jobNo={job} />
-            </>
-          ) : null}
-          {route ? <span>{route}</span> : null}
-          {item.move_date ? <span>{formatShortDate(item.move_date, now)}</span> : null}
-          {sizeOrLocal ? <span>{sizeOrLocal}</span> : null}
-          {estimate ? <span>est {estimate}</span> : <span style={{ color: "var(--crm-faint)" }}>{LEADS_COPY.card.noEstimate}</span>}
+        <div className="record-route">
+          <strong>{route ?? "Route not captured yet"}</strong>
+          <div className="record-facts">
+            <MoneyTile label="Move date" value={item.move_date ? formatShortDate(item.move_date, now) : "—"} />
+            <MoneyTile label={kind === "form" ? "Move size" : "Distance"} value={sizeOrLocal ?? "—"} />
+            <MoneyTile label="Estimate" value={estimate ? `est ${estimate}` : LEADS_COPY.card.noEstimate} />
+          </div>
         </div>
         <div className="crm-record__line crm-record__line--evidence">
           {item.sms_message_sent === true ? <EvidenceChip state="ok">{LEADS_COPY.card.leadMessageSent}</EvidenceChip> : null}
@@ -178,6 +187,7 @@ export function LeadCard({
           {duplicate ? <EvidenceChip state="none">{LEADS_COPY.card.duplicate}</EvidenceChip> : null}
         </div>
         <div className="crm-record__actions" onClick={stop} onKeyDown={stop}>
+          <Person name={agentName} fallback={LEADS_COPY.card.unassigned} />
           {canBook(item) ? (
             <Link href={bookHref(kind, item)} className="crm-button crm-button--primary crm-button--sm">
               {LEADS_COPY.cardActions.book}
@@ -193,8 +203,7 @@ export function LeadCard({
               }}
             />
           ) : null}
-          <OverflowMenu label={LEADS_COPY.cardActions.more} items={menu} />
-        </div>
+          </div>
       </div>
     </article>
   );

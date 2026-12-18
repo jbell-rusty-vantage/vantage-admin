@@ -14,21 +14,21 @@ import { useDashboardRole } from "@/components/layout/dashboard-role-context";
 import { operationalConfigs, withFacetOptions } from "@/components/operational/operational-configs";
 import { RelatedRecordsActions, WorkflowActions } from "@/components/operational/operational-actions";
 import { EditForm, formatSalesRep, SourceTab, summaryLinkedFacts } from "@/components/operational/operational-detail-panel";
-import { CallLeadContactsSection, FormLeadContactsSection } from "@/components/operational/form-lead-contacts";
+import { CallLeadContactsSection, FormLeadContactsSection, GranotContactChip, readGranotContactSnapshot } from "@/components/operational/form-lead-contacts";
 import { LeadMessageSection } from "@/components/operational/lead-message-section";
 import { formatDate, getValue, stringValue } from "@/components/operational/operational-helpers";
 import { leadPageHref, LEADS_PATH } from "@/components/operational/record-href";
 import { listQuery, recordStep } from "@/components/records/record-nav";
 import { RecordBox, RecordLine, RecordPageFrame, type RecordTab } from "@/components/records/record-page";
-import { formatRelative } from "@/components/ui/crm/format";
+import { formatPhone, formatRelative } from "@/components/ui/crm/format";
 import { EvidenceChip, Pill, ReadFailure, SkeletonLine } from "@/components/ui/crm/primitives";
 import { checkSheetContains, fetchAdminDetail, getRecordId, type AdminRecord } from "@/lib/api/admin";
 import { useFacetOptions } from "@/lib/api/facets";
 import { fetchJobNumberTimeline } from "@/lib/api/jobNumberTimeline";
 import type { LeadKind } from "@/lib/api/leads";
 import { queryKeys } from "@/lib/query/keys";
-import { JobTimelineDashboardView } from "@/components/job-number-timeline/job-timeline-dashboard";
-import { estimateText, isDuplicate, leadName, leadSmsEvidence, leadStatus, priorityLabel, routeText, sourceCompanyText, verdictChip } from "./lead-card-model";
+import { RecordTimeline } from "@/components/records/record-timeline";
+import { bookHref, estimateText, isDuplicate, leadName, leadSmsEvidence, leadStatus, priorityLabel, routeText, sourceCompanyText, verdictChip } from "./lead-card-model";
 import { parseLeadsUrl } from "./leads-url";
 import { useLeadPipeline } from "./use-lead-pipeline";
 
@@ -131,11 +131,25 @@ export function LeadSheetProof({ record, model, canVerify }: { record: AdminReco
       {verify.isError ? <small role="alert">{c.verifyFailed}</small> : null}
       {canVerify ? (
         <div>
-          <button type="button" className="crm-button crm-button--quiet crm-button--sm" disabled={verify.isPending} onClick={() => verify.mutate()} data-testid="record-verify">
+          <button type="button" className="crm-button crm-button--quiet crm-button--sm rp-verify" disabled={verify.isPending} onClick={() => verify.mutate()} data-testid="record-verify">
             {verify.isPending ? c.verifying : c.verify}
           </button>
         </div>
       ) : null}
+    </>
+  );
+}
+
+function LeadContact({ record, kind }: { record: AdminRecord; kind: LeadKind }) {
+  return (
+    <>
+      <RecordLine label="Phone">{formatPhone(record.phone_number) || "—"}</RecordLine>
+      <RecordLine label="Email">{stringValue(record.email) || "—"}</RecordLine>
+      {readGranotContactSnapshot(record) && <GranotContactChip record={record} />}
+      <details className="rp-ids">
+        <summary>{kind === "form" ? "Form submitted" : "Called"} and Granot contact</summary>
+        {kind === "form" ? <FormLeadContactsSection record={record} /> : <CallLeadContactsSection record={record} />}
+      </details>
     </>
   );
 }
@@ -166,13 +180,13 @@ export function LeadRecordSections({
   if (tab === "messages") {
     return (
       <>
-        <RecordBox title="Lead SMS" testId="lead-record-sms">
+        <RecordBox title="Lead SMS" icon="sms" testId="lead-record-sms">
           <RecordLine label="Sent">
             <span data-sms={sms.key}>{sms.label}</span>
           </RecordLine>
           <LeadMessageSection record={record} />
         </RecordBox>
-        <RecordBox title={c.contact}>{kind === "form" ? <FormLeadContactsSection record={record} /> : <CallLeadContactsSection record={record} />}</RecordBox>
+        <RecordBox title={c.contact} icon="contact"><LeadContact record={record} kind={kind} /></RecordBox>
       </>
     );
   }
@@ -181,12 +195,12 @@ export function LeadRecordSections({
     const sid = stringValue(getValue(record, "sms_message.twilio_message_sid"));
     return (
       <>
-        <RecordBox title="Source" testId="lead-record-source">
+        <RecordBox title="Source" icon="source" testId="lead-record-source">
           <SourceTab uiResource={uiResource} record={record} granularityLabelByKey={granularityLabelByKey} />
           <RecordLine label="Sheet visibility">{record.no_sync === true ? c.hiddenFromSheets : "Visible"}</RecordLine>
           <LeadSheetProof record={record} model={model} canVerify={isOwner} />
         </RecordBox>
-        <RecordBox title={c.identifiers} testId="lead-record-ids">
+        <RecordBox title={c.identifiers} icon="ids" testId="lead-record-ids">
           <RecordLine label={c.jobNumber}>{stringValue(record.job_no) ? <Copyable value={stringValue(record.job_no)!} /> : "—"}</RecordLine>
           <RecordLine label={c.recordType}>{model}</RecordLine>
           <details className="rp-ids">
@@ -214,44 +228,50 @@ export function LeadRecordSections({
   const moveSize = stringValue(record.move_size);
   return (
     <>
-      <RecordBox title={c.contact} testId="lead-record-contact">
-        {kind === "form" ? <FormLeadContactsSection record={record} /> : <CallLeadContactsSection record={record} />}
-        <RecordLine label={c.leadMessage}>
-          <span data-sms={sms.key}>{sms.label}</span>{" "}
-          <button type="button" className="crm-link" onClick={() => onTab("messages")}>
-            {c.viewSms}
-          </button>
-        </RecordLine>
-        <RecordLine label={c.receiver}>{formatSalesRep(record)}</RecordLine>
-      </RecordBox>
-      <RecordBox title={c.move} testId="lead-record-move">
-        <RecordLine label={c.route}>{route ?? "—"}</RecordLine>
-        <RecordLine label={c.moveDate}>{record.move_date ? formatDate(record.move_date) : "—"}</RecordLine>
-        <RecordLine label={c.moveSize}>{moveSize ?? "—"}</RecordLine>
-        <RecordLine label={c.estimate}>{estimate ?? "—"}</RecordLine>
-      </RecordBox>
-      <RecordBox title={c.outreach} testId="lead-record-outreach">
-        <small>{c.outreachHint}</small>
-        <div>
-          <Link className="crm-link" href="/outreach-desk">
-            {c.openDesk} →
-          </Link>
-        </div>
-      </RecordBox>
-      <RecordBox title={c.verification} testId="lead-record-verification">
-        <RecordLine label={kind === "form" ? c.form : c.call}>{sourceCompanyText(record) || "—"}</RecordLine>
-        {linked.map((fact) => (
-          <RecordLine key={fact.key} label={fact.label}>
-            <Link className="crm-link" href={fact.href} data-testid={`lead-record-link-${fact.key}`}>
-              {fact.linkLabel} →
-            </Link>
-          </RecordLine>
-        ))}
-        <LeadSheetProof record={record} model={model} canVerify={isOwner} />
-      </RecordBox>
       <div className="rp-actions">
         <WorkflowActions uiResource={uiResource} record={record} readOnly={isDuplicate(record)} embedded onSaved={onSaved} />
         <RelatedRecordsActions uiResource={uiResource} record={record} embedded />
+      </div>
+      <div className="rp-column">
+        <RecordBox title={c.move} icon="move" testId="lead-record-move">
+          <RecordLine label={c.route}>{route ?? "—"}</RecordLine>
+          <div className="rp-facts">
+            <RecordLine label={c.moveDate}>{record.move_date ? formatDate(record.move_date) : "—"}</RecordLine>
+            <RecordLine label={c.moveSize}>{moveSize ?? "—"}</RecordLine>
+            <RecordLine label={c.estimate}>{estimate ?? "—"}</RecordLine>
+          </div>
+        </RecordBox>
+        <RecordBox title={c.outreach} icon="outreach" testId="lead-record-outreach">
+          <small>{c.outreachHint}</small>
+          <div>
+            <Link className="crm-link" href="/outreach-desk">
+              {c.openDesk} →
+            </Link>
+          </div>
+        </RecordBox>
+      </div>
+      <div className="rp-column">
+        <RecordBox title={c.contact} icon="contact" testId="lead-record-contact">
+          <LeadContact record={record} kind={kind} />
+          <RecordLine label={c.leadMessage}>
+            <span data-sms={sms.key}>{sms.label}</span>{" "}
+            <button type="button" className="crm-link" onClick={() => onTab("messages")}>
+              {c.viewSms}
+            </button>
+          </RecordLine>
+          <RecordLine label={c.receiver}>{formatSalesRep(record)}</RecordLine>
+        </RecordBox>
+        <RecordBox title={c.verification} icon="verification" testId="lead-record-verification">
+          <RecordLine label={kind === "form" ? c.form : c.call}>{sourceCompanyText(record) || "—"}</RecordLine>
+          {linked.map((fact) => (
+            <RecordLine key={fact.key} label={fact.label}>
+              <Link className="crm-link" href={fact.href} data-testid={`lead-record-link-${fact.key}`}>
+                {fact.linkLabel} →
+              </Link>
+            </RecordLine>
+          ))}
+          <LeadSheetProof record={record} model={model} canVerify={isOwner} />
+        </RecordBox>
       </div>
     </>
   );
@@ -267,7 +287,7 @@ function LeadTimeline({ jobNo }: { jobNo: string | null | undefined }) {
   if (!job) return <p className="crm-subtitle">{LEAD_RECORD_COPY.noJob}</p>;
   return (
     <div className="rp-box rp-box--wide">
-      <JobTimelineDashboardView
+      <RecordTimeline
         result={query.data}
         searched
         loading={query.isLoading}
@@ -352,6 +372,9 @@ export function LeadRecordPage({ kind, id }: { kind: LeadKind; id: string }) {
       }}
       loadingNext={pipeline.fetchingMore}
       title={record ? leadName(record) : detail.isError ? c.notFound : <SkeletonLine width="40%" height={24} />}
+      action={record && !isDuplicate(record) ? (
+        <Link className="crm-button crm-button--primary" href={bookHref(kind, record)}>Book this lead</Link>
+      ) : null}
       badges={
         record ? (
           <>
@@ -371,6 +394,7 @@ export function LeadRecordPage({ kind, id }: { kind: LeadKind; id: string }) {
       {detail.isError ? <ReadFailure what={c.notFound} error={detail.error} onRetry={() => void detail.refetch()} /> : null}
       {record && (tab === "overview" || tab === "messages" || tab === "source") ? (
         <LeadRecordSections
+          key={id}
           record={record}
           kind={kind}
           tab={tab}

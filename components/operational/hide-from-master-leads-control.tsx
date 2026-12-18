@@ -19,10 +19,12 @@ type LeadResource = Extract<UiResource, "form-leads" | "call-leads">;
 export function HideFromMasterLeadsControl({
   record,
   resource,
+  compact = false,
   onSaved,
 }: {
   record: AdminRecord;
   resource: LeadResource;
+  compact?: boolean;
   onSaved?: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -58,10 +60,10 @@ export function HideFromMasterLeadsControl({
           record={{ entityModel: resource === "form-leads" ? "FormLead" : "CallLead", entityId: getRecordId(record) }}
         />
       ) : null}
-      <p className="text-sm text-muted-foreground">{copy.helper}</p>
+      <p className={compact ? "sr-only" : "text-sm text-muted-foreground"}>{copy.helper}</p>
       <Button
         type="button"
-        variant={hidden ? "outline" : "default"}
+        variant={hidden || compact ? "outline" : "default"}
         disabled={mutation.isPending}
         onClick={() => {
           setMessage(null);

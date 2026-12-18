@@ -8,13 +8,12 @@ import { listQuery, tabFromPanel } from "@/components/records/record-nav";
 import { rememberListScroll, useRestoreListScroll } from "@/components/records/list-scroll";
 import { useLeadPipeline } from "./use-lead-pipeline";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, FileText, ListChecks, Phone, Plus, Users } from "lucide-react";
+import { CircleAlert, FileText, Phone, Plus, Users } from "lucide-react";
 import { CreateLeadForm } from "@/components/manual/create-lead-form";
 import { useDashboardRole } from "@/components/layout/dashboard-role-context";
 import { duplicateReadOnlyBannerCopy } from "@/components/operational/operational-copy";
 import { invalidateOperationalMutations } from "@/components/operational/operational-helpers";
 import { SheetContainsPanel } from "@/components/operational/sheet-contains-panel";
-import { formatCount } from "@/components/ui/crm/format";
 import {
   ActiveFilterChips,
   MoreFiltersCard,
@@ -35,7 +34,6 @@ import {
   PageHeader,
   ReadFailure,
   Segmented,
-  SummaryCard,
   useDensity,
 } from "@/components/ui/crm/primitives";
 import {
@@ -200,10 +198,9 @@ export function LeadsWorkspace() {
   const needsFeedNote = Boolean(state.company && !state.feed);
 
   return (
-    <div className="crm-page" style={{ padding: 0 }} data-testid="leads-workspace">
+    <div className="crm-page record-list" style={{ padding: 0 }} data-testid="leads-workspace">
       <PageHeader
         title={LEADS_COPY.title}
-        subtitle={LEADS_COPY.subtitle}
         help={LEADS_COPY.help}
         right={
           <>
@@ -216,57 +213,49 @@ export function LeadsWorkspace() {
         }
       />
 
-      <SearchRow<LeadSort>
-        q={state.q}
-        onSearch={(q) => update({ q }, { replace: true })}
-        placeholder={LEADS_COPY.searchPlaceholder}
-        refreshing={isRefreshing}
-        sort={state.sort}
-        sortOptions={LEADS_COPY.sortOptions}
-        onSort={(sort) => update({ sort })}
-      />
+      <div className="record-controls">
+        <SearchRow<LeadSort>
+          q={state.q}
+          onSearch={(q) => update({ q }, { replace: true })}
+          placeholder={LEADS_COPY.searchPlaceholder}
+          refreshing={isRefreshing}
+          sort={state.sort}
+          sortOptions={LEADS_COPY.sortOptions}
+          onSort={(sort) => update({ sort })}
+        >
+          <DensityToggle value={density} onChange={setDensity} />
+        </SearchRow>
 
-      <div className="crm-toolbar">
-        <Segmented<"all" | LeadKind>
-          label={LEADS_COPY.kindLabel}
-          value={state.kind ?? "all"}
-          options={LEADS_COPY.kindOptions}
-          onChange={(kind) => {
-            // A feed of the other channel cannot survive the kind switch; any other feed stays picked.
-            const keepFeed = !state.feed || kind === "all" || !feedChannel || feedChannel === kind;
-            update({ kind: kind === "all" ? null : kind, ...(keepFeed ? {} : { feed: null }) });
-          }}
-        />
-        <Segmented<LeadStatus>
-          label={LEADS_COPY.statusLabel}
-          value={state.status}
-          options={LEADS_COPY.statusOptions}
-          onChange={(status) => update({ status })}
-        />
-        <CrmSelect
-          label={LEADS_COPY.sourceLabel}
-          value={state.feed ?? ""}
-          options={feedOptions}
-          active={Boolean(state.feed)}
-          onChange={(feed) => update({ feed: feed || null, company: null })}
-        />
-        <CrmSelect
-          label={LEADS_COPY.agentLabel}
-          value={state.agent ?? ""}
-          options={agentOptions}
-          active={Boolean(state.agent)}
-          onChange={(agent) => update({ agent: agent || null })}
-        />
-        <CrmSelect<LeadShow>
-          label={LEADS_COPY.showLabel}
-          value={state.show}
-          options={LEADS_COPY.showOptions}
-          active={state.show !== "regular"}
-          onChange={(show) => update({ show })}
-        />
-        <MoreFiltersChip open={moreOpen} onToggle={() => setMoreOpen((open) => !open)} />
-        <span className="crm-toolbar__spacer" />
-        <DensityToggle value={density} onChange={setDensity} />
+        <div className="crm-toolbar">
+          <Segmented<LeadStatus>
+            label={LEADS_COPY.statusLabel}
+            value={state.status}
+            options={LEADS_COPY.statusOptions}
+            onChange={(status) => update({ status })}
+          />
+          <CrmSelect
+            label={LEADS_COPY.sourceLabel}
+            value={state.feed ?? ""}
+            options={feedOptions}
+            active={Boolean(state.feed)}
+            onChange={(feed) => update({ feed: feed || null, company: null })}
+          />
+          <CrmSelect
+            label={LEADS_COPY.agentLabel}
+            value={state.agent ?? ""}
+            options={agentOptions}
+            active={Boolean(state.agent)}
+            onChange={(agent) => update({ agent: agent || null })}
+          />
+          <CrmSelect<LeadShow>
+            label={LEADS_COPY.showLabel}
+            value={state.show}
+            options={LEADS_COPY.showOptions}
+            active={state.show !== "regular"}
+            onChange={(show) => update({ show })}
+          />
+          <MoreFiltersChip open={moreOpen} onToggle={() => setMoreOpen((open) => !open)} />
+        </div>
       </div>
 
       {moreOpen ? (
@@ -315,18 +304,23 @@ export function LeadsWorkspace() {
       {state.show === "both" ? <p className="crm-subtitle" style={{ margin: 0 }}>{LEADS_COPY.showBothNote}</p> : null}
       {clientNarrowed ? <p className="crm-subtitle" style={{ margin: 0 }}>{LEADS_COPY.clientNarrowNote}</p> : null}
 
-      <div className="crm-summary-row">
-        <SummaryCard
-          icon={Users}
-          tone="blue"
-          title={LEADS_COPY.summaryLeads}
-          value={totalsExact && sumTotal !== null ? formatCount(sumTotal) : "—"}
-          caption={totalsExact ? undefined : LEADS_COPY.totalPending}
-          testId="leads-summary-total"
+      <div className="record-counts" data-testid="leads-summary-total">
+        <Segmented<"all" | LeadKind>
+          label={LEADS_COPY.kindLabel}
+          value={state.kind ?? "all"}
+          options={[
+            { value: "all", icon: Users, label: "All leads", count: !state.kind && totalsExact ? sumTotal : null },
+            { value: "form", icon: FileText, label: "Form", count: state.kind !== "call" && totalsExact ? formTotal : null },
+            { value: "call", icon: Phone, label: "Call", count: state.kind !== "form" && totalsExact ? callTotal : null },
+          ]}
+          onChange={(kind) => {
+            // A feed of the other channel cannot survive the kind switch; any other feed stays picked.
+            const keepFeed = !state.feed || kind === "all" || !feedChannel || feedChannel === kind;
+            update({ kind: kind === "all" ? null : kind, ...(keepFeed ? {} : { feed: null }) });
+          }}
         />
-        <SummaryCard icon={FileText} tone="blue" title={LEADS_COPY.summaryForm} value={totalsExact && typeof formTotal === "number" ? formatCount(formTotal) : "—"} />
-        <SummaryCard icon={Phone} tone="blue" title={LEADS_COPY.summaryCall} value={totalsExact && typeof callTotal === "number" ? formatCount(callTotal) : "—"} />
-        <SummaryCard icon={ListChecks} tone="gray" title={LEADS_COPY.summaryShowing} value={LEADS_COPY.summaryLoaded(visibleItems.length)} />
+        {!totalsExact ? <small>{LEADS_COPY.totalPending}</small> : null}
+        <small>{LEADS_COPY.summaryLoaded(visibleItems.length)}</small>
       </div>
 
       {state.show === "duplicates" ? (

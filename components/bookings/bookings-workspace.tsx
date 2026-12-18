@@ -83,7 +83,9 @@ export function BookingsWorkspace() {
   useRestoreListScroll(`/bookings${listSearch}`, items.length > 0);
   const openBooking = (item: AdminRecord, panel?: string) => {
     rememberListScroll(`/bookings${listSearch}`);
-    router.push(bookingPageHref(getRecordId(item), listSearch, tabFromPanel(panel)));
+    const params = new URLSearchParams(listSearch);
+    if (panel === "connect") params.set("connect", "1");
+    router.push(bookingPageHref(getRecordId(item), params.toString(), tabFromPanel(panel)));
   };
 
   const remove = useRecordDelete({ onDeleted: () => undefined });
@@ -105,10 +107,9 @@ export function BookingsWorkspace() {
   const moneyValue = (value: number | null) => (value !== null ? formatMoney(value, { cents: true }) : "—");
 
   return (
-    <div className="crm-page" style={{ padding: 0 }} data-testid="bookings-workspace">
+    <div className="crm-page record-list" style={{ padding: 0 }} data-testid="bookings-workspace">
       <PageHeader
         title={copy.title}
-        subtitle={copy.subtitle}
         help={copy.help}
         right={
           <>
@@ -121,35 +122,37 @@ export function BookingsWorkspace() {
         }
       />
 
-      <SearchRow<BookingSort>
-        q={state.q}
-        onSearch={(q) => update({ q }, { replace: true })}
-        placeholder={copy.searchPlaceholder}
-        refreshing={isRefreshing}
-        sort={state.sort}
-        sortOptions={copy.sortOptions}
-        onSort={(sort) => update({ sort })}
-      />
+      <div className="record-controls">
+        <SearchRow<BookingSort>
+          q={state.q}
+          onSearch={(q) => update({ q }, { replace: true })}
+          placeholder={copy.searchPlaceholder}
+          refreshing={isRefreshing}
+          sort={state.sort}
+          sortOptions={copy.sortOptions}
+          onSort={(sort) => update({ sort })}
+        >
+          <DensityToggle value={density} onChange={setDensity} />
+        </SearchRow>
 
-      <div className="crm-toolbar">
-        <Segmented<BookingStatus> label={copy.statusLabel} value={state.status} options={copy.statusOptions} onChange={(status) => update({ status })} />
-        <CrmSelect
-          label={copy.sourceLabel}
-          value={state.source ?? ""}
-          options={withCurrent(facets.bookingSourceOptions, state.source, copy.sourceAll)}
-          active={Boolean(state.source)}
-          onChange={(source) => update({ source: source || null })}
-        />
-        <CrmSelect
-          label={copy.agentLabel}
-          value={state.agent ?? ""}
-          options={withCurrent(facets.agentOptions, state.agent, copy.agentAll)}
-          active={Boolean(state.agent)}
-          onChange={(agent) => update({ agent: agent || null })}
-        />
-        <MoreFiltersChip open={moreOpen} onToggle={() => setMoreOpen((open) => !open)} />
-        <span className="crm-toolbar__spacer" />
-        <DensityToggle value={density} onChange={setDensity} />
+        <div className="crm-toolbar">
+          <Segmented<BookingStatus> label={copy.statusLabel} value={state.status} options={copy.statusOptions} onChange={(status) => update({ status })} />
+          <CrmSelect
+            label={copy.sourceLabel}
+            value={state.source ?? ""}
+            options={withCurrent(facets.bookingSourceOptions, state.source, copy.sourceAll)}
+            active={Boolean(state.source)}
+            onChange={(source) => update({ source: source || null })}
+          />
+          <CrmSelect
+            label={copy.agentLabel}
+            value={state.agent ?? ""}
+            options={withCurrent(facets.agentOptions, state.agent, copy.agentAll)}
+            active={Boolean(state.agent)}
+            onChange={(agent) => update({ agent: agent || null })}
+          />
+          <MoreFiltersChip open={moreOpen} onToggle={() => setMoreOpen((open) => !open)} />
+        </div>
       </div>
 
       {moreOpen ? (
@@ -224,6 +227,7 @@ export function BookingsWorkspace() {
           value={formatCount(totals.cancelled)}
           testId="bookings-summary-cancelled"
         />
+        <small>{items.length} loaded</small>
       </div>
 
       {remove.message ? <Notice icon={Ban} title={remove.message} tone="green" /> : null}
@@ -272,6 +276,7 @@ export function BookingsWorkspace() {
           return (
             <BookingCard
               item={item}
+              allowConnect={isOwner}
               active={false}
               selectMode={verify.selectMode}
               selected={verify.selectedIds.has(id)}

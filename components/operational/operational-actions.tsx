@@ -191,9 +191,9 @@ export function WorkflowActions({
     return null;
   }
   const body = (
-    <div className="space-y-4">
+    <div className={embedded ? "rp-workflow" : "space-y-4"}>
       <div className="flex flex-wrap gap-2">
-        {canBook ? (
+        {canBook && !embedded ? (
           <Link
             className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-navy hover:text-white"
             href={`/bookings/new?${getBookingQuery(uiResource, record)}`}
@@ -213,13 +213,20 @@ export function WorkflowActions({
         ) : null}
       </div>
       {uiResource === "form-leads" ? (
-        <div className="rounded-md border bg-muted/30 p-3">
-          <MarkBadLeadControl record={record} onSaved={onSaved} />
-        </div>
+        embedded ? (
+          <details className="rp-reason">
+            <summary>{record.bad_lead ? "Bad lead reason" : "Mark lead bad"}</summary>
+            <MarkBadLeadControl record={record} onSaved={onSaved} />
+          </details>
+        ) : (
+          <div className="rounded-md border bg-muted/30 p-3">
+            <MarkBadLeadControl record={record} onSaved={onSaved} />
+          </div>
+        )
       ) : null}
       {uiResource === "form-leads" || uiResource === "call-leads" ? (
-        <div className="rounded-md border bg-muted/30 p-3">
-          <HideFromMasterLeadsControl resource={uiResource} record={record} onSaved={onSaved} />
+        <div className={embedded ? "rp-visibility" : "rounded-md border bg-muted/30 p-3"}>
+          <HideFromMasterLeadsControl resource={uiResource} record={record} compact={embedded} onSaved={onSaved} />
         </div>
       ) : null}
     </div>

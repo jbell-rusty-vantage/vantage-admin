@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import type { KeyboardEvent, MouseEvent } from "react";
-import { Check, X } from "lucide-react";
+import { Check, Link2, X } from "lucide-react";
+import { canConnectBookingToLead } from "./booking-stored-lead";
+import { BOOKINGS_CONNECT_COPY } from "./bookings-copy";
 import { verdictChip } from "@/components/leads/lead-card-model";
 import { stringValue } from "@/components/operational/operational-helpers";
 import { leadHref } from "@/components/operational/record-href";
@@ -32,6 +34,7 @@ import { BOOKINGS_COPY } from "./bookings-copy";
 export type BookingCardProps = {
   item: AdminRecord;
   active?: boolean;
+  allowConnect?: boolean;
   /** Select mode: the icon circle becomes a checkbox and a click toggles the selection. */
   selectMode?: boolean;
   selected?: boolean;
@@ -44,7 +47,7 @@ export type BookingCardProps = {
 
 const stop = (event: MouseEvent | KeyboardEvent) => event.stopPropagation();
 
-export function BookingCard({ item, active = false, selectMode = false, selected = false, onToggleSelect, verdict, onOpen, now }: BookingCardProps) {
+export function BookingCard({ item, active = false, allowConnect = false, selectMode = false, selected = false, onToggleSelect, verdict, onOpen, now }: BookingCardProps) {
   const copy = BOOKINGS_COPY;
   const id = getRecordId(item);
   const cancelled = isCancelledBooking(item);
@@ -92,44 +95,49 @@ export function BookingCard({ item, active = false, selectMode = false, selected
       onClick={open}
       onKeyDown={onKeyDown}
     >
-      {selectMode ? (
-        <label className="crm-record__check" onClick={stop}>
-          <input type="checkbox" checked={selected} onChange={(event) => onToggleSelect?.(id, event.target.checked)} aria-label={copy.card.selectLabel(name)} />
-        </label>
-      ) : (
-        <IconBadge icon={cancelled ? X : Check} tone={bookingTone(item)} />
-      )}
+      <div className="record-tile__head">
+        {selectMode ? (
+          <label className="crm-record__check" onClick={stop}>
+            <input type="checkbox" checked={selected} onChange={(event) => onToggleSelect?.(id, event.target.checked)} aria-label={copy.card.selectLabel(name)} />
+          </label>
+        ) : (
+          <IconBadge icon={cancelled ? X : Check} tone={bookingTone(item)} />
+        )}
+        <div className="record-tile__identity">
+          <div className="crm-record__line crm-record__line--top">
+            <span className="crm-record__name">{name}</span>
+            <Pill variant={status.variant}>{status.label}</Pill>
+            {binder ? <Pill variant="purple">{binder}</Pill> : null}
+          </div>
+          <div className="record-tile__meta">
+            {job ? (
+              <>
+                <span>
+                  {copy.card.job} {job}
+                </span>
+                <CopyJobButton compact jobNo={job} />
+              </>
+            ) : null}
+            {source ? <span className="crm-record__source">{source}</span> : null}
+          </div>
+        </div>
+        <div onClick={stop} onKeyDown={stop}><OverflowMenu label={copy.actions.more} items={menu} /></div>
+      </div>
       <div className="crm-record__body">
-        <div className="crm-record__line crm-record__line--top">
-          <span className="crm-record__name">{name}</span>
-          <Pill variant={status.variant}>{status.label}</Pill>
-          {binder ? <Pill variant="purple">{binder}</Pill> : null}
-          {source ? <span className="crm-record__source">{source}</span> : null}
+        <div className="record-route">
+          <strong>{route ?? copy.card.routeMissing}</strong>
+          <div className="record-facts">
+            <MoneyTile label={copy.card.binder} value={moneyText(item.total_binder_amount)} />
+            <MoneyTile label={copy.card.deposit} value={moneyText(item.deposit_amount)} />
+            {cancelled ? (
+              <MoneyTile label={copy.card.refund} value={refund === null ? "—" : moneyText(refund)} />
+            ) : (
+              <MoneyTile label={copy.card.merchant} value={stringValue(item.merchant) ?? "—"} />
+            )}
+          </div>
         </div>
         <div className="crm-record__line">
-          {job ? (
-            <>
-              <span>
-                {copy.card.job} {job}
-              </span>
-              <CopyJobButton jobNo={job} />
-            </>
-          ) : null}
-          {route ? <span>{route}</span> : <span style={{ color: "var(--crm-faint)" }}>{copy.card.routeMissing}</span>}
-          <span className="crm-record__right">
-            <span>
-              {copy.card.booked} {bookDateText(item, now)}
-            </span>
-          </span>
-        </div>
-        <div className="crm-record__line crm-record__line--money">
-          <MoneyTile label={copy.card.binder} value={moneyText(item.total_binder_amount)} />
-          <MoneyTile label={copy.card.deposit} value={moneyText(item.deposit_amount)} />
-          {cancelled ? (
-            <MoneyTile label={copy.card.refund} value={refund === null ? "—" : moneyText(refund)} />
-          ) : (
-            <MoneyTile label={copy.card.merchant} value={stringValue(item.merchant) ?? "—"} />
-          )}
+          <span>{copy.card.booked} {bookDateText(item, now)}</span>
           {shares.length > 0 ? (
             <span style={{ display: "inline-flex", flexDirection: "column", gap: 4, marginLeft: "auto" }}>
               {shares.map((share) => (
@@ -169,13 +177,17 @@ export function BookingCard({ item, active = false, selectMode = false, selected
           ) : null}
         </div>
         <div className="crm-record__actions" onClick={stop} onKeyDown={stop}>
+          {allowConnect && !selectMode && !lead && canConnectBookingToLead(item) ? (
+            <button type="button" className="crm-button crm-button--primary crm-button--sm" onClick={() => onOpen?.(item, "connect")}>
+              <Link2 aria-hidden="true" size={15} /> {BOOKINGS_CONNECT_COPY.connectALead}
+            </button>
+          ) : null}
           {canRecordCancellation(item) ? (
-            <Link href={recordCancellationHref(id)} className="crm-button crm-button--primary crm-button--sm">
+            <Link href={recordCancellationHref(id)} className="crm-button crm-button--quiet crm-button--sm tf-cancel">
               {copy.actions.recordCancellation}
             </Link>
           ) : null}
-          <OverflowMenu label={copy.actions.more} items={menu} />
-        </div>
+          </div>
       </div>
     </article>
   );

@@ -27,7 +27,7 @@ import { fetchAdminDetail, getRecordId, type AdminRecord } from "@/lib/api/admin
 import { useFacetOptions } from "@/lib/api/facets";
 import { fetchJobNumberTimeline } from "@/lib/api/jobNumberTimeline";
 import { queryKeys } from "@/lib/query/keys";
-import { JobTimelineDashboardView } from "@/components/job-number-timeline/job-timeline-dashboard";
+import { RecordTimeline } from "@/components/records/record-timeline";
 import { LeadSheetProof } from "@/components/leads/lead-record-page";
 import { BookingStoredLeadSection } from "./booking-stored-lead-section";
 import {
@@ -111,22 +111,24 @@ export function BookingRecordSections({
   tab,
   isOwner,
   readOnly = false,
+  connect = false,
 }: {
   record: AdminRecord;
   tab: "overview" | "source";
   isOwner: boolean;
   readOnly?: boolean;
+  connect?: boolean;
 }) {
   const c = BOOKING_RECORD_COPY;
   const id = getRecordId(record);
   if (tab === "source") {
     return (
       <>
-        <RecordBox title="Source" testId="booking-record-source">
+        <RecordBox title="Source" icon="source" testId="booking-record-source">
           <SourceTab uiResource="bookings" record={record} />
           <LeadSheetProof record={record} model="BookedLead" canVerify={isOwner} />
         </RecordBox>
-        <RecordBox title={c.identifiers} testId="booking-record-ids">
+        <RecordBox title={c.identifiers} icon="ids" testId="booking-record-ids">
           <RecordLine label={c.jobNumber}>{stringValue(record.job_no) ? <span className="rp-copy">{stringValue(record.job_no)}</span> : "—"}</RecordLine>
           <details className="rp-ids">
             <summary>{c.technical}</summary>
@@ -147,49 +149,11 @@ export function BookingRecordSections({
   const cancellationHref = cancellationId ? recordHref("cancelled_lead", cancellationId) : null;
   return (
     <>
-      <RecordBox title={c.booking} testId="booking-record-booking">
-        <RecordLine label={c.bookDate}>{bookDateText(record)}</RecordLine>
-        <RecordLine label={c.binder}>{moneyText(record.total_binder_amount)}</RecordLine>
-        <RecordLine label={c.deposit}>{moneyText(record.deposit_amount)}</RecordLine>
-      </RecordBox>
-      <RecordBox title={c.sales} testId="booking-record-sales">
-        <RecordLine label={c.agent}>{shares[0] ? `${shares[0].name}${shares[0].binder !== null ? ` · ${moneyText(shares[0].binder)}` : ""}` : "—"}</RecordLine>
-        <RecordLine label={c.split}>{shares[1] ? `${shares[1].name}${shares[1].binder !== null ? ` · ${moneyText(shares[1].binder)}` : ""}` : c.noSplit}</RecordLine>
-        <RecordLine label={c.merchant}>{stringValue(record.merchant) ?? "—"}</RecordLine>
-      </RecordBox>
-      {cancelled ? (
-        <RecordBox title={c.cancellation} testId="booking-record-cancellation" wide>
-          <RecordLine label={c.cancelled}>{cancellation?.cancel_date ? bookDateText({ book_date: cancellation.cancel_date }) : "—"}</RecordLine>
-          <RecordLine label={c.refund}>
-            {refund === null ? "—" : refund === 0 ? `${moneyText(0)} · ${c.noRefund}` : moneyText(refund)} · {c.deposit} {moneyText(record.deposit_amount)}
-          </RecordLine>
-          <RecordLine label={c.reason}>{reasonLabel(cancellation?.reason) ?? stringValue(cancellation?.reason) ?? "—"}</RecordLine>
-          <RecordLine label={c.recordedBy}>{stringValue(cancellation?.cancelled_by) ?? c.unspecified}</RecordLine>
-          <RecordLine label={c.notes}>{stringValue(cancellation?.notes) ?? "—"}</RecordLine>
-          {cancellationHref ? (
-            <div>
-              <Link className="crm-link" href={cancellationHref} data-testid="booking-record-open-cancellation">
-                {c.openCancellation} →
-              </Link>
-            </div>
-          ) : null}
+      {!lead && record.is_referral_booking !== true && (
+        <RecordBox title={c.lead} icon="lead" testId="booking-record-lead" wide>
+          <BookingStoredLeadSection embedded startOpen={connect} record={record} readOnly={readOnly} />
         </RecordBox>
-      ) : null}
-      <RecordBox title={c.sheet} testId="booking-record-sheet" wide={!cancelled}>
-        <LeadSheetProof record={record} model="BookedLead" canVerify={isOwner} />
-        {cancelled ? <small>{c.cancelNote}</small> : null}
-      </RecordBox>
-      <RecordBox title={c.lead} testId="booking-record-lead" wide>
-        {lead ? (
-          <Link className="crm-link" href={leadHref(lead.kind, lead.id)} data-testid="booking-record-open-lead">
-            {c.openLead} →
-          </Link>
-        ) : record.is_referral_booking === true ? (
-          <small>{c.referral}</small>
-        ) : (
-          <BookingStoredLeadSection record={record} readOnly={readOnly} />
-        )}
-      </RecordBox>
+      )}
       <div className="rp-actions">
         {!readOnly && canRecordCancellation(record) ? (
           <Link className="crm-button crm-button--quiet crm-button--sm tf-cancel" href={recordCancellationHref(id)} data-testid="booking-record-cancel">
@@ -199,6 +163,55 @@ export function BookingRecordSections({
         <Link className="crm-link" href="/bookings/sheet-queue">
           {c.sheetQueue} →
         </Link>
+      </div>
+      <div className="rp-column">
+        <RecordBox title={c.booking} icon="booking" testId="booking-record-booking">
+          <div className="rp-facts">
+            <RecordLine label={c.bookDate}>{bookDateText(record)}</RecordLine>
+            <RecordLine label={c.binder}>{moneyText(record.total_binder_amount)}</RecordLine>
+            <RecordLine label={c.deposit}>{moneyText(record.deposit_amount)}</RecordLine>
+          </div>
+        </RecordBox>
+        <RecordBox title={c.sales} icon="sales" testId="booking-record-sales">
+          <RecordLine label={c.agent}>{shares[0] ? `${shares[0].name}${shares[0].binder !== null ? ` · ${moneyText(shares[0].binder)}` : ""}` : "—"}</RecordLine>
+          <RecordLine label={c.split}>{shares[1] ? `${shares[1].name}${shares[1].binder !== null ? ` · ${moneyText(shares[1].binder)}` : ""}` : c.noSplit}</RecordLine>
+          <RecordLine label={c.merchant}>{stringValue(record.merchant) ?? "—"}</RecordLine>
+        </RecordBox>
+        {cancelled ? (
+          <RecordBox title={c.cancellation} icon="cancellation" testId="booking-record-cancellation" wide>
+            <RecordLine label={c.cancelled}>{cancellation?.cancel_date ? bookDateText({ book_date: cancellation.cancel_date }) : "—"}</RecordLine>
+            <RecordLine label={c.refund}>
+              {refund === null ? "—" : refund === 0 ? `${moneyText(0)} · ${c.noRefund}` : moneyText(refund)} · {c.deposit} {moneyText(record.deposit_amount)}
+            </RecordLine>
+            <RecordLine label={c.reason}>{reasonLabel(cancellation?.reason) ?? stringValue(cancellation?.reason) ?? "—"}</RecordLine>
+            <RecordLine label={c.recordedBy}>{stringValue(cancellation?.cancelled_by) ?? c.unspecified}</RecordLine>
+            <RecordLine label={c.notes}>{stringValue(cancellation?.notes) ?? "—"}</RecordLine>
+            {cancellationHref ? (
+              <div>
+                <Link className="crm-link" href={cancellationHref} data-testid="booking-record-open-cancellation">
+                  {c.openCancellation} →
+                </Link>
+              </div>
+            ) : null}
+          </RecordBox>
+        ) : null}
+      </div>
+      <div className="rp-column">
+        {lead || record.is_referral_booking === true ? (
+          <RecordBox title={c.lead} icon="lead" testId="booking-record-lead" wide>
+            {lead ? (
+              <Link className="crm-link" href={leadHref(lead.kind, lead.id)} data-testid="booking-record-open-lead">
+                {c.openLead} →
+              </Link>
+            ) : (
+              <small>{c.referral}</small>
+            )}
+          </RecordBox>
+        ) : null}
+        <RecordBox title={c.sheet} icon="sheet" testId="booking-record-sheet" wide={!cancelled}>
+          <LeadSheetProof record={record} model="BookedLead" canVerify={isOwner} />
+          {cancelled ? <small>{c.cancelNote}</small> : null}
+        </RecordBox>
       </div>
     </>
   );
@@ -214,7 +227,7 @@ function BookingTimeline({ jobNo }: { jobNo: string | null | undefined }) {
   if (!job) return <p className="crm-subtitle">{BOOKING_RECORD_COPY.noJob}</p>;
   return (
     <div className="rp-box rp-box--wide">
-      <JobTimelineDashboardView
+      <RecordTimeline
         result={query.data}
         searched
         loading={query.isLoading}
@@ -312,7 +325,7 @@ export function BookingRecordPage({ id }: { id: string }) {
       ) : null}
       {!deleted && detail.isError ? <ReadFailure what={c.notFound} error={detail.error} onRetry={() => void detail.refetch()} /> : null}
       {!deleted && record && (tab === "overview" || tab === "source") ? (
-        <BookingRecordSections record={record} tab={tab} isOwner={isOwner} readOnly={Boolean(config.readOnly)} />
+        <BookingRecordSections key={id} record={record} connect={state.connect} tab={tab} isOwner={isOwner} readOnly={Boolean(config.readOnly)} />
       ) : null}
       {!deleted && record && tab === "timeline" ? <BookingTimeline jobNo={stringValue(record.job_no)} /> : null}
       {!deleted && record && tab === "edit" ? (

@@ -26,6 +26,12 @@ export function LeadMessageSection({ record }: { record: AdminRecord }) {
   const smsMessage = message as AdminRecord;
   return (
     <div className="space-y-4">
+      <div className="space-y-2">
+        <p className="text-sm font-medium text-navy">{OPERATIONAL_COPY.leadMessage.bodyLabel}</p>
+        <pre className="whitespace-pre-wrap rounded-md border bg-muted/40 p-3 text-sm">
+          {String(smsMessage.body ?? "") || "-"}
+        </pre>
+      </div>
       <DetailGrid>
         <DetailItem label={OPERATIONAL_COPY.leadMessage.sentLabel} value={sent} />
         <DetailItem label="Status" value={formatPlain(smsMessage.status)} />
@@ -38,12 +44,6 @@ export function LeadMessageSection({ record }: { record: AdminRecord }) {
         <DetailItem label="Sent" value={formatDate(smsMessage.sent_at)} />
         <DetailItem label="Delivered" value={formatDate(smsMessage.delivered_at)} />
       </DetailGrid>
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-navy">{OPERATIONAL_COPY.leadMessage.bodyLabel}</p>
-        <pre className="whitespace-pre-wrap rounded-md border bg-muted/40 p-3 text-sm">
-          {String(smsMessage.body ?? "") || "-"}
-        </pre>
-      </div>
     </div>
   );
 }

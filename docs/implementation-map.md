@@ -14,6 +14,12 @@ Vantage Admin owns the Next.js pages, Admin users and sessions, and browser-faci
 
 For navigation and active section matching, see [`dashboard-nav.tsx`](../components/layout/dashboard-nav.tsx), [`setup-links.ts`](../lib/setup/setup-links.ts) and [`next.config.ts`](../next.config.ts) for permanent redirects. The route groups `(dashboard)`, `(desk)` and `(public)` organize layouts and are omitted from browser URLs.
 
+## Lead and booking workspaces
+
+[Leads](../components/leads/leads-workspace.tsx) and [All bookings](../components/bookings/bookings-workspace.tsx) keep filters in the URL and the Rows or Cards preference in local storage. The [list stylesheet](../app/styles/record-list.css) uses the width available inside the shell. Lead kind totals appear only for queried channels. The sidebar and mobile bar show only the Owner’s new bookings to finish.
+
+The [record frame](../components/records/record-page.tsx) preserves list stepping and return links. Both records use the [milestone view](../components/records/record-timeline.tsx) with the existing Job Number timeline response, including the full evidence view. No additional archive or outreach read runs here. Connect opens from eligible Owner cards with `connect=1` and the record checks eligibility again. See [record tests](../tests/record-pages.test.ts) and [card tests](../tests/bookings-card.test.ts).
+
 ## Local mock mode
 
 Build and screenshot pages without the main API. With `OUTREACH_DESK_MOCK=desk` (or `m1`), [`server/outreach-desk-mock.ts`](../server/outreach-desk-mock.ts) answers matching proxy reads from fictional data, after the same session, role and path checks as a real call. It is refused on a Vercel production deployment.

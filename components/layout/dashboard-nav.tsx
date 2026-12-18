@@ -36,7 +36,7 @@ export type DashboardNavItem = {
   /** Sales Outreach Desk (P09b): the destinations a Manager sees. */
   managerVisible?: boolean;
   /** Which badge the sidebar shows next to the item (counts come from `useSidebarBadges`). */
-  badge?: "today" | "bookings" | "leads";
+  badge?: "bookings";
   /** Harbor Blue groups the Owner's tools under a "Workspace" label below the daily destinations. */
   group?: "workspace";
 };
@@ -62,8 +62,8 @@ const extraPageTitles: { href: string; title: string }[] = [
 ];
 
 export const dashboardNavItems: readonly DashboardNavItem[] = [
-  { key: "today", label: "Today", href: "/", icon: LayoutDashboard, activeFor: ["/daily"], ownerOnly: true, managerVisible: true, badge: "today" },
-  { key: "leads", label: "Leads", href: "/leads", icon: ListChecks, activeFor: ["/leads", "/job-timeline", "/manual", "/search"], badge: "leads" },
+  { key: "today", label: "Today", href: "/", icon: LayoutDashboard, activeFor: ["/daily"], ownerOnly: true, managerVisible: true },
+  { key: "leads", label: "Leads", href: "/leads", icon: ListChecks, activeFor: ["/leads", "/job-timeline", "/manual", "/search"] },
   { key: "bookings", label: "Bookings", href: "/bookings", icon: BookOpenCheck, activeFor: ["/bookings", "/intakes", "/cancellations"], badge: "bookings" },
   { key: "outreach-desk", label: "Outreach Desk", href: "/outreach-desk", icon: Headset, activeFor: ["/outreach-desk", "/sales-intelligence"], ownerOnly: true, managerVisible: true },
   { key: "insights", label: "Insights", href: "/insights", icon: BarChart3, activeFor: ["/insights", "/analytics"] },
@@ -211,7 +211,7 @@ export function DashboardNav({
   );
 }
 
-/** The phone-width bottom bar: the same items, badges on Today, Leads, Bookings and Automations. */
+/** The phone-width bottom bar: the same items, only Bookings shows work to finish. */
 export function DashboardMobileBar({ adminRole, badges = {} }: { adminRole: DashboardShellRole; badges?: SidebarBadgeCounts }) {
   const pathname = usePathname();
   const items = visibleDashboardNav(adminRole);

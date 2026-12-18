@@ -3,6 +3,7 @@
 @import "./styles/sheet-receipt.css";
 @import "./styles/booking-flow.css";
 @import "./styles/record-page.css";
+@import "./styles/record-list.css";
 @import "./styles/today.css";
 
 :root {

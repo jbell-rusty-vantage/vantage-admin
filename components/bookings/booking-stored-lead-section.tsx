@@ -27,10 +27,12 @@ import { ConnectLeadPanel } from "./connect-lead-panel";
 export function BookingStoredLeadSection({
   record,
   startOpen = false,
+  embedded = false,
   readOnly = false,
 }: {
   record: AdminRecord;
   startOpen?: boolean;
+  embedded?: boolean;
   readOnly?: boolean;
 }) {
   const role = useDashboardRole();
@@ -51,45 +53,44 @@ export function BookingStoredLeadSection({
     enabled: Boolean(attached),
   });
 
-  return (
-    <DetailSection title={BOOKINGS_CONNECT_COPY.storedLead}>
-      <div className="space-y-3">
-        {attached ? (
-          leadQuery.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading stored lead…</p>
-          ) : leadQuery.data ? (
-            <AttachedLeadCards lead={leadQuery.data} model={attached.model} />
-          ) : (
-            <p className="text-sm text-muted-foreground">This booking has a stored lead.</p>
-          )
-        ) : isReferralBookingRecord(record) ? (
-          <StatusBadge tone="muted">{BOOKINGS_CONNECT_COPY.referral}</StatusBadge>
+  const content = (
+    <div className={embedded ? "rp-connect" : "space-y-3"}>
+      {attached ? (
+        leadQuery.isLoading ? (
+          <p className="text-sm text-muted-foreground">Loading stored lead…</p>
+        ) : leadQuery.data ? (
+          <AttachedLeadCards lead={leadQuery.data} model={attached.model} />
         ) : (
-          <>
-            <p className="text-sm text-muted-foreground">{BOOKINGS_CONNECT_COPY.emptyState}</p>
-            <StatusBadge tone="warning">{BOOKINGS_CONNECT_COPY.noStoredLead}</StatusBadge>
-            {allowConnect ? (
-              <Button type="button" variant={open ? "outline" : "default"} onClick={() => setOpen((value) => !value)}>
-                {BOOKINGS_CONNECT_COPY.connectALead}
-              </Button>
-            ) : null}
-          </>
-        )}
-        {notice ? <FeedbackMessage tone="success">{notice}</FeedbackMessage> : null}
-        {notice && connected ? <SaveSheetReceipt result={connected} record={{ entityModel: "BookedLead", entityId: getRecordId(record) }} /> : null}
-        {open && allowConnect && !attached ? (
-          <ConnectLeadPanel
-            record={record}
-            onConnected={(ownerNotice, result) => {
-              setOpen(false);
-              setNotice(ownerNotice);
-              setConnected(result);
-            }}
-          />
-        ) : null}
-      </div>
-    </DetailSection>
+          <p className="text-sm text-muted-foreground">This booking has a stored lead.</p>
+        )
+      ) : isReferralBookingRecord(record) ? (
+        <StatusBadge tone="muted">{BOOKINGS_CONNECT_COPY.referral}</StatusBadge>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">{BOOKINGS_CONNECT_COPY.emptyState}</p>
+          {!embedded && <StatusBadge tone="warning">{BOOKINGS_CONNECT_COPY.noStoredLead}</StatusBadge>}
+          {allowConnect ? (
+            <Button type="button" aria-expanded={open} variant={open ? "outline" : "default"} onClick={() => setOpen((value) => !value)}>
+              {embedded && open ? "Close search" : BOOKINGS_CONNECT_COPY.connectALead}
+            </Button>
+          ) : null}
+        </>
+      )}
+      {notice ? <FeedbackMessage tone="success">{notice}</FeedbackMessage> : null}
+      {notice && connected ? <SaveSheetReceipt result={connected} record={{ entityModel: "BookedLead", entityId: getRecordId(record) }} /> : null}
+      {open && allowConnect && !attached ? (
+        <ConnectLeadPanel
+          record={record}
+          onConnected={(ownerNotice, result) => {
+            setOpen(false);
+            setNotice(ownerNotice);
+            setConnected(result);
+          }}
+        />
+      ) : null}
+    </div>
   );
+  return embedded ? content : <DetailSection title={BOOKINGS_CONNECT_COPY.storedLead}>{content}</DetailSection>;
 }
 
 function attachedLeadName(lead: AdminRecord): string {
