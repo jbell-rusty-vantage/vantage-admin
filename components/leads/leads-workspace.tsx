@@ -1,5 +1,6 @@
 "use client";
 
+import { icons } from "@/components/ui/crm/icons";
 import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,7 +9,7 @@ import { listQuery, tabFromPanel } from "@/components/records/record-nav";
 import { rememberListScroll, useRestoreListScroll } from "@/components/records/list-scroll";
 import { useLeadPipeline } from "./use-lead-pipeline";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, FileText, Phone, Plus, Users } from "lucide-react";
+import { CircleAlert, FileText, Phone, Plus } from "lucide-react";
 import { CreateLeadForm } from "@/components/manual/create-lead-form";
 import { useDashboardRole } from "@/components/layout/dashboard-role-context";
 import { duplicateReadOnlyBannerCopy } from "@/components/operational/operational-copy";
@@ -309,7 +310,7 @@ export function LeadsWorkspace() {
           label={LEADS_COPY.kindLabel}
           value={state.kind ?? "all"}
           options={[
-            { value: "all", icon: Users, label: "All leads", count: !state.kind && totalsExact ? sumTotal : null },
+            { value: "all", icon: icons.leads, label: "All leads", count: !state.kind && totalsExact ? sumTotal : null },
             { value: "form", icon: FileText, label: "Form", count: state.kind !== "call" && totalsExact ? formTotal : null },
             { value: "call", icon: Phone, label: "Call", count: state.kind !== "form" && totalsExact ? callTotal : null },
           ]}

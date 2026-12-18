@@ -75,6 +75,7 @@ a.tp-tile:hover .tp-label {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.tp-label svg { display: inline; margin-right: 5px; color: var(--crm-blue); }
 .tp-label {
   color: var(--crm-muted);
   font-weight: 520;

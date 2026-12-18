@@ -1,5 +1,6 @@
 "use client";
 
+import { icons } from "@/components/ui/crm/icons";
 import { useQuery } from "@tanstack/react-query";
 import { fetchEstimatesFreshness, type EstimatesFreshness } from "@/lib/api/estimatesFreshness";
 import { formatAbsolute } from "@/components/ui/crm/format";
@@ -9,7 +10,7 @@ export function EstimatesFreshnessView({ data, failed }: { data?: EstimatesFresh
   const delayed = data?.warnings.some((warning) => ["no_complete_scheduled_coverage", "partial_scan", "failed_windows", "late_slot"].includes(warning));
   return (
     <section className="crm-card crm-stack" style={{ padding: "var(--crm-space-5, 20px)" }} aria-label="Scheduled Granot updates" data-testid="estimates-freshness">
-      <h2 className="crm-strong">Scheduled Granot updates</h2>
+      <h2 className="crm-strong"><icons.automations className="mr-2 inline text-trust-blue" size={18} aria-hidden="true" />Scheduled Granot updates</h2>
       <p className="crm-small crm-text-muted">6 a.m., 9 a.m., 1 p.m., 5 p.m. and 9 p.m. New York. The last 90 days, plus older dates observed in Granot.</p>
       {failed ? <p role="status">Scheduled update status could not load.</p> : !data ? <p role="status">Checking scheduled updates…</p> : (
         <>

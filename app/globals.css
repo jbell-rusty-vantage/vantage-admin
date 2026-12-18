@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./crm.css";
+@import "./styles/login.css";
 @import "./styles/sheet-receipt.css";
 @import "./styles/booking-flow.css";
 @import "./styles/record-page.css";

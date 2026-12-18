@@ -28,7 +28,7 @@ export const cx = (...names: (string | false | null | undefined)[]) => names.fil
 
 export type CrmTone = "blue" | "green" | "red" | "amber" | "gray" | "purple" | "gold";
 
-/** A 46 px soft icon circle. */
+/** A 40 px tinted icon tile. */
 export function IconBadge({ icon: Icon, tone = "blue", size = "md", className }: { icon: LucideIcon; tone?: CrmTone; size?: "md" | "sm"; className?: string }) {
   return (
     <span className={cx("crm-badge", tone !== "blue" && `crm-badge--${tone}`, size === "sm" && "crm-badge--sm", className)} aria-hidden="true">
@@ -483,7 +483,7 @@ export function TrendChip({ tone, children, title }: { tone: TrendTone; children
   );
 }
 
-/** A summary card: a circular icon badge, a title, a big value, an optional pill track and a caption. */
+/** A summary card: an icon tile, a title, a big value, an optional pill track and a caption. */
 export function SummaryCard({
   icon,
   tone,

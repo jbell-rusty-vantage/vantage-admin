@@ -4,7 +4,8 @@
  * (Owner only; the nav hides them and the route shows the shell's "Not allowed" card); People shows Admin the roster
  * read-only. Badges: Lead sources carries the "Things that need you" count, People the "Not matched to a person" count.
  */
-import { Banknote, Cable, Globe, History, Landmark, Puzzle, Truck, Users, type LucideIcon } from "lucide-react";
+import { icons } from "@/components/ui/crm/icons";
+import { Landmark, Users, type LucideIcon } from "lucide-react";
 import { SETUP_ROUTES } from "@/lib/setup/setup-links";
 import { SETUP_COPY } from "./setup-copy";
 
@@ -27,15 +28,15 @@ function section(key: SetupSectionKey, href: string, icon: LucideIcon, extra: Pa
 }
 
 export const SETUP_SECTIONS: readonly SetupSection[] = [
-  section("lead-sources", SETUP_ROUTES.leadSources, Cable, { badge: "needsYou" }),
-  section("lead-costs", SETUP_ROUTES.leadCosts, Banknote),
-  section("transportation-pricing", SETUP_ROUTES.transportationPricing, Truck, { ownerOnly: true }),
+  section("lead-sources", SETUP_ROUTES.leadSources, icons.source, { badge: "needsYou" }),
+  section("lead-costs", SETUP_ROUTES.leadCosts, icons.finance),
+  section("transportation-pricing", SETUP_ROUTES.transportationPricing, icons.move, { ownerOnly: true }),
   section("people", SETUP_ROUTES.people, Users, { badge: "notMatched" }),
   section("merchants", SETUP_ROUTES.merchants, Landmark),
-  section("carriers", SETUP_ROUTES.carriers, Truck),
-  section("connections", SETUP_ROUTES.connections, Puzzle, { ownerOnly: true }),
-  section("website", SETUP_ROUTES.website, Globe, { ownerOnly: true }),
-  section("changes", SETUP_ROUTES.changes, History),
+  section("carriers", SETUP_ROUTES.carriers, icons.move),
+  section("connections", SETUP_ROUTES.connections, icons.systems, { ownerOnly: true }),
+  section("website", SETUP_ROUTES.website, icons.websites, { ownerOnly: true }),
+  section("changes", SETUP_ROUTES.changes, icons.timeline),
 ];
 
 export type SetupRole = "owner" | "admin" | "manager" | null;

@@ -11,7 +11,7 @@
 .rp-sub small { color: var(--crm-muted); font-size: 12px; }
 .rp-job { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-weight: 600; }
 .rp-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.rp-tab { min-height: 40px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--crm-muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.rp-tab { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--crm-muted); font-size: 13px; font-weight: 600; cursor: pointer; }
 .rp-tab--current { border-bottom-color: var(--crm-blue); color: var(--crm-blue-ink); }
 .rp-tab:focus-visible { outline: 2px solid var(--crm-blue); outline-offset: -2px; }
 .rp-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -100,3 +100,8 @@
 .rp-connect > :not(button, p) { flex-basis: 100%; min-width: 0; }
 .rp-connect > button { margin-left: auto; }
 .rp-workflow a { font-size: 14px; font-weight: 600; }
+
+/* Keep the original tab rows when labels need the available width. */
+@container record (max-width: 380px) {
+  .rp-tab svg { display: none; }
+}

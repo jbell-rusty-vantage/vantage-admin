@@ -8,7 +8,8 @@ import {
   pageTitleForPath,
   visibleDashboardNav,
 } from "../components/layout/dashboard-nav";
-import { Server } from "lucide-react";
+import { icons } from "@/components/ui/crm/icons";
+
 import { sidebarBadgeCounts } from "../components/layout/use-sidebar-badges";
 import { setupSectionsFor } from "../components/setup/setup-sections";
 
@@ -35,7 +36,10 @@ test("the sidebar has nine destinations in the Owner's order: Today, Leads, Book
   );
   const systems = dashboardNavItems.find((item) => item.key === "systems")!;
   assert.equal(systems.ownerOnly, true);
-  assert.equal(systems.icon, Server);
+  for (const item of dashboardNavItems) {
+    assert.equal(item.icon, icons[item.key === "studio" ? "website-studio" : item.key]);
+  }
+  assert.deepEqual(dashboardNavItems.filter(item => item.badge).map(item => item.key), ["bookings"]);
 });
 
 test("Admin sees Leads, Bookings, Insights and Setup; a Manager sees Today and the Outreach Desk", () => {

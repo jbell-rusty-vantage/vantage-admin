@@ -6,6 +6,7 @@
  * Owner one back to the Admin dashboard. Which frames exist for a role is a URL rule (`deskViewsFor`); the sidebar
  * narrows it to the server's `permitted_views`, and the capabilities still decide what each frame may load.
  */
+import { icons } from "@/components/ui/crm/icons";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -19,8 +20,6 @@ import {
   House,
   LayoutDashboard,
   Menu,
-  Settings,
-  Truck,
   User,
   Users,
   type LucideIcon,
@@ -35,6 +34,7 @@ import { GranotSessionPilot } from "../views/granot-session-pilot";
 import "../styles/outreach-desk.css";
 
 const c = deskCopy;
+const DeskIcon = icons["outreach-desk"];
 
 /** The reference Rep desk uses a house and a clock; the team desk a person and a document. */
 function viewIcon(view: DeskView, role: OutreachDeskRole): LucideIcon {
@@ -46,7 +46,7 @@ function viewIcon(view: DeskView, role: OutreachDeskRole): LucideIcon {
     case "activity":
       return role === "rep" ? Clock3 : FileText;
     case "settings":
-      return Settings;
+      return icons.setup;
     case "numbers":
       return Hash;
     case "accounts":
@@ -210,14 +210,14 @@ export function DeskShell({
           <Menu aria-hidden="true" />
         </button>
         <span className="od-brand" style={{ padding: 0 }}>
-          <Truck aria-hidden="true" />
+          <DeskIcon aria-hidden="true" />
           {c.brand}
         </span>
       </div>
       {menuOpen ? <button type="button" className="od-scrim" aria-label={c.nav.closeMenu} onClick={() => setMenuOpen(false)} /> : null}
       <aside className="od-sidebar" data-open={menuOpen ? "true" : undefined}>
         <Link href={DESK_PATH} className="od-brand">
-          <Truck aria-hidden="true" />
+          <DeskIcon aria-hidden="true" />
           <span>{c.brand}</span>
         </Link>
         <DeskNav role={viewer.role} view={view} onNavigate={() => setMenuOpen(false)} />

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="city" viewBox="0 0 960 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<g stroke="#1858c0" fill="none" stroke-linejoin="round" stroke-width="1.4">
+<path opacity=".43" d="M-20 216v-90h50V74h24v52h14V87h38v102h27V95h42v74h33V53l25-27 25 27v111h65v-50h56v111H-20M694 220V91h31v45h35V74h34v22h35V26l34 17v128h8V97h46v72h23v-50h33v101Z"></path>
+<path d="M-5 228v-66h32v-20h53v51h15V99h12V80h13V44h3v36h15v19h11v90h13v-42h52v82m485-1v-87h45v49h22V90h9V66h12V39h2v27h14v24h10v125h10v-75h52v54h16v-87h48v84h31M0 230h960M0 235h960"></path>
+<path stroke-dasharray="4 6" stroke-width="3" d="M41 151v61m11-61v61m11-61v61m48-103v109m12-109v109m12-109v109m642-112v106m12-106v106m12-106v106m45-61v57m12-57v57m44-93v93m12-93v93m12-93v93"></path>
+<path d="M10 230v-18m-8-1q7-45 16 0zM172 230v-18m-8-1q7-45 16 0zM881 230v-18m-8-1q7-45 16 0zM735 230v-18m-8-1q7-45 16 0z"></path>
+</g></svg>

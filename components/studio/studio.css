@@ -393,3 +393,17 @@
   --paper: #132944;
   --soft: #203957;
 }
+
+.ws-competitor {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 32px;
+  margin-right: 8px;
+  vertical-align: middle;
+  border-radius: 8px;
+  background: var(--crm-blue-tint);
+  color: var(--crm-blue-ink);
+  font-size: 12px;
+}
+.ws-competitor img { width: 42px; height: 28px; object-fit: contain; }

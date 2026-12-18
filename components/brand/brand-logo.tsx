@@ -67,3 +67,12 @@ export function BrandLogo({
     </div>
   );
 }
+
+export function VantageMark({ className, dark = false }: { className?: string; dark?: boolean }) {
+  return (
+    <svg className={className} width="38" height="36" viewBox="0 0 42 38" aria-hidden="true">
+      <path fill={dark ? "#95caff" : "#1858c0"} d="M1 3h11l10 21-7 10Z" />
+      <path fill="#ffca45" d="M29 3h12l-6 13c-5 .3-10 2.1-14 5zM33 20 24 36h-6c3-6 8-12 15-16Z" />
+    </svg>
+  );
+}

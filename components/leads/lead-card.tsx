@@ -1,8 +1,9 @@
 "use client";
 
+import { icons } from "@/components/ui/crm/icons";
 import Link from "next/link";
 import type { KeyboardEvent, MouseEvent } from "react";
-import { FileText, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
 import { formatSourceDisplay } from "@/components/operational/operational-columns";
 import { stringValue } from "@/components/operational/operational-helpers";
 import { formatAbsolute, formatPhone, formatRelative, formatShortDate } from "@/components/ui/crm/format";
@@ -137,7 +138,7 @@ export function LeadCard({
             />
           </label>
         ) : (
-          <IconBadge icon={kind === "form" ? FileText : Phone} tone={leadTone(item)} />
+          <IconBadge icon={kind === "form" ? icons.leads : Phone} tone={leadTone(item)} />
         )}
         <div className="record-tile__identity">
           <div className="crm-record__line crm-record__line--top">

@@ -1,4 +1,5 @@
-import { CalendarClock, Gauge, Globe, Landmark, Server, type LucideIcon } from "lucide-react";
+import { icons } from "@/components/ui/crm/icons";
+import { CalendarClock, type LucideIcon } from "lucide-react";
 
 /**
  * Today (`/`). Owner: Pulse · Finance · Systems · Websites (approved second revision, December 17, 2026). Manager:
@@ -8,10 +9,10 @@ export type TodayTab = "pulse" | "finance" | "systems" | "websites" | "operation
 export type TodayRole = "owner" | "admin" | "manager" | null;
 
 export const TODAY_TABS: readonly { value: TodayTab; label: string; icon: LucideIcon }[] = [
-  { value: "pulse", label: "Pulse", icon: Gauge },
-  { value: "finance", label: "Finance", icon: Landmark },
-  { value: "systems", label: "Systems", icon: Server },
-  { value: "websites", label: "Websites", icon: Globe },
+  { value: "pulse", label: "Pulse", icon: icons.pulse },
+  { value: "finance", label: "Finance", icon: icons.finance },
+  { value: "systems", label: "Systems", icon: icons.systems },
+  { value: "websites", label: "Websites", icon: icons.websites },
 ];
 
 const OPERATIONS_TAB = { value: "operations" as const, label: "Operations", icon: CalendarClock };

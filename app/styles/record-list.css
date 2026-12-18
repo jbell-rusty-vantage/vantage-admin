@@ -71,3 +71,95 @@
 .record-list .crm-header__titles .crm-subtitle { margin: 0; }
 .record-tile__meta .crm-button { padding-inline: 4px; background: transparent; border-color: transparent; color: var(--crm-muted); }
 .record-tile__meta .crm-button:hover { color: var(--crm-blue); }
+
+/* Keep select semantics, keyboard navigation and optgroups. Customize the top-layer picker
+   where available, retaining the platform picker in browsers without base-select. */
+:is(.record-controls, .record-filters) .crm-select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+}
+:is(.record-controls, .record-filters) .crm-select select {
+  width: 100%;
+  min-width: 0;
+  padding: 0 32px 0 12px;
+  text-overflow: ellipsis;
+  align-self: stretch;
+}
+:is(.record-controls, .record-filters) .crm-select:hover { border-color: var(--crm-blue); }
+.record-filters--more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(212px, 30%)), 1fr));
+  padding: 4px 16px 16px;
+}
+.record-filters--more :is(.crm-select, .crm-input) { min-height: 36px; }
+.record-filters--more .crm-toolbar { min-width: 0; }
+.record-filters--more input[type="date"] { width: 100%; min-width: 0; }
+
+@supports (appearance: base-select) {
+  :is(.record-controls select, .record-filters select, select.record-picker) {
+    appearance: base-select;
+    align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+    border-radius: var(--crm-r-control);
+
+    &::picker(select) {
+      appearance: base-select;
+      min-width: min(anchor-size(width), 92vw);
+      max-width: min(360px, 92vw);
+      max-height: min(310px, 45dvh);
+      margin-block: 5px;
+      padding: 5px;
+      border: 1px solid var(--crm-border);
+      border-radius: 12px;
+      background:
+        linear-gradient(var(--crm-card) 35%, transparent) top / 100% 28px local no-repeat,
+        linear-gradient(transparent, var(--crm-card) 65%) bottom / 100% 28px local no-repeat,
+        linear-gradient(#142e5417, transparent) top / 100% 10px scroll no-repeat,
+        linear-gradient(transparent, #142e5417) bottom / 100% 10px scroll no-repeat,
+        var(--crm-card);
+      box-shadow: 0 12px 32px #142e5421, 0 2px 6px #142e540a;
+      color: var(--crm-text);
+      font: 500 13px/1.4 var(--crm-font);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      scroll-padding: 5px;
+    }
+    &::picker-icon { color: var(--crm-muted); }
+    & optgroup { padding: 0; }
+    & optgroup::before {
+      padding: 9px 10px 4px;
+      color: var(--crm-muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    & option {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      min-height: 36px;
+      border-radius: 7px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    & option::checkmark { order: 1; color: var(--crm-blue); font-weight: 800; }
+    & option:hover { background: var(--crm-page); }
+    & option:checked { background: var(--crm-blue-50); color: var(--crm-blue-ink); font-weight: 700; }
+    & option:focus-visible { outline: 2px solid var(--crm-blue); outline-offset: -2px; }
+  }
+  :is(.record-controls, .record-filters) .crm-select select { display: block; align-content: center; }
+  :is(.record-controls, .record-filters) select::picker-icon { display: none; }
+  :is(.record-controls, .record-filters) select:open + .crm-select__chevron {
+    color: var(--crm-blue);
+    transform: rotate(180deg);
+  }
+  @media (pointer: coarse) {
+    :is(.record-controls select, .record-filters select, select.record-picker) option { min-height: 44px; }
+  }
+}

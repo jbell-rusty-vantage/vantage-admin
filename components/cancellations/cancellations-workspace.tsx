@@ -160,7 +160,7 @@ export function CancellationsWorkspace() {
         onSort={(sort) => update({ sort })}
       />
 
-      <div className="crm-toolbar">
+      <div className="crm-toolbar record-filters">
         <CrmSelect
           label={copy.reasonLabel}
           value={state.reason ?? ""}

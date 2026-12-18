@@ -58,6 +58,10 @@ export const PUBLIC_ASSET_PATHS: ReadonlySet<string> = new Set([
   "/next.svg",
   "/vercel.svg",
   "/window.svg",
+  "/vantage/skyline.svg",
+  "/vantage/allied.webp",
+  "/vantage/safe-ship.webp",
+  "/vantage/mayflower.webp",
   "/vantage/vantagelogo.png",
   "/vantage/vantage-mark.png",
   // Harbor Blue dashboard artwork: source company icons and rep portraits (docs/company-logos.md).

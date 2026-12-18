@@ -4,10 +4,15 @@
  * through the list it came from, the name with its pills, a copyable Job #, the received line, then the tabs.
  * Presentational; the lead and booking pages own the data. Styles in app/styles/record-page.css.
  */
+import { icons } from "@/components/ui/crm/icons";
 import type { ReactNode } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Contact, Truck, Headset, ShieldCheck, Wallet, Users, Link2, Sheet, Fingerprint, MessageSquare, Waypoints, CircleX } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Contact, ShieldCheck, Users, Sheet, Fingerprint, Pencil } from "lucide-react";
 import { CopyJobButton, cx } from "@/components/ui/crm/primitives";
 import { recordStepLabel, type RecordStep } from "./record-nav";
+
+const sectionIcons: Record<string, typeof icons.today> = {
+  overview: icons.today, messages: icons.texts, timeline: icons.timeline, source: icons.source, edit: Pencil,
+};
 
 export type RecordTab<K extends string> = { key: K; label: string };
 
@@ -98,19 +103,22 @@ export function RecordPageFrame<K extends string>({
           {subline ? <small>{subline}</small> : null}
         </div>
         <div className="rp-tabs" role="tablist" aria-label="Record sections">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={tab.key === activeTab}
-              className={cx("rp-tab", tab.key === activeTab && "rp-tab--current")}
-              onClick={() => onTab(tab.key)}
-              data-testid={`record-tab-${tab.key}`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          {tabs.map((tab) => {
+            const Icon = sectionIcons[tab.key];
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={tab.key === activeTab}
+                className={cx("rp-tab", tab.key === activeTab && "rp-tab--current")}
+                onClick={() => onTab(tab.key)}
+                data-testid={`record-tab-${tab.key}`}
+              >
+                {Icon && <Icon size={16} aria-hidden="true" />}{tab.label}
+              </button>
+            );
+          })}
         </div>
       </header>
       <div role="tabpanel" className="rp-body" data-tab={activeTab}>
@@ -121,9 +129,9 @@ export function RecordPageFrame<K extends string>({
 }
 
 const boxIcons = {
-  contact: Contact, move: Truck, outreach: Headset, verification: ShieldCheck,
-  booking: Wallet, sales: Users, cancellation: CircleX, lead: Link2,
-  sheet: Sheet, ids: Fingerprint, sms: MessageSquare, source: Waypoints,
+  contact: Contact, move: icons.move, outreach: icons["outreach-desk"], verification: ShieldCheck,
+  booking: icons.bookings, sales: Users, cancellation: icons.cancels, lead: icons.leads,
+  sheet: Sheet, ids: Fingerprint, sms: icons.texts, source: icons.source,
 };
 
 /** One titled box of label/value lines (the mockup's `box`). */

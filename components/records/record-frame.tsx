@@ -43,7 +43,7 @@ export function SearchRow<Sort extends string>({
   children?: ReactNode;
 }) {
   return (
-    <div className="crm-toolbar" data-testid="records-search-row">
+    <div className="crm-toolbar record-filters" data-testid="records-search-row">
       <div style={{ flex: 1, minWidth: 260 }}>
         <SearchBox value={q} onSearch={onSearch} placeholder={placeholder} hint={refreshing ? RECORDS_COPY.searching : undefined} />
       </div>
@@ -66,7 +66,7 @@ export function MoreFiltersChip({ open, onToggle, label = RECORDS_COPY.moreFilte
 export function MoreFiltersCard({ children, title = RECORDS_COPY.moreFilters, testId }: { children: ReactNode; title?: string; testId?: string }) {
   return (
     <CrmCard title={title} testId={testId}>
-      <div className="crm-toolbar">{children}</div>
+      <div className="crm-toolbar record-filters record-filters--more">{children}</div>
     </CrmCard>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
+import { icons } from "@/components/ui/crm/icons";
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -9,7 +10,6 @@ import {
   Undo2,
   Eye,
   Search,
-  BookOpen,
   ImagePlus,
   ArrowLeft,
   Check,
@@ -561,7 +561,7 @@ export function Studio() {
           <div className="ws-tabs">
             {(["Research", "Fields", "Media"] as const).map((t) => (
               <button key={t} aria-pressed={t === panel} onClick={() => tab(t)}>
-                {t === "Research" && <BookOpen />}
+                {t === "Research" && <icons.research aria-hidden="true" />}
                 {t}
               </button>
             ))}

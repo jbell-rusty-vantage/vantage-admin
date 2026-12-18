@@ -1,3 +1,5 @@
+import { CompetitorMark } from "./competitor-mark";
+import { icons } from "@/components/ui/crm/icons";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, ExternalLink, ArrowUpLeft } from "lucide-react";
@@ -236,10 +238,11 @@ export function Research({
                 pin((prev) => (prev.includes(row.id) ? prev.filter((id) => id !== row.id) : [...prev, row.id]))
               }
             >
+              <icons.pin size={16} aria-hidden="true" />
               {pinned.includes(row.id) ? "Unpin" : "Pin"}
             </button>
           </div>
-          <h3>{row.topic}</h3>
+          <h3>{row.kind === "Competitor" && <CompetitorMark topic={row.topic} />}{row.topic}</h3>
           <small>
             {[
               row.market,

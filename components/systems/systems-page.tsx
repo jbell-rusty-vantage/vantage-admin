@@ -3,10 +3,11 @@
  * Owner-only Systems: live MongoDB diagnostics and locations/sheet capacity have separate URL tabs.
  * Only the selected tab mounts its readers. Database state comes exclusively from Operations.
  */
+import { icons } from "@/components/ui/crm/icons";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Database, MapPin, RefreshCw } from "lucide-react";
+import { MapPin, RefreshCw } from "lucide-react";
 import { PageHeader, ReadFailure, SkeletonLine, Tabs } from "@/components/ui/crm/primitives";
 import { fetchSystemsCapacity, fetchSystemsLocations, patchSystemsLocations, type SystemsCapacity, type SystemsLocations } from "@/lib/api/systems";
 import { queryKeys } from "@/lib/query/keys";
@@ -140,7 +141,7 @@ function SystemLocations() {
 export type SystemsTab = 'mongo' | 'locations';
 const systemsTabs = [
   { value: 'locations' as const, label: 'System locations', icon: MapPin },
-  { value: 'mongo' as const, label: 'Mongo Health', icon: Database },
+  { value: 'mongo' as const, label: 'Mongo Health', icon: icons.systems },
 ];
 
 export function SystemsPage({ tab = 'locations' }: { tab?: SystemsTab }) {

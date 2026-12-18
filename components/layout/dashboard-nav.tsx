@@ -10,18 +10,8 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BarChart3,
-  BookOpenCheck,
-  Headset,
-  LayoutDashboard,
-  ListChecks,
-  Server,
-  Settings,
-  Workflow,
-  PanelsTopLeft,
-  type LucideIcon,
-} from "lucide-react";
+import { icons } from "@/components/ui/crm/icons";
+import type { LucideIcon } from "lucide-react";
 
 export type DashboardNavKey = "today" | "leads" | "bookings" | "outreach-desk" | "automations" | "systems" | "studio" | "insights" | "setup";
 
@@ -62,23 +52,23 @@ const extraPageTitles: { href: string; title: string }[] = [
 ];
 
 export const dashboardNavItems: readonly DashboardNavItem[] = [
-  { key: "today", label: "Today", href: "/", icon: LayoutDashboard, activeFor: ["/daily"], ownerOnly: true, managerVisible: true },
-  { key: "leads", label: "Leads", href: "/leads", icon: ListChecks, activeFor: ["/leads", "/job-timeline", "/manual", "/search"] },
-  { key: "bookings", label: "Bookings", href: "/bookings", icon: BookOpenCheck, activeFor: ["/bookings", "/intakes", "/cancellations"], badge: "bookings" },
-  { key: "outreach-desk", label: "Outreach Desk", href: "/outreach-desk", icon: Headset, activeFor: ["/outreach-desk", "/sales-intelligence"], ownerOnly: true, managerVisible: true },
-  { key: "insights", label: "Insights", href: "/insights", icon: BarChart3, activeFor: ["/insights", "/analytics"] },
+  { key: "today", label: "Today", href: "/", icon: icons["today"], activeFor: ["/daily"], ownerOnly: true, managerVisible: true },
+  { key: "leads", label: "Leads", href: "/leads", icon: icons["leads"], activeFor: ["/leads", "/job-timeline", "/manual", "/search"] },
+  { key: "bookings", label: "Bookings", href: "/bookings", icon: icons["bookings"], activeFor: ["/bookings", "/intakes", "/cancellations"], badge: "bookings" },
+  { key: "outreach-desk", label: "Outreach Desk", href: "/outreach-desk", icon: icons["outreach-desk"], activeFor: ["/outreach-desk", "/sales-intelligence"], ownerOnly: true, managerVisible: true },
+  { key: "insights", label: "Insights", href: "/insights", icon: icons["insights"], activeFor: ["/insights", "/analytics"] },
   // Operations the Owner starts and approves (doc 17 Granot updates first; more Granot reads later). `/ingestion/granot`
   // redirects here, so it is not listed as an active prefix (its lifecycle sub-pages stay with Setup).
-  { key: "studio", label: "Website Studio", href: "/studio", icon: PanelsTopLeft, activeFor: ["/studio"], ownerOnly: true, group: "workspace" },
-  { key: "automations", label: "Automations", href: "/automations", icon: Workflow, activeFor: ["/automations"], ownerOnly: true, group: "workspace" },
+  { key: "studio", label: "Website Studio", href: "/studio", icon: icons["website-studio"], activeFor: ["/studio"], ownerOnly: true, group: "workspace" },
+  { key: "automations", label: "Automations", href: "/automations", icon: icons["automations"], activeFor: ["/automations"], ownerOnly: true, group: "workspace" },
   // Where every property lives and how long until the database and the Master Sheets are full (doc 11b). Owner only;
   // its own tab, not a Setup section.
-  { key: "systems", label: "Systems", href: "/systems", icon: Server, activeFor: ["/systems"], ownerOnly: true, group: "workspace" },
+  { key: "systems", label: "Systems", href: "/systems", icon: icons["systems"], activeFor: ["/systems"], ownerOnly: true, group: "workspace" },
   {
     key: "setup",
     label: "Setup",
     href: "/setup",
-    icon: Settings,
+    icon: icons.setup,
     group: "workspace",
     activeFor: ["/setup", "/operations-registry", "/granot-lifecycle", "/ingestion", "/extension", "/testimonials", "/settings"],
   },

@@ -1,11 +1,12 @@
 "use client";
 /**
  * The dashboard shell in Harbor Blue (VANTAGE-ADMIN-SPRINT-LEDGER, accepted December 16, 2026): a navy gradient
- * sidebar with the sky V mark, 40 px rows and a lighter active row, a "Workspace" group for Automations, Systems and
+ * sidebar with the blue and gold V mark, 40 px rows and a lighter active row, a "Workspace" group for Automations, Systems and
  * Setup, the environment chip and the ⌘K record search at its top, the signed-in identity at its foot; a slim topbar with the page title and the connection freshness chips; a
  * phone-width bottom tab bar. `data-ui="crm"` on the root (and mirrored onto <html> while mounted, for portals) turns
  * the shared theme on for everything inside.
  */
+import { VantageMark } from "@/components/brand/brand-logo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
@@ -106,15 +107,6 @@ function IdentityMenu({ email, role, collapsed }: { email: string; role: Dashboa
   );
 }
 
-/** The Harbor Blue V mark: a sky-blue chevron with a white keystone, drawn for the navy sidebar. */
-function BrandMark() {
-  return (
-    <svg className="crm-brand__mark" viewBox="0 0 32 30" aria-hidden="true">
-      <path fill="var(--crm-nav-mark)" d="M0 3h8l8 15L24 3h8L18 28h-4Z" />
-      <path fill="#fff" d="M11 3h10l-5 10Z" />
-    </svg>
-  );
-}
 
 function SidebarBody({
   adminRole,
@@ -137,7 +129,7 @@ function SidebarBody({
     <>
       <div className="crm-sidebar__top">
         <Link href="/" className="crm-brand" aria-label="Vantage Movers admin, home">
-          <BrandMark />
+          <VantageMark dark className="crm-brand__mark" />
           <span className="crm-brand__word">
             <span className="crm-brand__name">Vantage</span>
           </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { icons } from "@/components/ui/crm/icons";
 import { SheetWriteReceipt } from "@/components/records/sheet-write-receipt";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -8,7 +9,7 @@ import { bookingPageHref } from "@/components/operational/record-href";
 import { listQuery, tabFromPanel } from "@/components/records/record-nav";
 import { rememberListScroll, useRestoreListScroll } from "@/components/records/list-scroll";
 import { useBookingPipeline } from "./use-booking-pipeline";
-import { Ban, CalendarCheck, HandCoins, Plus, Wallet } from "lucide-react";
+import { Ban, HandCoins, Plus } from "lucide-react";
 import { useDashboardRole } from "@/components/layout/dashboard-role-context";
 import { DeleteConfirmationDialog } from "@/components/operational/operational-actions";
 import { SheetContainsPanel } from "@/components/operational/sheet-contains-panel";
@@ -200,14 +201,14 @@ export function BookingsWorkspace() {
 
       <div className="crm-summary-row">
         <SummaryCard
-          icon={CalendarCheck}
+          icon={icons.bookings}
           tone="green"
           title={copy.summaryBookings}
           value={formatCount(totals.count)}
           testId="bookings-summary-total"
         />
         <SummaryCard
-          icon={Wallet}
+          icon={icons.finance}
           tone="blue"
           title={copy.summaryBinder}
           value={moneyValue(totals.binder)}
@@ -221,7 +222,7 @@ export function BookingsWorkspace() {
           testId="bookings-summary-deposits"
         />
         <SummaryCard
-          icon={Ban}
+          icon={icons.cancels}
           tone="red"
           title={copy.summaryCancelled}
           value={formatCount(totals.cancelled)}

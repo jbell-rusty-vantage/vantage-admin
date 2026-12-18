@@ -6,9 +6,10 @@
  * `PulseView` is pure over its props (the container `PulseTab` owns the queries), so it renders the same in tests as
  * in the browser. A pending value reads "…", a failed read says so, and nothing falls back to another count.
  */
+import { icons } from "@/components/ui/crm/icons";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, Check, Headset } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { useTeam } from "@/components/outreach-desk/data/use-desk-reads";
 import { Person, ReadFailure, SkeletonLine } from "@/components/ui/crm";
 import { SourceCompanyName } from "@/components/ui/crm/source-company-name";
@@ -42,10 +43,17 @@ export type PulseViewProps = {
   teamYesterday: SalesOutreachTeamDto | undefined;
 };
 
+const DeskIcon = icons["outreach-desk"];
+const metricIcons = {
+  leads: icons.leads, bookings: icons.bookings, cancellations: icons.cancels,
+  texts: icons.texts, spend: icons.finance, toFinish: icons.finish,
+};
+
 function Tile({ tile }: { tile: PulseTile }) {
+  const Icon = metricIcons[tile.key];
   const body = (
     <>
-      <span className="tp-label">{tile.label}</span>
+      <span className="tp-label"><Icon aria-hidden="true" size={16} />{tile.label}</span>
       <span className="tp-value">
         <strong>{tile.value}</strong>
         {tile.delta ? (
@@ -80,7 +88,7 @@ function DeskRow({ team, teamError, summary }: { team: SalesOutreachTeamDto | un
   return (
     <section className="tp-card tp-desk" aria-labelledby="tp-desk-title" data-testid="pulse-desk">
       <h2 id="tp-desk-title">
-        <Headset aria-hidden="true" />
+        <DeskIcon aria-hidden="true" />
         {d.title}
       </h2>
       <div className="tp-queues">

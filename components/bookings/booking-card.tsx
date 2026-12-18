@@ -1,8 +1,9 @@
 "use client";
 
+import { icons } from "@/components/ui/crm/icons";
 import Link from "next/link";
 import type { KeyboardEvent, MouseEvent } from "react";
-import { Check, Link2, X } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { canConnectBookingToLead } from "./booking-stored-lead";
 import { BOOKINGS_CONNECT_COPY } from "./bookings-copy";
 import { verdictChip } from "@/components/leads/lead-card-model";
@@ -101,7 +102,7 @@ export function BookingCard({ item, active = false, allowConnect = false, select
             <input type="checkbox" checked={selected} onChange={(event) => onToggleSelect?.(id, event.target.checked)} aria-label={copy.card.selectLabel(name)} />
           </label>
         ) : (
-          <IconBadge icon={cancelled ? X : Check} tone={bookingTone(item)} />
+          <IconBadge icon={cancelled ? icons.cancels : icons.bookings} tone={bookingTone(item)} />
         )}
         <div className="record-tile__identity">
           <div className="crm-record__line crm-record__line--top">

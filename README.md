@@ -2,6 +2,8 @@
 
 The Next.js dashboard for Leads, Bookings, Cancellations, Outreach, reporting, and Owner setup. Start at the [implementation map](docs/implementation-map.md) to trace a page or action to its component, browser client, server handler and upstream service.
 
+See [sign-in and dashboard visuals](docs/implementation-map.md#sign-in-and-dashboard-visuals) for the shared icon registry, local Studio marks, filter controls and browser checks.
+
 ## Local development
 
 Use Node 24 and pnpm 10.13.1, matching CI. Copy the example configuration to `.env.local` and supply your local Admin auth database, app secrets and upstream URLs. Use an isolated upstream for testing mutations. See the [environment inventory](docs/knowledge/environment.md).

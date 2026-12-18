@@ -686,7 +686,7 @@ export function BookingReconciliationDashboard() {
                   onChange={(event) =>
                     updateQueueFilter("status", event.target.value as QueueFilters["status"])
                   }
-                  className="flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                  className="record-picker flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                 >
                   {statusOptions.map((option) => (
                     <option key={option.label} value={option.value}>
@@ -705,7 +705,7 @@ export function BookingReconciliationDashboard() {
                       event.target.value as QueueFilters["origin"],
                     )
                   }
-                  className="flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                  className="record-picker flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                 >
                   <option value="">{BOOKING_RECONCILIATION_COPY.allOrigins}</option>
                   <option value="employee_booking">
@@ -726,7 +726,7 @@ export function BookingReconciliationDashboard() {
                   onChange={(event) =>
                     updateQueueFilter("reason", event.target.value as QueueFilters["reason"])
                   }
-                  className="flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                  className="record-picker flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                 >
                   {reasonOptions.map((option) => (
                     <option key={option.label} value={option.value}>
@@ -750,7 +750,7 @@ export function BookingReconciliationDashboard() {
                   onChange={(event) =>
                     updateQueueFilter("lead_source_company", event.target.value)
                   }
-                  className="flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                  className="record-picker flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                 >
                   <option value="">All source companies</option>
                   {(sourceCompaniesQuery.data ?? []).map((company) => (
@@ -792,7 +792,7 @@ export function BookingReconciliationDashboard() {
                   id="queue-limit"
                   value={filters.limit}
                   onChange={(event) => updateQueueFilter("limit", event.target.value)}
-                  className="flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                  className="record-picker flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                 >
                   {limitOptions.map((option) => (
                     <option key={option} value={option}>
@@ -1231,7 +1231,7 @@ export function BookingReconciliationDashboard() {
                             lead_model: (event.target.value || undefined) as BookingLeadModel | undefined,
                           }))
                         }
-                        className="flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                        className="record-picker flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                       >
                         <option value="">Any model</option>
                         <option value="FormLead">Form Lead</option>

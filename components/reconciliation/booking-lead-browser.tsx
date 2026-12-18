@@ -420,7 +420,7 @@ function Select({
       id={id}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+      className="record-picker flex h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
     >
       {children}
     </select>
