@@ -24,8 +24,8 @@ export function proxyForwardHeaders(incoming: Headers, admin: TrustedAdminIdenti
   }
   const granot = /^api\/v1\/admin\/granot-lifecycle\/(?:booking-cases\/[^/?]+\/(?:confirm-booking|create-referral-booking|update-booking|no-action|confirm-cancellation)|release-cases\/[^/?]+\/(?:confirm-cancellation|update-booking|no-action)|discrepancies\/[^/?]+\/(?:re-evaluate|correct-record-link|no-action))(?:\?|$)/.test(path);
   const write = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(method);
-  // Desk commands need the browser's Idempotency-Key (every desk write requires one on the server).
-  if (granot || ((isCsiPath(path) || isOutreachDeskPath(path)) && write)) {
+  const connectLead = method === 'POST' && /^api\/v1\/admin\/bookings\/[^/?]+\/connect-lead(?:\?|$)/.test(path);
+  if (connectLead || granot || ((isCsiPath(path) || isOutreachDeskPath(path)) && write)) {
     const key = incoming.get('idempotency-key');
     if (key) headers.set('idempotency-key', key);
   }

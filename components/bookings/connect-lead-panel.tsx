@@ -21,11 +21,11 @@ import {
 } from "@/components/granot-lifecycle/candidate-lead-facts";
 import { isSameCandidate } from "@/components/granot-lifecycle/lead-candidate-browser";
 import {
-  connectBookingToLead,
   fetchConnectLeadCandidates,
   type GranotLeadModel,
   type GranotLifecycleCandidateItem,
 } from "@/lib/api/granotLifecycle";
+import { useConnectBooking } from "./use-connect-booking";
 import { getRecordId, type AdminRecord } from "@/lib/api/admin";
 import { queryKeys } from "@/lib/query/keys";
 import { invalidateGranotLifecycleCommandViews } from "@/lib/query/granotLifecycle";
@@ -54,10 +54,11 @@ export function ConnectLeadPanel({
     enabled: Boolean(applied.q),
   });
 
+  const connectBooking = useConnectBooking();
   const connect = useMutation({
     mutationFn: () => {
       if (!selected) throw new Error("Select a lead first.");
-      return connectBookingToLead(
+      return connectBooking(
         bookingId,
         {
           expected_booking_revision: Number(record.domain_revision ?? 0),
@@ -66,23 +67,16 @@ export function ConnectLeadPanel({
             ? { out_of_scope_override_reason: overrideReason.trim() }
             : {}),
         },
-        crypto.randomUUID(),
       );
     },
     async onSuccess(result) {
       const ownerNotice = result.owner_notice ?? BOOKINGS_CONNECT_COPY.success;
       setNotice(ownerNotice);
-      await Promise.all([
-        invalidateGranotLifecycleCommandViews(queryClient, {
-          bookingId,
-          jobNo: typeof record.job_no === "string" ? record.job_no : undefined,
-          lead: selected
-            ? { model: selected.lead_ref.model, id: selected.lead_ref.id }
-            : undefined,
-        }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.details.resource("booked-leads", bookingId) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.lists.resource("booked-leads") }),
-      ]);
+      await invalidateGranotLifecycleCommandViews(queryClient, {
+        bookingId: result.booking_id,
+        jobNo: typeof record.job_no === "string" ? record.job_no : undefined,
+        lead: result.lead_ref,
+      });
       onConnected?.(ownerNotice, result);
     },
   });

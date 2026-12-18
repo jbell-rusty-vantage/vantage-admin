@@ -23,8 +23,8 @@ export async function invalidateGranotLifecycleCommandViews(
     queryClient.invalidateQueries({
       queryKey: [...queryKeys.granotLifecycle.all, "cases"],
     }),
-    queryClient.invalidateQueries({ queryKey: [...queryKeys.lists.all, "bookings"] }),
-    queryClient.invalidateQueries({ queryKey: [...queryKeys.lists.all, "cancellations"] }),
+    // The workspaces, filtered resource lists and booking pickers use different list keys.
+    queryClient.invalidateQueries({ queryKey: queryKeys.lists.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all }),
     queryClient.invalidateQueries({ queryKey: queryKeys.catalog.all }),
   ];

@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchAdminDetail, fetchAdminList, getRecordId, type AdminRecord } from "@/lib/api/admin";
-import { connectBookingToLead } from "@/lib/api/granotLifecycle";
+import { useConnectBooking } from "@/components/bookings/use-connect-booking";
 import { fetchLeadSourceCompanies } from "@/lib/api/sourceCompanies";
 import { queryKeys } from "@/lib/query/keys";
 import { invalidateGranotLifecycleCommandViews } from "@/lib/query/granotLifecycle";
@@ -137,7 +137,10 @@ export function ConnectBookingSection() {
   const appliedLeadChannel = appliedLead
     ? findSourceChoice(sourceChoices, appliedLead.source_granularity_key)?.channel
     : undefined;
-  const leadResources = appliedLead ? leadSearchResources(appliedLead, appliedLeadChannel) : [];
+  const leadResources = useMemo(
+    () => appliedLead ? leadSearchResources(appliedLead, appliedLeadChannel) : [],
+    [appliedLead, appliedLeadChannel],
+  );
   const formLeadFilters = appliedLead ? leadSearchFilters(appliedLead, "form-leads") : null;
   const callLeadFilters = appliedLead ? leadSearchFilters(appliedLead, "call-leads") : null;
   const formLeadList = useQuery({
@@ -172,35 +175,29 @@ export function ConnectBookingSection() {
   const canConnectSelectedBooking = selectedBooking ? canConnectBookingToLead(selectedBooking) : false;
   const bookingsFoundElsewhere = (bookingExplain.data?.items ?? []).length > 0;
 
+  const connectBooking = useConnectBooking();
   const connect = useMutation({
     mutationFn: () => {
       if (!selectedBookingId || !selectedBooking || !selectedLead) {
         throw new Error(MANUAL_COPY.needBoth);
       }
-      return connectBookingToLead(
+      return connectBooking(
         selectedBookingId,
         {
           expected_booking_revision: Number(selectedBooking.domain_revision ?? 0),
           selected_lead: { lead_model: selectedLead.kind, lead_id: selectedLead.id },
           ...(overrideReason.trim() ? { out_of_scope_override_reason: overrideReason.trim() } : {}),
         },
-        crypto.randomUUID(),
       );
     },
     async onSuccess(result) {
       const ownerNotice = result.owner_notice ?? MANUAL_COPY.connectSuccess;
       setNotice(ownerNotice);
-      await Promise.all([
-        invalidateGranotLifecycleCommandViews(queryClient, {
-          bookingId: selectedBookingId,
-          jobNo: selectedBooking && typeof selectedBooking.job_no === "string" ? selectedBooking.job_no : undefined,
-          lead: selectedLead ? { model: selectedLead.kind, id: selectedLead.id } : undefined,
-        }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.details.resource("booked-leads", selectedBookingId ?? "") }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.lists.resource("booked-leads") }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.lists.resource("form-leads") }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.lists.resource("call-leads") }),
-      ]);
+      await invalidateGranotLifecycleCommandViews(queryClient, {
+        bookingId: result.booking_id,
+        jobNo: selectedBooking && typeof selectedBooking.job_no === "string" ? selectedBooking.job_no : undefined,
+        lead: result.lead_ref,
+      });
       setSelectedBookingId(undefined);
       setSelectedLead(undefined);
       setOverrideReason("");
@@ -218,7 +215,9 @@ export function ConnectBookingSection() {
         <p className="mt-1 text-sm text-muted-foreground">{MANUAL_COPY.connectHint}</p>
       </div>
       {notice ? <FeedbackMessage tone="success">{notice}</FeedbackMessage> : null}
-      {notice && connect.isSuccess ? <SaveSheetReceipt result={connect.data} /> : null}
+      {notice && connect.isSuccess ? (
+        <SaveSheetReceipt result={connect.data} record={{ entityModel: "BookedLead", entityId: connect.data.booking_id }} />
+      ) : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-4 rounded-md border p-4">
           <h3 className="text-sm font-semibold text-navy">{MANUAL_COPY.findBookingTitle}</h3>
