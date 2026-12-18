@@ -6,6 +6,7 @@
 @import "./styles/record-page.css";
 @import "./styles/record-list.css";
 @import "./styles/today.css";
+@import "./styles/workspaces.css";
 
 :root {
   /*

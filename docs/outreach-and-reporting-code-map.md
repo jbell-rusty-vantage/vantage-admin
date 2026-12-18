@@ -60,7 +60,7 @@ Pool is a filter in [My work](../components/outreach-desk/views/my-view.tsx) and
 | --- | --- |
 | `tab=money` or `tab=team` | `/?tab=finance` or `/#sales-reps` respectively |
 | `tab=operations` with `lane=lead`, `booking` or `cancellation` | `/leads`, `/bookings` or `/bookings/cancellations` |
-| `lane=granot`, `sheet_sync` or `exception` on Operations | `/intakes`, `/bookings/sheet-queue` or `/systems` |
+| `lane=granot`, `sheet_sync` or `exception` on Operations | `/intakes`, `/systems?tab=sheets` or `/systems` |
 | Operations without a recognized lane | `/` (Pulse) |
 
 [`PulseTab`](../components/today/pulse-view.tsx) calls [`fetchTodaySummary`](../lib/api/todaySummary.ts) once a minute while visible and uses two Desk `useTeam` reads for current and previous goal days. [`useSidebarBadges`](../components/layout/use-sidebar-badges.ts) shows only a positive Owner **Bookings** badge. It shares `queryKeys.granotLifecycle.health()` and [`newBookingCount`](../lib/api/bookingsToFinish.ts) with Bookings to finish. [`fetchGranotLifecycleHealth`](../lib/api/granotLifecycle.ts) reads `GET /api/v1/admin/granot-lifecycle/operations/health`. Count only `open_cases` with `kind=booking` and mode `create_missing_booking` or `create_referral_booking`. Unassigned leads and update cases are excluded. [Today routing checks](../tests/today-url.test.ts) · [Navigation tests](../tests/dashboard-nav.test.ts)
@@ -84,6 +84,8 @@ The [dashboard shell](../components/layout/dashboard-shell.tsx) mounts one [`Dai
 Explicit Load earlier uses `/events`. Operations supplementary reads use five-minute `/goal-summary` (Owner and Manager) and `/lead-spend-summary` (Owner), under `/api/v1/admin/daily-operations`. Owner Pulse spend uses `GET /api/v1/admin/today/summary`. See the [Daily Operations read guide](daily-operations-efficiency.md) for lifecycle and access details.
 
 ## Insights → Analytics
+
+The default Insights experience uses [the grouped period and report flows](grouped-workspaces.md). Detailed analytics retains the earlier URL filters, Reviews, Team and Bookings views described below.
 
 Owner and Admin open `/insights` at [`app/(dashboard)/insights/page.tsx`](../app/%28dashboard%29/insights/page.tsx). [`next.config.ts`](../next.config.ts) maps older `/analytics` links, including Geography and Text to booked to Sources, and Receiver Agents to Team. [`lib/insights/url.ts`](../lib/insights/url.ts) owns the tab, Sources basis and compare selection, and delegates period, comparison dates and source filters to [`lib/api/insights.ts`](../lib/api/insights.ts).
 

@@ -5,6 +5,7 @@
  * / Logs links only where they exist (the extension's code link carries "personal account"). The Owner's inline
  * Edit form PATCHes only what changed and shows the server's own validation sentence.
  */
+import { Product, extensionListing } from "../workspaces/shared";
 import { useState } from "react";
 import { Check, Copy, Download, ExternalLink, Pencil } from "lucide-react";
 import { formatRelative } from "@/components/ui/crm/format";
@@ -73,7 +74,7 @@ function LocationRow({ location, copied, onCopy }: { location: SystemsLocation; 
   return (
     <li className="sy-location" data-testid={`systems-location-${location.key}`}>
       <div className="sy-location__name">
-        <strong>{location.label}</strong>
+        <strong>{location.key==="extension"?<Product name="extension"/>:location.key.startsWith("master_")?<Product name="sheets"/>:null} {location.label}</strong>
       </div>
       <div className="sy-location__where">
         {hasLink ? (
@@ -96,7 +97,7 @@ function LocationRow({ location, copied, onCopy }: { location: SystemsLocation; 
       </div>
       <div className="sy-location__actions">
         {hasLink && location.action === "install" ? (
-          <a className="crm-button crm-button--primary sy-action" href={location.url} target="_blank" rel="noopener noreferrer" aria-label={copy.installLabel(location.label)}>
+          <a className="crm-button crm-button--primary sy-action" href={extensionListing} target="_blank" rel="noopener noreferrer" aria-label={copy.installLabel(location.label)}>
             <Download aria-hidden="true" width={15} height={15} />
             {copy.install}
           </a>

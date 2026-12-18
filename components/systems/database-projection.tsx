@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Database } from 'lucide-react';
+import { Product } from "../workspaces/shared";
 import { fetchSystemsCapacity, type DatabaseCapacity } from '@/lib/api/systems';
 import { fetchMongoSummary, mongoHealthKeys } from '@/lib/api/mongoHealth';
 import { queryKeys } from '@/lib/query/keys';
@@ -40,7 +40,7 @@ export function DatabaseStorageCard() {
   const storage = data?.storage.status === 'available' ? data.storage.value : null;
   const percentage = storage?.diskUsedBytes != null && storage.diskTotalBytes ? storage.diskUsedBytes / storage.diskTotalBytes * 100 : null;
   return <section className="crm-card sy-card" data-testid="systems-database-storage">
-    <header className="sy-card__head"><h2 className="sy-card__title"><Database size={18} aria-hidden="true" /> Database (MongoDB Atlas)</h2><Link className="crm-link" href="/systems?tab=mongo">Open Mongo Health</Link></header>
+    <header className="sy-card__head"><h2 className="sy-card__title"><Product name="mongo"/> Database (MongoDB Atlas)</h2><Link className="crm-link" href="/systems?tab=mongo">Open Mongo Health</Link></header>
     {summary.isPending ? <p className="sy-muted" role="status">Reading current disk usage…</p> : null}
     {percentage != null ? <p className="sy-projection__usage">{percentage.toFixed(1)}% used · {formatBytes(storage?.diskUsedBytes)} of {formatBytes(storage?.diskTotalBytes)} on the selected node{data ? ` · Checked ${checkedTime(data.sampledAt)} ET` : ''}</p> : !summary.isPending ? <p className="sy-muted">Current disk usage is unavailable.</p> : null}
     {summary.isError ? <p role="alert" className="sy-muted">Live database readings could not be refreshed.{data ? ' The last successful reading is shown.' : ''}</p> : null}

@@ -5,7 +5,6 @@
  * lives in the URL (`?period&compare&from&to&sources&tab&basis&cmp`, `lib/insights/url.ts`), so any view can be
  * bookmarked or shared.
  */
-import { icons } from "@/components/ui/crm/icons";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchInsightsAnalytics, insightsSearchParams, type InsightsAnalyticsReport, type InsightsQuery } from "@/lib/api/insights";
@@ -57,19 +56,14 @@ function TabSkeleton({ tab }: { tab: AnalyticsTab }) {
   );
 }
 
-const tabIcons = {
-  overview: icons.insights, sources: icons.source, team: icons["outreach-desk"],
-  bookings: icons.bookings, reviews: icons.research,
-};
 
 function SubTabs({ value, onChange }: { value: AnalyticsTab; onChange: (tab: AnalyticsTab) => void }) {
   return (
     <div className="ia-subtabs" role="tablist" aria-label="Analytics views">
       {ANALYTICS_TABS.map((tab) => {
-        const Icon = tabIcons[tab];
         return (
           <button key={tab} type="button" role="tab" className="ia-subtab" aria-selected={tab === value} data-tab={tab} onClick={() => onChange(tab)}>
-            <Icon size={16} className="mr-1.5 inline" aria-hidden="true" />{ANALYTICS_TAB_LABELS[tab]}
+            {ANALYTICS_TAB_LABELS[tab]}
           </button>
         );
       })}

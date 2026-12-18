@@ -38,7 +38,7 @@ export const SHEET_RECEIPT_COPY = {
   created: ["Sheet job created", "Waiting for the sheet worker."],
   in_process: ["Writing to the sheet…", "The sheet worker has this job."],
   written: ["Written to the sheet", "The write finished. A row check confirms where the row is."],
-  failed: ["Sheet write failed", "The record is saved. No need to save again. The Owner can retry from Systems."],
+  failed: ["Sheet write failed", "The record is saved. No need to save again. See Systems for job details."],
   unknown: ["Sheet status unknown", "The write is still pending after five minutes. The record is saved. Check again later."],
   disabled: ["Sheet sync is off", "The record is saved. Sheet sync is turned off on the server."],
   untracked: ["No sheet job found", "The record is saved. This record has no tracked sheet write."],
@@ -55,7 +55,7 @@ export const SHEET_RECEIPT_COPY = {
   job: (id: string) => `Job ${id.slice(-6)}`,
   row: (tab: string, row: number | null) => (row ? `${tab} · Row ${row.toLocaleString("en-US")}` : `${tab} · Row not recorded yet`),
   bookingRow: (text: string) => `Booking · ${text}`,
-  verify: "Verify row",
+  verify: "Verify row and linked fields",
   verifying: "Checking the sheet…",
   verifyNote: "Row presence alone doesn’t confirm each value.",
   verifyFailed: "The row check didn’t finish. The write is unaffected. Try again.",
@@ -78,6 +78,7 @@ function rowLines(targets: readonly RecordSheetTarget[]): string[] {
     .filter((target) => target.tab_name)
     .map((target) => {
       const text = SHEET_RECEIPT_COPY.row(target.tab_name!, target.status === "synced" ? target.row_number : null);
+      if (target.target?.startsWith("source_")) return "Source company · " + text;
       return target.record === "booking" ? SHEET_RECEIPT_COPY.bookingRow(text) : text;
     });
 }
@@ -130,7 +131,10 @@ export function jobRecordLines(records: readonly SheetJobRecord[]): string[] {
       lines.push(`${label} · ${SHEET_RECEIPT_COPY.removal}`);
       continue;
     }
-    const written = record.rows.filter((row) => row.tab_name && row.status === "synced" && row.row_number);
+    const written = record.rows.filter((row) => !row.target?.startsWith("source_") && row.tab_name && record.expected_tabs.includes(row.tab_name) && row.status === "synced" && row.row_number);
+    for (const source of record.rows.filter(row => row.target?.startsWith("source_"))) {
+      lines.push(label+" · Source company · "+source.tab_name+" · "+(source.status ?? "No saved write status"));
+    }
     const tabs = new Set(written.map((row) => row.tab_name!));
     for (const row of written) lines.push(`${label} · ${SHEET_RECEIPT_COPY.row(row.tab_name!, row.row_number)}`);
     for (const tab of record.expected_tabs) if (!tabs.has(tab)) lines.push(`${label} · ${SHEET_RECEIPT_COPY.waiting(tab)}`);
@@ -140,7 +144,7 @@ export function jobRecordLines(records: readonly SheetJobRecord[]): string[] {
 
 /**
  * Receipt for a save that named its jobs (`sheet_sync`). `read` is the job-status answer; a job missing from it
- * was retired after syncing, so it counts as written and `fallback` (the record's own status) supplies its rows.
+ * cannot establish delivery. `fallback` (the record's own status) supplies its rows.
  */
 export function saveReceiptView(
   save: SaveSheetSync,
@@ -159,11 +163,14 @@ export function saveReceiptView(
   if (read.mode !== "queued") return base("gray", copy.notTrackedMode, steps("saved"));
 
   const found = save.jobs.map((ref) => read.jobs.find((job) => job.id === ref.job_id));
-  const stages = found.map((job) => job?.stage ?? "written");
+  const stages = found.map((job) => job?.stage ?? "not_tracked");
   const rows = [
     ...jobRecordLines(found.flatMap((job) => job?.records ?? [])),
     ...(found.some((job) => !job) && fallback ? rowLines(fallback.targets) : []),
   ];
+  if (found.some(job => !job) && !stages.includes("failed")) {
+    return base("gray", ["Job receipt unavailable", "Saved positions are historical. Verify fields to check current values."], steps("saved"), rows);
+  }
   switch (combinedStage(stages)) {
     case "written":
       return base("green", copy.written, steps("written"), rows);

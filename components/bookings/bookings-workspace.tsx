@@ -1,5 +1,6 @@
 "use client";
 
+import { ConnectBookingEntry } from "@/components/manual/connect-booking-entry";
 import { icons } from "@/components/ui/crm/icons";
 import { SheetWriteReceipt } from "@/components/records/sheet-write-receipt";
 import Link from "next/link";
@@ -49,6 +50,8 @@ function withCurrent(options: readonly { value: string; label: string }[], curre
   return list;
 }
 
+export const bookingSummaryMoney = (value: number | null) => value === null ? "—" : formatMoney(value);
+
 export function BookingsWorkspace() {
   const copy = BOOKINGS_COPY;
   const searchParams = useSearchParams();
@@ -79,7 +82,7 @@ export function BookingsWorkspace() {
   const router = useRouter();
   const listSearch = listQuery(searchParams ?? new URLSearchParams());
   useEffect(() => {
-    if (state.record) router.replace(bookingPageHref(state.record, listSearch, state.connect ? "overview" : tabFromPanel(state.panel)));
+    if (state.record) router.replace(bookingPageHref(state.record, state.connect ? listSearch + (listSearch ? "&" : "?") + "connect=1" : listSearch, state.connect ? "overview" : tabFromPanel(state.panel)));
   }, [state.record, state.panel, state.connect, listSearch, router]);
   useRestoreListScroll(`/bookings${listSearch}`, items.length > 0);
   const openBooking = (item: AdminRecord, panel?: string) => {
@@ -105,15 +108,17 @@ export function BookingsWorkspace() {
   const hasFilters = chips.length > 0 || Boolean(state.q);
   const clearAll = () => update(CLEAR_ALL);
 
-  const moneyValue = (value: number | null) => (value !== null ? formatMoney(value, { cents: true }) : "—");
 
   return (
     <div className="crm-page record-list" style={{ padding: 0 }} data-testid="bookings-workspace">
+      {isOwner && searchParams.get("connect") === "1" && !state.record && <ConnectBookingEntry />}
+      {isOwner && searchParams.get("pending") === "1" && <p role="status">The reconciliation workbench is closed. Pending cases and their write locks remain in place for follow-up.</p>}
       <PageHeader
         title={copy.title}
         help={copy.help}
         right={
           <>
+            {role === "admin" && <Link href="/bookings/sheet-queue" className="crm-link">Sheet queue</Link>}
             {isOwner ? <VerifyToggleButton verify={verify} /> : null}
             <Link href="/bookings/new" className="crm-button crm-button--primary">
               <Plus aria-hidden="true" width={16} height={16} />
@@ -211,14 +216,14 @@ export function BookingsWorkspace() {
           icon={icons.finance}
           tone="blue"
           title={copy.summaryBinder}
-          value={moneyValue(totals.binder)}
+          value={bookingSummaryMoney(totals.binder)}
           testId="bookings-summary-binder"
         />
         <SummaryCard
           icon={HandCoins}
           tone="blue"
           title={copy.summaryDeposits}
-          value={moneyValue(totals.deposit)}
+          value={bookingSummaryMoney(totals.deposit)}
           testId="bookings-summary-deposits"
         />
         <SummaryCard

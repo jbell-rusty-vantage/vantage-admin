@@ -18,7 +18,7 @@ export const SETUP_COPY = {
     "transportation-pricing": { label: "Transportation pricing", purpose: "Set your transportation rates and choose when agents can use them." },
     "lead-sources": { label: "Lead sources", purpose: "Who sends me leads, and how do they arrive." },
     "lead-costs": { label: "Lead costs", purpose: "What do I pay per lead." },
-    people: { label: "People & access", purpose: "Who works here, and what can they open." },
+    people: { label: "Agents & access", purpose: "Who works here, and what can they open." },
     merchants: { label: "Merchants", purpose: "Merchants that take deposits." },
     carriers: { label: "Carriers", purpose: "Moving carriers for tariff work." },
     connections: { label: "Connections & health", purpose: "Granot · RingCentral · Google Sheets." },

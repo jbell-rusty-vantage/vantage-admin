@@ -37,7 +37,7 @@ function EditButton({ label, name, onClick }: { label: string; name: string; onC
 
 const NotLoaded = () => <span className="su-quiet">{c.notLoaded}</span>;
 
-export function PersonCard({ person, loaded, readOnly, selected = false, onEdit }: { person: Person; loaded: PeopleModel["loaded"]; readOnly: boolean; selected?: boolean; onEdit: (edit: PersonEdit) => void }) {
+export function PersonCard({ person, portrait, loaded, readOnly, selected = false, onEdit }: { person: Person; portrait?:ReactNode; loaded: PeopleModel["loaded"]; readOnly: boolean; selected?: boolean; onEdit: (edit: PersonEdit) => void }) {
   const { agent, user, extensionUser, accounts } = person;
   const name = agent.name;
   const roleWord = user ? (c.roleWord[user.role] ?? user.role) : null;
@@ -47,7 +47,7 @@ export function PersonCard({ person, loaded, readOnly, selected = false, onEdit 
     <article className={selected ? "crm-card crm-card--selected pp-card" : "crm-card pp-card"} id={`person-${agent.id}`} data-testid="person-card" aria-label={name}>
       <div className="crm-card__head">
         <span className="pp-head">
-          <Avatar name={name} size="lg" />
+          {portrait ?? <Avatar name={name} size="lg" />}
           <h3 className="crm-card__title">{name}</h3>
         </span>
         <span className="pp-pills">

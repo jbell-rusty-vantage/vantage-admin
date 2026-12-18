@@ -36,7 +36,7 @@ const cancellation: AdminRecord = {
   notes: "Customer found a cheaper local mover and asked for the deposit back.\nSecond line.",
   lead_model: "FormLead",
   lead_ref: { _id: "507f1f77bcf86cd799439031" },
-  sheet_sync: [{ status: "pending" }],
+  sheet_sync: [{ status: "pending", target: "master_cancelled" }],
   booked_lead: {
     _id: "507f1f77bcf86cd799439041",
     deposit_amount: 578,
@@ -116,7 +116,7 @@ test("cancellation card: red cross and the doc 03 zones", () => {
   assert.match(html, /\$2,410\.00/);
   assert.match(html, /Stripe · recorded by Rusty/);
   assert.match(html, /title="Customer found a cheaper local mover and asked for the deposit back\.\nSecond line\."/);
-  assert.match(html, /Master Cancelled · pending/);
+  assert.match(html, /Master Booked → Cancelled Deals · pending/);
   assert.match(html, /href="\/bookings\/507f1f77bcf86cd799439041"/);
   assert.match(html, /href="\/leads\/form\/507f1f77bcf86cd799439031"/);
 });

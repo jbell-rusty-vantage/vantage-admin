@@ -110,6 +110,14 @@ export function canBook(item: AdminRecord): boolean {
 
 /** The Verify in Master Sheet verdict as an evidence chip (the icon comes from the chip state). */
 export function verdictChip(item: SheetContainsItem): { state: EvidenceState; text: string; title?: string } {
+  if (item.live) {
+    const {outcome,targets,checked_at} = item.live;
+    const target = targets.find(t=>t.model===item.entity_model && t.id===item.id);
+    const issue=targets.find(t=>t.status!=="Verified" && t.status!=="Skipped");
+    const t=issue??target;
+    const stamp = new Date(checked_at).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"short",timeStyle:"medium"});
+    return {state:issue?"bad":outcome==="Verified"?"ok":"none",text:[t?.workbook+" → "+(t?.tab||t?.model),t?.rows.length?"Row "+t.rows.join(", "):null,t?.status,t?.fields.join(", "),stamp+" ET"].filter(Boolean).join(" · ")};
+  }
   const expected = item.expected_tabs.join(", ");
   const found = item.found[0];
   switch (item.verdict) {

@@ -76,7 +76,7 @@ export const BOOKING_RECORD_COPY = {
   notes: "Notes",
   openCancellation: "Open cancellation",
   sheet: "Sheet evidence",
-  cancelNote: "Cancellation also flags the booking and any linked lead. Row presence alone does not verify the flag.",
+  cancelNote: "Verify in Master Sheet checks the cancellation, refund, booking and any linked lead together.",
   lead: "Lead",
   openLead: "Open linked lead",
   referral: "Referral · No attached lead",
@@ -160,7 +160,7 @@ export function BookingRecordSections({
             {c.recordCancellation}
           </Link>
         ) : null}
-        <Link className="crm-link" href="/bookings/sheet-queue">
+        <Link className="crm-link" href={isOwner?"/systems?tab=sheets":"/bookings/sheet-queue"}>
           {c.sheetQueue} →
         </Link>
       </div>
@@ -210,7 +210,7 @@ export function BookingRecordSections({
         ) : null}
         <RecordBox title={c.sheet} icon="sheet" testId="booking-record-sheet" wide={!cancelled}>
           <LeadSheetProof record={record} model="BookedLead" canVerify={isOwner} />
-          {cancelled ? <small>{c.cancelNote}</small> : null}
+          {cancelled && isOwner ? <small>{c.cancelNote}</small> : null}
         </RecordBox>
       </div>
     </>

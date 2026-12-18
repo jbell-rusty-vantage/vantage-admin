@@ -83,7 +83,7 @@ export const CANCELLATIONS_COPY = {
     deposit: "Deposit",
     binder: "Binder",
     recordedBy: "recorded by",
-    masterCancelled: "Master Cancelled",
+    masterCancelled: "Master Booked → Cancelled Deals",
     booking: "Booking",
     lead: "Lead",
     selectLabel: (name: string) => `Select ${name}`,

@@ -51,6 +51,9 @@ export const ACCEPT_INVITE_PAGE = "/accept-invite";
  * `routeGuard.test.ts` keeps this list equal to the `public/` folder.
  */
 export const PUBLIC_ASSET_PATHS: ReadonlySet<string> = new Set([
+  "/services/extension.png",
+  "/services/mongo.svg",
+  "/services/sheets.png",
   ...studioAssets,
   "/favicon.ico",
   "/file.svg",

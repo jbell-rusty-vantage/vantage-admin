@@ -79,7 +79,8 @@ export function BookingRow({
   const lead = storedLead(item);
   const timeline = job ? buildJobTimelineHref({ job }) : null;
   const chip = verdict ? verdictChip(verdict) : null;
-  const evidence = bookingEvidence(item);
+  const evidence = bookingEvidence(item).filter(entry => !verdict || entry.key !== "sheet");
+  if (!verdict) evidence.push({key:"check",state:"none",text:evidence.some(e=>e.key==="sheet") ? "Not checked" : "No saved write status · Not checked"});
 
   const open = () => {
     if (selectMode) onToggleSelect?.(id, !selected);

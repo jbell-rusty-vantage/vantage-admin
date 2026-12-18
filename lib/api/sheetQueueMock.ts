@@ -15,13 +15,13 @@ const JOBS: MockJob[] = [
   { id: "6b0000000000000000000006", status: "synced", stage: "written", resource: "source_lead", removal: false, entity_model: "CallLead", entity_id: "mock-call-2", attempts: 1, minutesAgo: 30 },
   { id: "6b0000000000000000000007", status: "synced", stage: "written", resource: "booking_chain", removal: false, entity_model: "BookedLead", entity_id: "mock-booking-2", attempts: 1, minutesAgo: 60 },
 ];
-const VIEW: Record<string, string[]> = { awaiting: ["pending", "retrying", "processing"], failed: ["failed"], synced: ["synced"] };
+const VIEW: Record<string, string[]> = { stuck:[], awaiting: ["pending", "retrying", "processing"], failed: ["failed"], synced: ["synced"] };
 
 export function mockSheetQueueResponse(input: { method: string; path: string; query: string; now?: Date }): { status: number; body: unknown } | null {
   if (!QUEUE_PATH.test(input.path) || input.method !== "GET") return null;
   const now = input.now ?? new Date();
   const params = new URLSearchParams(input.query);
-  const view = params.get("view") === "failed" || params.get("view") === "synced" ? params.get("view")! : "awaiting";
+  const view = params.get("view") === "stuck" || params.get("view") === "failed" || params.get("view") === "synced" ? params.get("view")! : "awaiting";
   const at = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
   const items = JOBS.filter((job) => VIEW[view]!.includes(job.status)).map((job) => ({
     id: job.id, status: job.status, stage: job.stage, resource: job.resource, removal: job.removal, operation: null,
@@ -30,6 +30,6 @@ export function mockSheetQueueResponse(input: { method: string; path: string; qu
   }));
   return {
     status: 200,
-    body: { ok: true, data: { mode: "queued", view, counts: { awaiting: 3, failed: 2, synced: 170957 }, approximate_counts: ["synced"], page: 1, has_next_page: view === "synced", items } },
+    body: { ok: true, data: { mode: "queued", view, counts: { stuck:0, awaiting: 3, failed: 2, synced: 170957 }, approximate_counts: ["synced"], page: 1, has_next_page: view === "synced", items } },
   };
 }

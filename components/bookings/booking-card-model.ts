@@ -146,10 +146,10 @@ export function matchRuleText(rule: unknown): string | null {
 type SheetSyncRow = { status?: unknown; target?: unknown; tab_name?: unknown };
 
 /** The worst Master sheet sync status among the rows: failed beats pending beats synced; null when none. */
-export function sheetSyncStatus(item: AdminRecord): "synced" | "pending" | "failed" | null {
+export function sheetSyncStatus(item: AdminRecord, target = "master_booked"): "synced" | "pending" | "failed" | null {
   const rows = (Array.isArray(item.sheet_sync) ? item.sheet_sync : []).filter(isObject) as SheetSyncRow[];
   if (rows.length === 0) return null;
-  const statuses = rows.map((row) => row.status);
+  const statuses = rows.filter(row => row.target === target).map((row) => row.status);
   if (statuses.includes("failed")) return "failed";
   if (statuses.includes("pending")) return "pending";
   return statuses.includes("synced") ? "synced" : null;
@@ -157,9 +157,9 @@ export function sheetSyncStatus(item: AdminRecord): "synced" | "pending" | "fail
 
 const SYNC_STATE: Record<"synced" | "pending" | "failed", EvidenceState> = { synced: "ok", pending: "warn", failed: "bad" };
 
-/** `Master Booked · synced`, or the same with `Master Cancelled` for a cancellation (`sheetName`). */
-export function sheetSyncChip(item: AdminRecord, sheetName: string): BookingEvidence | null {
-  const status = sheetSyncStatus(item);
+/** `Master Booked · synced`, or the same with `Master Booked → Cancelled Deals` for a cancellation (`sheetName`). */
+export function sheetSyncChip(item: AdminRecord, sheetName: string, target = "master_booked"): BookingEvidence | null {
+  const status = sheetSyncStatus(item, target);
   if (!status) return null;
   return { key: "sheet", state: SYNC_STATE[status], text: `${sheetName} · ${status}` };
 }

@@ -116,8 +116,8 @@ test("save receipts follow the save's own jobs: no change, not tracked, joined, 
     ["written", queued([ref()]), read("written", chain), undefined, "Written to the sheet", ["Booking · Booked Deals · Row 812", "Lead · Forms · waiting"], []],
     ["delete", queued([ref({ resource: "delete_booked_lead" })]), read("created", [record("booking", [], [], true)]), undefined, "Sheet job created",
       ["Booking · Removing its sheet rows"], []],
-    ["retired job reads written from the record's rows", queued([ref()]), read("written", [], { jobs: [], missing: [JOB] }), fallback,
-      "Written to the sheet", ["Booked Deals · Row 77"], []],
+    ["missing job is not proof of writing", queued([ref()]), read("written", [], { jobs: [], missing: [JOB] }), fallback,
+      "Job receipt unavailable", ["Booked Deals · Row 77"], []],
     ["server says not queued", queued([ref()]), read("written", chain, { mode: "legacy" }), undefined, "Sheet write not tracked", [], []],
   ];
   for (const [name, save, jobRead, record, headline, rows, notes] of cases) {

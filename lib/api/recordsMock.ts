@@ -156,7 +156,7 @@ function bookings(now: Date): AdminRecord[] {
       lead_model: "FormLead",
       cancelled: { _id: "mock-cancel-1", cancel_date: inDays(now, -1), refund_amount: 0, reason: "Customer changed plans" },
       case_file_summary: { origin: { city: "Orlando", state: "FL" }, destination: { city: "Austin", state: "TX" }, pickup: inDays(now, 5) },
-      sheet_sync: [{ status: "synced", target: "master_booked", tab_name: "Cancelled Deals" }],
+      sheet_sync: [{ status: "synced", target: "master_booked", tab_name: "Booked Deals", row_number: 24 }],
     }),
   ];
 }
@@ -165,7 +165,9 @@ function rows(resource: Resource, now: Date): AdminRecord[] {
   if (resource === "form-leads") return FORM_SEEDS.map((seed, index) => leadRecord(seed, "form", now, index + 1));
   if (resource === "call-leads") return CALL_SEEDS.map((seed, index) => leadRecord(seed, "call", now, index + 40));
   if (resource === "booked-leads") return bookings(now);
-  return bookings(now).filter((row) => row.cancelled);
+  return bookings(now).filter((row) => row.cancelled).map(row=>({
+    ...row, ...(row.cancelled as AdminRecord),booked_lead:row,sheet_sync:[],
+  }));
 }
 
 /** The mock answer for a Leads or Bookings call, or null when the path is not one of these. */

@@ -79,6 +79,7 @@ const SAVE_SHEET_SYNC = Symbol.for("vantage.admin.saveSheetSync");
 /** Attaches the envelope's `sheet_sync` to an object result (no-op for anything else). */
 export function attachSaveSheetSync<T>(data: T, envelope: unknown): T {
   const save = isRecord(envelope) ? parseSaveSheetSync(envelope.sheet_sync) : undefined;
+  if (save && typeof window !== "undefined") window.dispatchEvent(new Event("record-saved"));
   if (save && isRecord(data)) (data as Record<symbol, unknown>)[SAVE_SHEET_SYNC] = save;
   return data;
 }

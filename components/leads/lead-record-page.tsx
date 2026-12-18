@@ -9,7 +9,8 @@ import { salesIntelligenceReturnHref } from "@/components/sales-intelligence/lib
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FieldProof, useFieldCheck } from "@/components/records/field-proof";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDashboardRole } from "@/components/layout/dashboard-role-context";
 import { operationalConfigs, withFacetOptions } from "@/components/operational/operational-configs";
 import { RelatedRecordsActions, WorkflowActions } from "@/components/operational/operational-actions";
@@ -21,14 +22,14 @@ import { leadPageHref, LEADS_PATH } from "@/components/operational/record-href";
 import { listQuery, recordStep } from "@/components/records/record-nav";
 import { RecordBox, RecordLine, RecordPageFrame, type RecordTab } from "@/components/records/record-page";
 import { formatPhone, formatRelative } from "@/components/ui/crm/format";
-import { EvidenceChip, Pill, ReadFailure, SkeletonLine } from "@/components/ui/crm/primitives";
-import { checkSheetContains, fetchAdminDetail, getRecordId, type AdminRecord } from "@/lib/api/admin";
+import { Pill, ReadFailure, SkeletonLine } from "@/components/ui/crm/primitives";
+import { fetchAdminDetail, getRecordId, type AdminRecord } from "@/lib/api/admin";
 import { useFacetOptions } from "@/lib/api/facets";
 import { fetchJobNumberTimeline } from "@/lib/api/jobNumberTimeline";
 import type { LeadKind } from "@/lib/api/leads";
 import { queryKeys } from "@/lib/query/keys";
 import { RecordTimeline } from "@/components/records/record-timeline";
-import { bookHref, estimateText, isDuplicate, leadName, leadSmsEvidence, leadStatus, priorityLabel, routeText, sourceCompanyText, verdictChip } from "./lead-card-model";
+import { bookHref, estimateText, isDuplicate, leadName, leadSmsEvidence, leadStatus, priorityLabel, routeText, sourceCompanyText } from "./lead-card-model";
 import { parseLeadsUrl } from "./leads-url";
 import { useLeadPipeline } from "./use-lead-pipeline";
 
@@ -108,26 +109,22 @@ export function sheetRowState(row: Record<string, unknown>): string {
 export function LeadSheetProof({ record, model, canVerify }: { record: AdminRecord; model: "FormLead" | "CallLead" | "BookedLead" | "CancelledLead"; canVerify: boolean }) {
   const c = LEAD_RECORD_COPY;
   const rows = Array.isArray(record.sheet_sync) ? (record.sheet_sync as Array<Record<string, unknown>>) : [];
-  const verify = useMutation({ mutationFn: () => checkSheetContains({ entity_model: model, ids: [getRecordId(record)] }) });
-  const verdict = verify.data?.items[0];
-  const chip = verdict ? verdictChip(verdict) : null;
+  const targets = {
+    FormLead: ["master_forms","master_bad_leads","master_duplicates"],
+    CallLead: ["master_calls","master_duplicate_calls","master_bad_calls"],
+    BookedLead: ["master_booked"],
+    CancelledLead: ["master_cancelled"],
+  };
+  const verify = useFieldCheck(model,getRecordId(record));
   return (
     <>
-      <RecordLine label={c.sheetRows}>
-        {rows.length
-          ? rows
-              .filter((row) => stringValue(row.tab_name))
-              .map((row) => `${stringValue(row.tab_name)} · ${sheetRowState(row)}`)
-              .join(" · ")
-          : c.noSheetRows}
-      </RecordLine>
-      {chip ? (
-        <div>
-          <EvidenceChip state={chip.state} title={chip.title}>
-            {chip.text}
-          </EvidenceChip>
-        </div>
-      ) : null}
+      {canVerify && verify.item?.live ? <FieldProof live={verify.item.live} /> : <>
+        <RecordLine label="Saved write">
+          {rows.filter(row=>targets[model].includes(String(row.target))).map(row=>String(row.tab_name)+" · "+sheetRowState(row)).join(" · ") || "No saved write status"}
+        </RecordLine>
+        {canVerify && <RecordLine label="Live fields">Not checked</RecordLine>}
+      </>}
+      {rows.filter(row=>String(row.target).startsWith("source_")).map((row,i)=><RecordLine key={i} label="Source company">{String(row.tab_name)} · {sheetRowState(row)}</RecordLine>)}
       {verify.isError ? <small role="alert">{c.verifyFailed}</small> : null}
       {canVerify ? (
         <div>

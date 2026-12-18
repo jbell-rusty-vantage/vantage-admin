@@ -4,6 +4,8 @@
  * bounded page at a time, each job with what it writes, its state, its record, attempts and times. No retry or
  * other control (Owner, December 17); a failure is a state, never raw error text.
  */
+import { useDashboardRole } from "../layout/dashboard-role-context";
+import { FieldProof, useFieldCheck } from "../records/field-proof";
 import Link from "next/link";
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
@@ -27,6 +29,7 @@ const urlUpdate = (patch: Partial<QueueUrl>) => {
 /** One job as a row: what it writes · state · record · attempts · times. Pure over props for the render tests. */
 export function SheetQueueRow({ job, now }: { job: SheetQueueJob; now?: Date }) {
   const c = SHEET_QUEUE_COPY;
+  const owner = useDashboardRole()==="owner";
   const state = queueJobState(job);
   const href = queueJobRecordHref(job);
   const when = (value: string | null) => (value ? formatRelative(value, now) : null);
@@ -47,6 +50,7 @@ export function SheetQueueRow({ job, now }: { job: SheetQueueJob; now?: Date }) 
         ) : (
           <span className="crm-row__quiet">{job.removal ? c.removed : c.noRecordPage}</span>
         )}
+        {href && owner && <QueueCheck job={job} />}
       </span>
       <span className="crm-row__cell">
         <span>{c.attempts(job.attempts)}</span>
@@ -80,6 +84,15 @@ export function SheetQueueBody({ read, view, now }: { read: SheetQueueRead; view
   );
 }
 
+function QueueCheck({job}:{job:SheetQueueJob}){
+  const proof=useFieldCheck(job.entity_model,job.entity_id);
+  return <div>
+    <button type="button" className="crm-link" disabled={proof.isPending} onClick={()=>proof.mutate()}>{proof.isPending?"Checking…":proof.item?"Verify again":"Verify fields"}</button>
+    {proof.isError && <small role="alert">Check unavailable</small>}
+    {proof.item?.live && <FieldProof live={proof.item.live}/>}
+  </div>;
+}
+
 export function SheetQueuePage() {
   const c = SHEET_QUEUE_COPY;
   const searchParams = useSearchParams();
@@ -93,7 +106,7 @@ export function SheetQueuePage() {
   });
   const read = query.data;
   const approx = new Set(read?.approximate_counts ?? []);
-  const views: SheetQueueView[] = ["awaiting", "failed", "synced"];
+  const views: SheetQueueView[] = ["awaiting", "failed", ...(read?.counts.stuck != null ? ["stuck" as const] : []), "synced"];
   return (
     <div className="crm-page" style={{ padding: 0 }} data-testid="sheet-queue-page">
       <PageHeader title={c.title} subtitle={c.subtitle} />
@@ -101,7 +114,7 @@ export function SheetQueuePage() {
         label="Sheet queue view"
         value={state.view}
         onChange={(view) => update({ view, page: 1 })}
-        options={views.map((view) => ({ value: view, label: `${c.views[view]}${read ? ` · ${queueCountText(read.counts[view], approx.has(view))}` : ""}` }))}
+        options={views.map((view) => ({ value: view, label: `${c.views[view]}${read ? ` · ${queueCountText(read.counts[view]!, approx.has(view))}` : ""}` }))}
       />
       {state.view === "failed" && read && read.counts.failed > 0 ? <p className="crm-subtitle">{c.failureNote}</p> : null}
       {query.isError ? <ReadFailure what={c.loadFailed} error={query.error} onRetry={() => void query.refetch()} /> : null}

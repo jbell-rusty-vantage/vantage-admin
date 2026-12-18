@@ -7,6 +7,7 @@
  * (an Agent with or without a Granot username, a dashboard login of any role, an extension login of any roles) and
  * connect it to the others from either side. Admin and Manager read the roster only; every write is the Owner's.
  */
+import { IdentityLabel, IdentityPicker } from "../identity";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { LayoutDashboard, Puzzle, UserPlus, Users } from "lucide-react";
@@ -71,6 +72,7 @@ export function PeopleSection() {
   return (
     <>
       <SetupSectionHead section="people" right={owner ? <AddButtons onAdd={(kind) => open({ new: kind })} /> : null} />
+      {owner && <IdentityPicker kind="agent"/>}
       {!owner ? <p className="su-quiet">{c.readOnlyNote}</p> : null}
       <div className="pp-toolbar">
         <SearchBox value={term} onSearch={setTerm} placeholder={c.searchPlaceholder} />
@@ -89,7 +91,7 @@ export function PeopleSection() {
           <SkeletonLine width="65%" />
         </div>
       ) : (
-        <PeopleList model={model} visible={visible} readOnly={!owner} selectedId={personId} onEdit={(person, part) => open({ person, edit: part })} />
+        <PeopleList portrait={(id,name)=><IdentityLabel kind="agent" id={id} name={name} hideName/>} model={model} visible={visible} readOnly={!owner} selectedId={personId} onEdit={(person, part) => open({ person, edit: part })} />
       )}
       {owner && !isPending ? (
         <NotMatchedSection
@@ -131,6 +133,7 @@ export function AddButtons({ onAdd }: { onAdd: (kind: AddKind) => void }) {
 }
 
 export function PeopleList({
+  portrait,
   model,
   visible,
   readOnly,
@@ -141,6 +144,7 @@ export function PeopleList({
   visible: PeopleModel["people"];
   readOnly: boolean;
   selectedId?: string | null;
+  portrait?: (id:string,name:string)=>React.ReactNode;
   onEdit: (agentId: string, edit: PersonEdit) => void;
 }) {
   if (visible.length === 0) {
@@ -151,7 +155,7 @@ export function PeopleList({
   return (
     <div className="pp-list" data-testid="people-list">
       {visible.map((person) => (
-        <PersonCard key={person.agent.id} person={person} loaded={model.loaded} readOnly={readOnly} selected={selectedId === person.agent.id} onEdit={(part) => onEdit(person.agent.id, part)} />
+        <PersonCard portrait={portrait?.(person.agent.id, person.agent.name)} key={person.agent.id} person={person} loaded={model.loaded} readOnly={readOnly} selected={selectedId === person.agent.id} onEdit={(part) => onEdit(person.agent.id, part)} />
       ))}
     </div>
   );

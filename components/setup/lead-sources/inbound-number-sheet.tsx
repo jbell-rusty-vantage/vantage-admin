@@ -8,6 +8,7 @@
  * `updateRingCentralRoute`, `validateRingCentralRoute`, `activateRingCentralRoute`, `deactivateRingCentralRoute`,
  * `reassignRingCentralRoute`, `previewRingCentralRouteDependencies`.
  */
+import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecordDrawer } from "@/components/records";
@@ -396,7 +397,7 @@ export function InboundNumberEditor({
         <EvidenceChip state="bad">{LS_COPY.stopped}</EvidenceChip>
       ) : null}
       <SheetError error={error} />
-      {saved ? <SheetSaved>{saved}</SheetSaved> : null}
+      {saved ? <SheetSaved>{saved} <Link className="crm-link" href="/systems">Return to Systems</Link></SheetSaved> : null}
     </div>
   );
 }

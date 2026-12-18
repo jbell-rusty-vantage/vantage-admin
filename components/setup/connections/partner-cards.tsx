@@ -5,7 +5,6 @@
  * call log capture freshness, the same read the topbar chips use) and Google Sheets (Master Sheet links). The Best
  * Best Relocation external sheet ingestion is retired; shared Google connections remain.
  */
-import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
@@ -16,6 +15,7 @@ import { freshnessChips } from "@/components/outreach-desk/lib/format";
 import { formatRelative } from "@/components/ui/crm/format";
 import { CrmCard, FreshnessChips, Pill, ReadFailure, SkeletonLine } from "@/components/ui/crm/primitives";
 import type { RegistryHealthFinding } from "@/lib/api/operationsRegistry";
+import { Product } from "@/components/workspaces/shared";
 import { fetchRingCentralRoutes } from "@/lib/api/registryRingCentral";
 import { fetchSourceCompanies } from "@/lib/api/registrySources";
 import { queryKeys } from "@/lib/query/keys";
@@ -41,7 +41,7 @@ export function GranotCard({ findings, findingsFailed }: { findings: readonly Re
   const granotChip = freshness ? freshnessChips(freshness).filter((chip) => chip.key === "granot") : [];
   const own = findings ? granotFindings(findings) : null;
   return (
-    <CrmCard title={<span className="inline-flex items-center gap-2"><Image src="/companies/dashboard/granot.webp" width={32} height={32} alt="" className="rounded-lg" unoptimized />{copy.title}</span>} subtitle={copy.subtitle} tools={<FreshnessChips chips={granotChip} label="Granot freshness" />} testId="connections-granot">
+    <CrmCard title={<span className="inline-flex items-center gap-2"><Product name="granot"/>{copy.title}</span>} subtitle={copy.subtitle} tools={<FreshnessChips chips={granotChip} label="Granot freshness" />} testId="connections-granot">
       <div className="cn-embed">
         <LifecycleHealthPage showBackLink={false} />
       </div>
@@ -106,7 +106,7 @@ export function SheetsCard() {
   });
   const links = companies.data ? masterSheetLinks(companies.data) : null;
   return (
-    <CrmCard title={copy.title} subtitle={copy.subtitle} foot={copy.hint} testId="connections-sheets">
+    <CrmCard title={<><Product name="sheets"/> {copy.title}</>} subtitle={copy.subtitle} foot={copy.hint} testId="connections-sheets">
       {companies.isPending ? (
         <CardSkeleton />
       ) : companies.isError ? (

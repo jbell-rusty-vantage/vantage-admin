@@ -120,7 +120,7 @@ test("pageTitleForPath uses nav labels, then longer special prefixes", () => {
   assert.equal(pageTitleForPath("/leads/timeline"), "Job Timeline");
   assert.equal(pageTitleForPath("/bookings"), "Bookings");
   assert.equal(pageTitleForPath("/bookings/cancellations"), "Bookings");
-  assert.equal(pageTitleForPath("/bookings/reconciliation"), "Booking Reconciliation");
+  assert.equal(pageTitleForPath("/bookings/reconciliation"), "Bookings");
   assert.equal(pageTitleForPath("/bookings/new"), "Precise Booking Form");
   assert.equal(pageTitleForPath("/intakes"), "Bookings to finish");
   assert.equal(pageTitleForPath("/cancellations/new"), "Record a cancellation");

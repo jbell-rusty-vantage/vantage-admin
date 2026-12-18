@@ -342,8 +342,9 @@ test("[AC-19][AC-39] review detail shows deterministic official Booking and Empl
   }));
   assert.match(markup, /Current Booking/);
   assert.match(markup, /booking-safe-id/);
-  assert.match(markup, /separate Employee Booking Lead Reconciliation workflow/);
-  assert.match(markup, /\/bookings\/reconciliation\?case=employee-case-1/);
+  assert.match(markup, /Case employee-case-1 is retained for follow-up/);
+  assert.match(markup, /pending/);
+  assert.doesNotMatch(markup, /bookings\/reconciliation/);
 });
 
 test("[AC-20][AC-24][AC-32] review-existing actions initialize from live values and expose exact final labels", () => {

@@ -1,13 +1,10 @@
-import { Suspense } from "react";
-import { ConnectBookingEntry } from "@/components/manual/connect-booking-entry";
-import { BookingReconciliationDashboard } from "@/components/reconciliation/booking-reconciliation-dashboard";
+import { redirect } from "next/navigation";
 
-/** Bookings → Reconciliation. `?connect=1` (the old Manual → Connect tab) opens the Connect Booking to Lead section first. */
-export default function BookingReconciliationPage() {
-  return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading reconciliation…</p>}>
-      <ConnectBookingEntry />
-      <BookingReconciliationDashboard />
-    </Suspense>
-  );
+export default async function RetiredCases({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const p = await searchParams;
+  const id = p.booking_id || p.booking || p.record;
+  if (typeof id === "string" && /^[a-f0-9]{24}$/i.test(id)) {
+    redirect("/bookings/" + id + (p.connect === "1" ? "?connect=1" : ""));
+  }
+  redirect(p.connect === "1" ? "/bookings?connect=1" : "/bookings?pending=1");
 }

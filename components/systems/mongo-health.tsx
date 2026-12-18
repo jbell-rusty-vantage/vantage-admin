@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Database, RefreshCw, Search, ShieldCheck, ChevronRight } from 'lucide-react';
+import { Product } from "../workspaces/shared";
+import { RefreshCw, Search, ShieldCheck, ChevronRight } from 'lucide-react';
 import { fetchMongoCollections, fetchMongoSummary, mongoHealthKeys } from '@/lib/api/mongoHealth';
 import type { MongoCollection, MongoSummary } from '@/lib/mongo-health';
 import { queryKeys } from '@/lib/query/keys';
@@ -60,7 +61,7 @@ export function MongoHealth() {
   };
   const stale = summary.data && (summary.isError || summary.dataUpdatedAt - Date.parse(summary.data.sampledAt) > 120_000);
   return <section className="mh-panel crm-card" aria-labelledby="mongo-health-title" data-testid="mongo-health">
-    <header className="mh-header"><div className="mh-title"><div className="mh-icon"><Database aria-hidden="true" size={23} /></div><div><h2 id="mongo-health-title">Database (MongoDB Atlas)</h2><p>Live database and collection readings from Operations</p></div></div><button type="button" className="crm-button sy-action" onClick={refresh} disabled={fetching}><RefreshCw size={15} aria-hidden="true" className={fetching ? 'sy-spin' : ''} />{fetching ? 'Checking…' : 'Check again'}</button></header>
+    <header className="mh-header"><div className="mh-title"><Product name="mongo"/><div><h2 id="mongo-health-title">Database (MongoDB Atlas)</h2><p>Live database and collection readings from Operations</p></div></div><button type="button" className="crm-button sy-action" onClick={refresh} disabled={fetching}><RefreshCw size={15} aria-hidden="true" className={fetching ? 'sy-spin' : ''} />{fetching ? 'Checking…' : 'Check again'}</button></header>
     <div className="mh-meta"><span className="mh-badge"><ShieldCheck size={13} aria-hidden="true" />Read only</span><span>{summary.data?.database ?? 'MongoDB'}{summary.data ? ` · ${stale ? 'Last successful reading' : 'Checked'} ${sampled(summary.data.sampledAt)}` : ''}</span><span>Summary cached 1 min · collections 5 min</span></div>
     {summary.isPending ? <p className="mh-loading" role="status">Checking replica members, storage and connections…</p> : summary.data ? <MongoSummaryCards data={summary.data} /> : null}
     {summary.isError ? <p className="mh-error" role="alert">{summary.error.message}{summary.data ? ' The last successful reading is shown above.' : ''}</p> : null}

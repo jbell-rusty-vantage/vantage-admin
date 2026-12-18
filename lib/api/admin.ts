@@ -585,7 +585,19 @@ export type SheetContainsLocation = {
   evidence: SheetContainsEvidenceCell[];
 };
 
+export type FieldTarget = {
+  model: SheetContainsEntityModel; id: string; workbook: string; tab: string; rows: number[]; fields: string[];
+  saved?: string; status: "Verified" | "Skipped" | "Unavailable" | "Missing" | "Duplicate" | "Misplaced" | "Mismatch";
+};
+export type FieldResult = { id: string; entity_model: SheetContainsEntityModel; outcome: "Verified" | "Skipped" | "Issues"; targets: FieldTarget[] };
+export function verifySheetFields(body: { entity_model: SheetContainsEntityModel; ids: string[] }) {
+  return requestJson<{ checked_at: string; items: FieldResult[] }>(proxyUrl("api/v1/admin/sheet-sync/verify"), {
+    method: "POST", body: JSON.stringify(body),
+  });
+}
+
 export type SheetContainsItem = {
+  live?: FieldResult & { checked_at: string };
   id: string;
   entity_model: SheetContainsEntityModel;
   label: string;
@@ -693,7 +705,7 @@ export type SheetJobStatusRead = {
 };
 
 /** The jobs a save answered with, read by id (signed Owner or Admin). Read-only. */
-export type SheetQueueView = "awaiting" | "failed" | "synced";
+export type SheetQueueView = "stuck" | "awaiting" | "failed" | "synced";
 
 /** One job on the read-only Sheet queue (server-sanitized: no error text, lease or tombstone data). */
 export type SheetQueueJob = {
@@ -715,7 +727,7 @@ export type SheetQueueJob = {
 export type SheetQueueRead = {
   mode: RecordSheetStatus["mode"];
   view: SheetQueueView;
-  counts: Record<SheetQueueView, number>;
+  counts: Record<Exclude<SheetQueueView,"stuck">, number> & {stuck?:number};
   approximate_counts?: SheetQueueView[];
   page: number;
   has_next_page: boolean;

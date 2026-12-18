@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { bookingSummaryMoney } from "../components/bookings/bookings-workspace";
 import test from "node:test";
 import { isBookingsTabActive } from "../components/bookings/bookings-subnav";
+
+test("only round after summing filtered booking amounts", () => {
+  assert.deepEqual([null, 0, 0.5, 12345.67, 1.4 + 1.4].map(bookingSummaryMoney), ["—", "$0", "$1", "$12,346", "$3"]);
+});
 
 test("All Bookings is active only on the exact bookings list", () => {
   assert.equal(isBookingsTabActive("/bookings", "/bookings"), true);

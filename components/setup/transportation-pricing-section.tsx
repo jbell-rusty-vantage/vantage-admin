@@ -1,8 +1,7 @@
 "use client";
 /**
  * Owner Setup → Transportation pricing. Shows the live rates first; each part (base rates, each surcharge group, the
- * agent-pricing switch) has its own Edit and Save. Save goes live in one step and answers with a toast — the
- * operations service's draft/preview/publish protocol runs behind `saveConfiguration`, never in front of the Owner.
+ * agent-pricing switch) has its own Edit and Save. Owners review the Operations preview before publishing.
  */
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -10,9 +9,9 @@ import { Check, History, Info, Pencil, RefreshCw, RotateCcw, ShieldCheck, X } fr
 import { SetupOwnerOnly, SetupSectionHead } from "./setup-shell";
 import { useDashboardRole } from "@/components/layout/dashboard-role-context";
 import {
-  MILEAGE, PricingError, emptyConfiguration, newGroup, newJumps, parseRates, pricingErrorText, pricingRequest,
+  MILEAGE, VOLUME, STATES, PricingError, emptyConfiguration, newGroup, newJumps, parseRates, pricingErrorText, pricingRequest,
   restoreRevision, sameRates, saveConfiguration, setCalculationEnabled,
-  type Configuration, type Group, type Jump, type Production, type Revision,
+  type Preview, type Configuration, type Group, type Jump, type Production, type Revision,
 } from "@/lib/transportation-pricing";
 import { AddGroupButton, GroupCard, RateTable, Switch, toTexts, type RateTexts } from "./transportation-pricing-panels";
 
@@ -39,6 +38,7 @@ function PricingWorkspace() {
   const [production, setProduction] = useState<Production | null>(null);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [review,showReview]=useState<{preview:Preview;note:string;confirm:(choice:boolean)=>void}|null>(null);
 
   async function load() {
     try { setProduction(await pricingRequest<Production>("configuration")); setLoadError(""); }
@@ -58,6 +58,7 @@ function PricingWorkspace() {
     setBusy(true);
     try {
       const message = await action();
+      if (message==="cancelled") return false;
       if (message) toast.success(message);
       await load();
       return true;
@@ -69,7 +70,9 @@ function PricingWorkspace() {
   }
   async function saveLive(next: Configuration, note: string, success: string, jumps: Jump[] = []) {
     return run(async () => {
-      const outcome = await saveConfiguration(production!.control.active_revision_id, next, note);
+      const outcome = await saveConfiguration(production!.control.active_revision_id, next, note, production!.control.activation_version,preview=>
+        new Promise<boolean>(confirm=>showReview({preview,note,confirm})));
+      if(!outcome)return "cancelled";
       toast.success(success, { description: outcome.calculationEnabled ? "Agents get prices from these rates now." : "Saved. Agent pricing is off, so agents won't see prices until you turn it on." });
       jumpToast(jumps);
       return null;
@@ -113,6 +116,8 @@ function PricingWorkspace() {
 
       <div className="tp-explain"><Info size={16} /><p><strong>How a price is figured:</strong> move size in cubic feet (at least 300) × (base rate + state surcharge). One rate covers the whole load. If the pickup state has a surcharge it applies; otherwise the delivery state&apos;s does. Surcharges never add up.</p></div>
 
+      {review && <ReviewPricing preview={review.preview} note={review.note} answer={choice=>{review.confirm(choice);showReview(null);}}/>}
+      {revision && <TestMove key={revision._id} revision={revision._id}/>}
       <BaseRates
         rates={live?.base_rates ?? emptyConfiguration().base_rates}
         firstTime={!live}
@@ -247,4 +252,46 @@ function HistoryCard({ control, busy, onRestore }: { control: Production["contro
       })}
     </details>
   );
+}
+
+function ReviewPricing({preview,note,answer}:{preview:Preview;note:string;answer:(yes:boolean)=>void}){
+  return <dialog className="crm-card ws-panel ws-review" ref={node=>{if(node && !node.open)node.showModal();}} onCancel={()=>answer(false)} aria-label="Review rates">
+    <h2>Review before publishing</h2>
+    <p>{note} · {MILEAGE.length*VOLUME.length} base rates · Version {preview.activation_version}</p>
+    {preview.warnings.length?<><b>{preview.warnings.length} warnings from Operations</b>
+      {preview.warnings.map((w,i)=><p key={i}>{w.message} · {w.mileage_band} · {w.volume_boundary} cu ft · {w.old_price ?? "—"} → {w.new_price}</p>)}</>:<p>No pricing warnings from Operations.</p>}
+    <div className="ws-tools"><button className="crm-button" onClick={()=>answer(false)}>Keep editing</button>
+      <button className="crm-button crm-button--primary" onClick={()=>answer(true)}>{preview.warnings.length?"Accept warnings and publish":"Publish rates"}</button></div>
+  </dialog>;
+}
+
+type TestResult={transportation_price:string;billable_cf:string;base_rate_per_cf:string;surcharge_rate_per_cf:string;revision_id:string};
+function TestMove({revision}:{revision:string}){
+  const [result,set]=useState<TestResult>();
+  const [error,fail]=useState("");
+  const [busy,wait]=useState(false);
+  return <details className="tp-card ws-stack">
+    <summary>Test a move with live rates</summary>
+    <form className="ws-stack" onChange={()=>{set(undefined);fail("");}} onSubmit={async e=>{
+      e.preventDefault();
+      const input=Object.fromEntries(new FormData(e.currentTarget));
+      wait(true);fail("");set(undefined);
+      try{
+        const value=await pricingRequest<TestResult>("calculate","POST",input);
+        if(value.revision_id!==revision)fail("Rates changed. Refresh before calculating again.");
+        else set(value);
+      }catch(e){fail(pricingErrorText(e));}finally{wait(false);}
+    }}>
+      <fieldset disabled={busy} className="ws-grid">
+        <label>Volume (cu ft) <input required type="number" min="0.0001" step="any" name="volume_cf"/></label>
+        <label>Miles <input required type="number" min="0" step="any" name="mileage"/></label>
+        {["pickup","delivery"].map(side=><div className="ws-tools" key={side}>
+          <label>{side} state <select name={side+"_state"} required defaultValue=""><option value="">State</option>{STATES.map(s=><option key={s}>{s}</option>)}</select></label>
+          <label>{side} ZIP <input name={side+"_zip"} pattern="[0-9]{5}" required/></label></div>)}
+      </fieldset>
+      <button disabled={busy} className="crm-button">Calculate test move</button>
+      {error && <p role="alert">{error}</p>}
+      {result && <output>{dollars(Number(result.transportation_price))} · {result.billable_cf} cu ft · Base {result.base_rate_per_cf} + surcharge {result.surcharge_rate_per_cf} · Revision {revision}</output>}
+    </form>
+  </details>;
 }

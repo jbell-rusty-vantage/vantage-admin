@@ -32,7 +32,7 @@ export function SetupShell({ children }: { children: ReactNode }) {
   const role = useDashboardRole();
   const readOnly = role !== "owner";
   const sections = setupSectionsFor(role);
-  const active = setupSectionForPath(pathname);
+  const active = pathname === "/setup" ? null : setupSectionForPath(pathname);
   const badges = useSetupBadges(role);
 
   return (
@@ -43,16 +43,18 @@ export function SetupShell({ children }: { children: ReactNode }) {
           <p>{SETUP_COPY.readOnlyBody}</p>
         </Notice>
       ) : null}
+      {!readOnly && <Link href="/systems" className="crm-link">Back to Systems</Link>}
       <div className="su-tabs">
         <Tabs<string>
           label={SETUP_COPY.navLabel}
-          value={active?.href ?? sections[0]!.href}
+          value={active?.href ?? "/setup"}
           hrefFor={(href) => href}
-          tabs={sections.map((item) => ({ value: item.href, label: item.label, badge: setupBadgeFor(item, badges), icon: item.icon }))}
+          tabs={[{value:"/setup",label:"Registry"}, ...sections.map((item) => ({ value: item.href, label: item.label, badge: setupBadgeFor(item, badges) }))]}
         />
       </div>
       <div className="su-layout">
         <nav className="crm-card su-nav" aria-label={SETUP_COPY.navLabel}>
+          <Link className="su-nav__item" href="/setup" aria-current={!active?"page":undefined}>Registry</Link>
           {sections.map((item) => (
             <SetupNavRow key={item.key} item={item} active={active?.key === item.key} badge={setupBadgeFor(item, badges)} />
           ))}
@@ -64,10 +66,8 @@ export function SetupShell({ children }: { children: ReactNode }) {
 }
 
 function SetupNavRow({ item, active, badge }: { item: SetupSection; active: boolean; badge: number | null }) {
-  const Icon = item.icon;
   return (
     <Link href={item.href} className="su-nav__item" aria-current={active ? "page" : undefined} data-section={item.key} title={item.purpose}>
-      <Icon aria-hidden="true" />
       <span className="su-nav__label">{item.label}</span>
       {badge ? (
         <span className="crm-nav__badge" aria-label={SETUP_COPY.badgeLabel(badge)}>

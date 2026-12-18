@@ -9,6 +9,7 @@
  * the readiness plan), the source companies (channel defaults), the feeds (sheet tab names, sheet fields), the Granot
  * names, the inbound routes, and a per-feed periods read for the lead cost amount on expanded sources.
  */
+import { IdentityLabel, IdentityPicker } from "../identity";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -167,6 +168,7 @@ export function LeadSourcesSection() {
         }
       />
 
+      {!readOnly && url.view==="sources" && <IdentityPicker kind="source_company"/>}
       <NeedsYouStrip items={needs} />
 
       <div className="ls-switch">
@@ -203,6 +205,7 @@ export function LeadSourcesSection() {
               (!detail.active || detail.feeds.items.some((feed) => !feed.readiness.live) || detail.readiness_plan.some((row) => row.status === "ready" || row.status === "blocked"));
             return (
               <SourceCardView
+                identity={<IdentityLabel kind="source_company" id={item.id} name={item.owner_label || item.name}/>}
                 key={item.id}
                 source={item}
                 detail={detail}

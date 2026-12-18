@@ -1,8 +1,9 @@
 "use client";
 
+import { FieldProof } from "@/components/records/field-proof";
 import { StatusBadge } from "@/components/data-table/status-badge";
 import { OPERATIONAL_COPY } from "@/components/operational/operational-copy";
-import { SidePanel } from "@/components/ui/side-panel";
+import { useEffect, useRef } from "react";
 import type { SheetContainsItem, SheetContainsResult, SheetContainsVerdict } from "@/lib/api/admin";
 import { isHiddenFromMasterLeadsContainsReason } from "@/lib/sheet-contains";
 
@@ -37,8 +38,18 @@ export function SheetContainsPanel({
   isChecking: boolean;
   onClose: () => void;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const panel = dialog.current;
+    if (!open || !panel) return;
+    panel.showModal();
+    return () => panel.close();
+  }, [open]);
+  if (!open) return null;
   return (
-    <SidePanel title={copy.panelTitle} description={copy.panelDescription} open={open} onClose={onClose}>
+    <dialog ref={dialog} className="ws-fields" aria-label={copy.panelTitle} onCancel={onClose}>
+      <header className="ws-tools"><h2>{copy.panelTitle}</h2><button type="button" className="crm-button" onClick={onClose}>Close</button></header>
+      <p className="ws-muted">{copy.panelDescription}</p>
       {isChecking ? <p className="text-sm text-muted-foreground">{copy.checking}</p> : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {result ? (
@@ -48,11 +59,12 @@ export function SheetContainsPanel({
           ))}
         </div>
       ) : null}
-    </SidePanel>
+    </dialog>
   );
 }
 
 function SheetContainsResultCard({ item }: { item: SheetContainsItem }) {
+  if(item.live) return <article><b>{item.entity_model} · {item.id}</b><FieldProof live={item.live} /></article>;
   return (
     <article className="rounded-lg border bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">

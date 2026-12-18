@@ -27,7 +27,7 @@ export const CANCELLATION_ROW_COPY = {
   noReason: "No reason recorded",
   recordedBy: (name: string) => `Recorded by ${name}`,
   unspecified: "Recorded by · unspecified",
-  noSheet: "No sheet status yet",
+  noSheet: "No saved write status",
   openBooking: "Open booking",
   openLead: "Open lead",
   copyJob: "Copy job #",
@@ -143,12 +143,12 @@ export function CancellationRow({
         <span className={cx(!reason && "crm-row__quiet")}>{reason ?? r.noReason}</span>
       </span>
       <span className="crm-row__cell">
-        {sheet ? (
+        {chip ? null : sheet ? (
           <EvidenceChip state={sheet.state} title={sheet.title}>
-            {sheet.text}
+            {sheet.text} · Not checked
           </EvidenceChip>
         ) : (
-          <span className="crm-row__quiet">{r.noSheet}</span>
+          <span className="crm-row__quiet">{r.noSheet} · Not checked</span>
         )}
         {chip ? (
           <EvidenceChip state={chip.state} title={chip.title}>

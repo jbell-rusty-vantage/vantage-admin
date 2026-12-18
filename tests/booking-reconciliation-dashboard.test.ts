@@ -25,7 +25,8 @@ test("reconciliation dashboard honors intake deep links and shows known contacts
   assert.match(dashboard, /nextSelectedBookingReconciliationCaseId/);
   assert.match(dashboard, /ReconciliationLeadContacts/);
   assert.match(browser, /ReconciliationLeadContacts/);
-  assert.match(page, /Suspense/);
+  assert.doesNotMatch(page, /BookingReconciliationDashboard/);
+  assert.match(page, /bookings\?connect=1/);
   assert.match(dashboard, /BOOKING_RECONCILIATION_COPY\.dismissButton/);
   assert.match(dashboard, /BOOKING_RECONCILIATION_COPY\.dismissConfirm/);
   assert.match(dashboard, /action: "dismiss"/);

@@ -10,9 +10,9 @@ import { fetchLeadSources } from "@/lib/api/leadSources";
 import { fetchGranotCrmSources } from "@/lib/api/registryGranotCrmSources";
 import { fetchRingCentralRoutes } from "@/lib/api/registryRingCentral";
 import { queryKeys } from "@/lib/query/keys";
-import { needsYou, type NeedsYouItem } from "./needs-you";
+import { needsYou } from "./needs-you";
 
-export function useNeedsYou(enabled = true): { items: NeedsYouItem[]; count: number | null } {
+export function useNeedsYou(enabled = true) {
   const list = useQuery({ queryKey: queryKeys.operationsRegistry.leadSources(), queryFn: fetchLeadSources, enabled, retry: false });
   const granots = useQuery({ queryKey: queryKeys.operationsRegistry.granotCrmSources(), queryFn: fetchGranotCrmSources, enabled, retry: false });
   const routes = useQuery({
@@ -21,7 +21,9 @@ export function useNeedsYou(enabled = true): { items: NeedsYouItem[]; count: num
     enabled,
     retry: false,
   });
-  if (!list.data) return { items: [], count: null };
+  const status={pending:list.isPending||granots.isPending||routes.isPending,partial:list.isError||granots.isError||routes.isError,
+    checked: [list,granots,routes].every(q=>q.dataUpdatedAt) ? new Date(Math.min(list.dataUpdatedAt,granots.dataUpdatedAt,routes.dataUpdatedAt)).toISOString():undefined};
+  if (!list.data) return { ...status,items: [], count: null };
   const items = needsYou(list.data.items, { granotNames: granots.data, routes: routes.data });
-  return { items, count: items.length };
+  return { ...status,items, count: status.partial ? null : items.length };
 }

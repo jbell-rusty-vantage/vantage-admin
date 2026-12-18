@@ -4,6 +4,7 @@
  * then the quiet Registry card. The Owner-only gate is the page's. The registry reads keep the overview's keys and its
  * 60 second refetch.
  */
+import { Panel, Entry, extensionListing } from "@/components/workspaces/shared";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { SetupSectionHead } from "@/components/setup/setup-shell";
@@ -44,6 +45,11 @@ export function ConnectionsSection() {
           <SheetsCard />
         </div>
         <GranotCard findings={healthQuery.data?.findings ?? null} findingsFailed={healthQuery.isError} />
+        <Panel title="Connected services">
+          <Entry title="Granot Sync" mark="extension" href={extensionListing} detail="Chrome extension · Installation is checked on each device" action="View listing"/>
+          <Entry title="MongoDB Atlas" mark="mongo" href="/systems?tab=mongo" action="Health"/>
+          <Entry title="Vercel Analytics" mark="vercel" href="/systems?tab=websites" action="Websites"/>
+        </Panel>
         <RegistryCard
           overview={overviewQuery.data}
           health={healthQuery.data}

@@ -9,10 +9,10 @@ import type { RecordSheetStage, SheetQueueJob, SheetQueueView } from "@/lib/api/
 export const SHEET_QUEUE_COPY = {
   title: "Sheet queue",
   subtitle: "Every sheet write the server has queued: what it writes, where it stands, and the record it belongs to. Read only; the sheet worker retries on its own.",
-  views: { awaiting: "Waiting", failed: "Failed", synced: "Written" } as Record<SheetQueueView, string>,
+  views: { stuck:"Stuck", awaiting: "Waiting", failed: "Failed", synced: "Written" } as Record<SheetQueueView, string>,
   approx: (count: number) => `≈ ${count.toLocaleString("en-US")}`,
   columns: { what: "What it writes", state: "State", record: "Record", attempts: "Attempts", times: "Times" },
-  empty: { awaiting: "Nothing is waiting. Every queued write has finished.", failed: "No failed sheet writes.", synced: "No written jobs yet." } as Record<SheetQueueView, string>,
+  empty: { stuck:"No jobs processing for over 15 minutes.", awaiting: "Nothing is waiting. Every queued write has finished.", failed: "No failed sheet writes.", synced: "No written jobs yet." } as Record<SheetQueueView, string>,
   notTracked: "The server writes sheets without tracked jobs right now, so this queue is not tracking writes.",
   loadFailed: "The sheet queue couldn't be read.",
   newer: "Newer",
@@ -75,7 +75,7 @@ export function queueCountText(count: number, approximate: boolean): string {
 }
 
 export function parseQueueView(value: string | null | undefined): SheetQueueView {
-  return value === "failed" || value === "synced" ? value : "awaiting";
+  return value === "stuck" || value === "failed" || value === "synced" ? value : "awaiting";
 }
 
 export function parseQueuePage(value: string | null | undefined): number {

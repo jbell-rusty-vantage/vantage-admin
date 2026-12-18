@@ -86,7 +86,7 @@ export function bookingPanelHref(bookingId: string): string {
 }
 
 export function masterCancelledChip(item: AdminRecord): BookingEvidence | null {
-  return sheetSyncChip(item, CANCELLATIONS_COPY.card.masterCancelled);
+  return sheetSyncChip(item, CANCELLATIONS_COPY.card.masterCancelled, "master_cancelled");
 }
 
 export function refundText(item: AdminRecord): string {

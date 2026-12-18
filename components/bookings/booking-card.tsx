@@ -60,7 +60,8 @@ export function BookingCard({ item, active = false, allowConnect = false, select
   const route = caseFileRouteText(item, now);
   const shares = agentShares(item);
   const refund = bookingRefund(item);
-  const evidence = bookingEvidence(item);
+  const evidence = bookingEvidence(item).filter(entry => !verdict || entry.key !== "sheet");
+  if (!verdict) evidence.push({key:"check",state:"none",text:evidence.some(e=>e.key==="sheet") ? "Not checked" : "No saved write status · Not checked"});
   const chip = verdict ? verdictChip(verdict) : null;
   const lead = storedLead(item);
   const timeline = job ? buildJobTimelineHref({ job }) : null;

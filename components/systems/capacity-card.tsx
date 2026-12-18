@@ -1,5 +1,5 @@
 /**
- * One capacity card (doc 11b, A3) for the database and both Master Sheets: the status pill (colour + word + icon)
+ * One capacity card (doc 11b, A3) for the database and both Master Sheets: the status pill (colour and visible label)
  * and its reason sentence, a pill bar per measure, the "time until" lines with the estimate label, the Sheet Sync
  * line and the card's footnotes. Pure over a `CapacityCardView` so a static-markup test can render it.
  */
@@ -33,14 +33,13 @@ function Meter({ meter }: { meter: CapacityCardView["meters"][number] }) {
 }
 
 export function CapacityCard({ view }: { view: CapacityCardView }) {
-  const StatusIcon = view.status.icon;
   return (
     <section className="crm-card sy-card" data-testid={view.testId} data-colour={view.status.colour} aria-labelledby={`${view.testId}-title`}>
       <header className="sy-card__head">
         <h3 className="sy-card__title" id={`${view.testId}-title`}>
           {view.title}
         </h3>
-        <Pill variant={view.status.pill} icon={StatusIcon} className="sy-card__status">
+        <Pill variant={view.status.pill} className="sy-card__status">
           {view.status.label}
         </Pill>
       </header>

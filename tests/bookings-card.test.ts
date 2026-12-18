@@ -38,7 +38,7 @@ const active: AdminRecord = {
   lead_ref: { _id: "507f1f77bcf86cd799439099" },
   auto_match: { rule: "call_job_no_exact" },
   booking_origin: "employee_booking",
-  sheet_sync: [{ status: "synced", target: "booked", tab_name: "Booked Deals" }],
+  sheet_sync: [{ status: "synced", target: "master_booked", tab_name: "Booked Deals" }],
   employee_source_snapshot: { source_company_label_snapshot: "10best Inbounds", source_granularity_label_snapshot: "Calls" },
   agent_allocations: [
     { agent_name_snapshot: "Austin", binder_amount: 1200 },
@@ -113,10 +113,11 @@ test("auto_match.rule reads in plain words", () => {
 });
 
 test("sheet sync: failed beats pending beats synced", () => {
-  assert.equal(sheetSyncStatus({ sheet_sync: [{ status: "synced" }, { status: "pending" }] }), "pending");
-  assert.equal(sheetSyncStatus({ sheet_sync: [{ status: "synced" }, { status: "failed" }] }), "failed");
-  assert.equal(sheetSyncStatus({ sheet_sync: [{ status: "synced" }] }), "synced");
+  assert.equal(sheetSyncStatus({ sheet_sync: [{ status: "synced", target: "master_booked" }, { status: "pending", target: "master_booked" }] }), "pending");
+  assert.equal(sheetSyncStatus({ sheet_sync: [{ status: "synced", target: "master_booked" }, { status: "failed", target: "master_booked" }] }), "failed");
+  assert.equal(sheetSyncStatus({ sheet_sync: [{ status: "synced", target: "master_booked" }] }), "synced");
   assert.equal(sheetSyncStatus({ sheet_sync: [] }), null);
+  assert.equal(sheetSyncStatus({ sheet_sync: [{target:"source_company",status:"failed"},{target:"master_booked",status:"synced"}] }), "synced");
 });
 
 test("evidence: lead kind, match, sheet and booking form; Leadless and Referral replace the lead chip", () => {

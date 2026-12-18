@@ -3,12 +3,16 @@
  * Owner-only Systems: live MongoDB diagnostics and locations/sheet capacity have separate URL tabs.
  * Only the selected tab mounts its readers. Database state comes exclusively from Operations.
  */
-import { icons } from "@/components/ui/crm/icons";
+import { WorkspaceTabs, Entry, Panel, Stamp, extensionListing, Product } from "../workspaces/shared";
+import { RegistryIssues } from "../setup/registry-overview";
+import { fetchGranotLifecycleHealth } from "@/lib/api/granotLifecycle";
+import { SheetQueuePage } from "../sheet-queue/sheet-queue-page";
+import { Websites } from "../insights/window";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, RefreshCw } from "lucide-react";
-import { PageHeader, ReadFailure, SkeletonLine, Tabs } from "@/components/ui/crm/primitives";
+import { RefreshCw } from "lucide-react";
+import { PageHeader, ReadFailure, SkeletonLine } from "@/components/ui/crm/primitives";
 import { fetchSystemsCapacity, fetchSystemsLocations, patchSystemsLocations, type SystemsCapacity, type SystemsLocations } from "@/lib/api/systems";
 import { queryKeys } from "@/lib/query/keys";
 import { mongoHealthKeys } from '@/lib/api/mongoHealth';
@@ -138,20 +142,59 @@ function SystemLocations() {
   );
 }
 
-export type SystemsTab = 'mongo' | 'locations';
-const systemsTabs = [
-  { value: 'locations' as const, label: 'System locations', icon: MapPin },
-  { value: 'mongo' as const, label: 'Mongo Health', icon: icons.systems },
-];
+const tabs={overview:"Overview",websites:"Websites",mongo:"Mongo Health",sheets:"Sheets",locations:"System locations"};
+export type SystemsTab=keyof typeof tabs;
 
-export function SystemsPage({ tab = 'locations' }: { tab?: SystemsTab }) {
-  return (
-    <div className="crm-page crm-stack sy-page" style={{ padding: 0 }} data-testid="systems-page">
-      <PageHeader title={copy.title} subtitle={copy.subtitle} help={<p>{copy.help}</p>} />
-      <Tabs<SystemsTab> tabs={systemsTabs} value={tab} hrefFor={value => `/systems?tab=${value}`} label="Systems views" />
-      <div role="tabpanel" aria-label={tab === 'mongo' ? 'Mongo Health' : 'System locations'}>
-        {tab === 'mongo' ? <MongoHealth /> : <SystemLocations />}
+function useCapacity(){
+  return useQuery({queryKey:queryKeys.systems.capacity(),queryFn:()=>fetchSystemsCapacity(),retry:false,refetchInterval:300000});
+}
+
+function Overview(){
+  const capacity=useCapacity();
+  const granot=useQuery({queryKey:queryKeys.granotLifecycle.health(),queryFn:fetchGranotLifecycleHealth,retry:false,refetchInterval:60000});
+  const sync=capacity.data?.sheets;
+  const issues=sync?.filter(s=>s.error||s.sync?.failed||s.sync?.stuck.count||s.status.colour==="red"||s.status.colour==="amber");
+  return <div className="ws-stack">
+    <RegistryIssues/>
+    {!!issues?.length && <Panel title="Workbook alerts">{issues.map(s=><Entry key={s.workbook} href={"/systems?tab=sheets&view="+(s.sync?.stuck.count?"stuck":s.sync?.failed?"failed":"awaiting")} title={s.label} detail={s.error?"Reading unavailable":s.status.reason} action="Inspect"/>)}</Panel>}
+    <div className="ws-grid">
+      <Panel title="Service checks" action={<Link href="/setup/connections" className="crm-link">Connections</Link>}>
+        <Entry mark="mongo" title="MongoDB Atlas" href="/systems?tab=mongo" detail="Disk, members, collections and indexes" action="Health"/>
+        <Entry mark="sheets" title="Google Sheets" href="/systems?tab=sheets" detail={sync?.length?sync.map(s=>s.label+" · "+(s.sync?s.sync.pending+" pending · "+s.sync.failed+" failed · "+s.sync.stuck.count+" stuck":"Unavailable")).join(" / "):capacity.isPending?"Checking…":"Unavailable"} action="Queue"/>
+        <Entry mark="granot" title="Granot intake" href="/granot-lifecycle/health" detail={granot.data?<>{granot.data.receipts.due_count} due · {granot.data.receipts.dead_letter_count} undelivered <Stamp iso={granot.data.generated_at}/>{granot.isError && "Last reading · Refresh failed"}</>:granot.isPending?"Checking…":"Unavailable"} action="Inspect"/>
+        <Entry mark="extension" title="Granot Sync" href={extensionListing} detail="Chrome extension" action="View listing"/>
+        <Entry mark="vercel" title="Vercel Websites" href="/systems?tab=websites" detail="Traffic and recorded forms" action="Analytics"/>
+        <Entry title="System locations" href="/systems?tab=locations" detail="Sites, services and workbooks" action="Open"/>
+      </Panel>
+      <div className="ws-stack">
+        <DatabaseStorageCard/>
+        <Panel title="Workbook capacity" action={<Stamp iso={capacity.data?.generated_at}/>}>
+          {capacity.isError && <p role="alert">Capacity refresh failed. Any values shown are from the last reading.</p>}
+          {capacity.isPending?"Loading capacity…":sync?.length?sync.map(s=><Entry key={s.workbook} title={s.label} href="/systems?tab=sheets" detail={s.error?"Unavailable":s.status.reason} action={s.cells?s.cells.pct.toFixed(1)+"% used":"Unavailable"}/>):"No workbook readings"}
+        </Panel>
       </div>
     </div>
-  );
+  </div>;
+}
+
+function Sheets(){
+  const capacity=useCapacity();
+  return <div className="ws-stack">
+    <Panel title={<><Product name="sheets"/> Workbook tabs</>} action={<Stamp iso={capacity.data?.generated_at}/>}>
+      <p><b>Master Leads</b> · Forms, Calls, Duplicate Forms, Duplicate Calls, Bad Form Leads, Bad Call Leads</p>
+      <p><b>Master Booked</b> · Booked Deals, Cancelled Deals</p>
+      <small>Job completion records the worker’s result. Saved row positions can change. Choose Verify fields on a job or record to find the current rows and check linked values.</small>
+    </Panel>
+    {capacity.isError && <p role="alert">Capacity refresh unavailable.</p>}
+    {capacity.data && <CapacitySection capacity={capacity.data} now={new Date(capacity.data.generated_at)}/>}
+    <SheetQueuePage/>
+  </div>;
+}
+
+export function SystemsPage({tab="overview"}:{tab?:SystemsTab}){
+  return <div className="crm-page ws-stack sy-page" style={{padding:0}} data-testid="systems-page">
+    <PageHeader title="Systems"/>
+    <WorkspaceTabs label="Systems views" active={tab} tabs={tabs} href={k=>"/systems?tab="+k}/>
+    {tab==="mongo"?<MongoHealth/>:tab==="locations"?<SystemLocations/>:tab==="websites"?<Websites/>:tab==="sheets"?<Sheets/>:<Overview/>}
+  </div>;
 }

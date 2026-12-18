@@ -11,8 +11,8 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { useTeam } from "@/components/outreach-desk/data/use-desk-reads";
-import { Person, ReadFailure, SkeletonLine } from "@/components/ui/crm";
-import { SourceCompanyName } from "@/components/ui/crm/source-company-name";
+import { IdentityLabel } from "../setup/identity";
+import { ReadFailure, SkeletonLine } from "@/components/ui/crm";
 import { newBookingCount } from "@/lib/api/bookingsToFinish";
 import { fetchGranotLifecycleHealth } from "@/lib/api/granotLifecycle";
 import type { SalesOutreachTeamDto } from "@/lib/api/salesOutreach";
@@ -151,7 +151,7 @@ function RepsCard({ rows, today, yesterday, error }: { rows: PulseRepRow[] | nul
             {rows.map((row) => (
               <tr key={row.agentId} data-agent={row.agentId}>
                 <th scope="row">
-                  <Person name={row.name} fallback={r.unknownRep} />
+                  <IdentityLabel kind="agent" id={row.agentId} name={row.name || r.unknownRep}/>
                 </th>
                 <td>
                   <CallCell cell={row.yesterday} />
@@ -226,7 +226,7 @@ function SourcesCard({ summary, error }: { summary: TodaySummary | undefined; er
             {section.rows.map((row) => (
               <tr key={row.key} data-source={row.key}>
                 <th scope="row">
-                  <SourceCompanyName slug={row.key} label={row.label} />
+                  <IdentityLabel kind="source_company" id={row.key} name={row.label}/>
                 </th>
                 <td>{row.leads}</td>
                 <td>{row.booked}</td>

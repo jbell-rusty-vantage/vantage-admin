@@ -100,7 +100,9 @@ export function needsYou(items: readonly LeadSourceListItem[], extras: NeedsYouE
     const filing = filingOf(route, now);
     const phone = formatUsPhone(route.phone_number);
     const href = leadSourcesHref({ view: "numbers", edit: "number", number: route.id });
-    if (filing === "stopped") {
+    if (route.validation_status !== "valid" && route.active && filing !== "stopped") {
+      out.push({ key: "number:"+route.id, kind: "number_not_filing", text: phone+" · "+(route.validation_status==="invalid"?"Invalid number":"Verification needed"), href });
+    } else if (filing === "stopped") {
       out.push({ key: `number:${route.id}`, kind: "number_not_filing", text: NEEDS_YOU_COPY.numberStopped(phone), href });
     } else if (filing === "not_filing" && route.validation_status === "valid") {
       out.push({ key: `number:${route.id}`, kind: "number_not_filing", text: NEEDS_YOU_COPY.numberNotFiling(phone), href });

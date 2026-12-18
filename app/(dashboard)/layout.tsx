@@ -34,7 +34,7 @@ export default async function DashboardLayout({
   }
 
   return (
-    <QueryProvider>
+    <QueryProvider key={admin.email + "/" + admin.role}>
       <Suspense fallback={null}>
         <RetiredDatabaseScopeCleanup />
         <DashboardShell adminEmail={admin.email} adminRole={admin.role}>

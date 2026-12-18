@@ -1,8 +1,5 @@
 "use client";
-/**
- * Bookings tabs (doc 01): To finish · All bookings · Cancellations · Reconciliation · Sheet queue (read only). The Precise Booking Form is the New booking button on All bookings.
- * To finish and Reconciliation are Owner-only (the booking intakes and the reconciliation workbench).
- */
+/** Shared desktop and mobile booking destinations. */
 import type { LucideIcon } from "lucide-react";
 import { icons } from "@/components/ui/crm/icons";
 import { usePathname } from "next/navigation";
@@ -21,11 +18,9 @@ const tabs: BookingsTab[] = [
   { icon: icons.finish, href: "/intakes", label: "To finish", ownerOnly: true },
   { icon: icons.bookings, href: "/bookings", label: "All bookings" },
   { icon: icons.cancels, href: "/bookings/cancellations", label: "Cancellations" },
-  { icon: icons.timeline, href: "/bookings/reconciliation", label: "Reconciliation", ownerOnly: true },
-  { icon: icons.source, href: "/bookings/sheet-queue", label: "Sheet queue" },
 ];
 
-const tabHrefs = tabs.map((tab) => tab.href);
+const tabHrefs = [...tabs.map((tab) => tab.href), "/bookings/reconciliation", "/bookings/sheet-queue"];
 
 export function isBookingsTabActive(pathname: string, href: string): boolean {
   const matches = (tabHref: string) =>

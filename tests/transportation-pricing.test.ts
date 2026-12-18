@@ -69,7 +69,8 @@ test("Save runs draft → write → preview → publish with an automatic note a
         : { calculation_enabled: true };
       return Response.json({ ok: true, data });
     };
-    const outcome = await saveConfiguration("6a00000000000000000000aa", emptyConfiguration(), "Updated base rates");
+    const outcome = await saveConfiguration("6a00000000000000000000aa", emptyConfiguration(), "Updated base rates",4,async preview=>preview.warnings.length===1);
+    assert.ok(outcome);
     assert.deepEqual(calls.map(c => `${c.method} ${c.path}`), ["POST drafts", `PUT drafts/${draftId}`, `POST drafts/${draftId}/preview`, `POST drafts/${draftId}/publish`]);
     assert.equal(calls[0].body.base_revision_id, "6a00000000000000000000aa");
     assert.equal(calls[1].body.expected_draft_version, 1);
@@ -79,6 +80,10 @@ test("Save runs draft → write → preview → publish with an automatic note a
     assert.equal(calls[3].body.acknowledged_warning_hash, "c".repeat(64));
     assert.equal(outcome.calculationEnabled, true);
     assert.equal(outcome.warnings.length, 1);
+    calls.length=0;
+    assert.equal(await saveConfiguration(null,emptyConfiguration(),"Decline",4,async()=>false),null);
+    await assert.rejects(saveConfiguration(null,emptyConfiguration(),"Stale",3,async()=>true),/changed/);
+    assert.equal(calls.some(c=>c.path.endsWith("/publish")),false);
   } finally { globalThis.fetch = original; }
 });
 

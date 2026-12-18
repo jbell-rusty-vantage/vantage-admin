@@ -7,7 +7,7 @@
  * Insights and Setup. Nothing was deleted: the old destinations are
  * regrouped under tabs and reached by permanent redirects (`next.config.ts`).
  */
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { icons } from "@/components/ui/crm/icons";
@@ -38,7 +38,6 @@ const extraPageTitles: { href: string; title: string }[] = [
   { href: "/leads/timeline", title: "Job Timeline" },
   { href: "/job-timeline", title: "Job Timeline" },
   { href: "/intakes", title: "Bookings to finish" },
-  { href: "/bookings/reconciliation", title: "Booking Reconciliation" },
   { href: "/bookings/sheet-queue", title: "Sheet queue" },
   { href: "/bookings/new", title: "Precise Booking Form" },
   { href: "/cancellations/new", title: "Record a cancellation" },
@@ -206,8 +205,13 @@ export function DashboardMobileBar({ adminRole, badges = {} }: { adminRole: Dash
   const pathname = usePathname();
   const items = visibleDashboardNav(adminRole);
   const active = activeNavKey(pathname);
+  const bar=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    const selected=bar.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if(selected && bar.current)bar.current.scrollLeft=selected.offsetLeft-(bar.current.clientWidth-selected.offsetWidth)/2;
+  },[active]);
   return (
-    <nav aria-label="Dashboard" className="crm-mobilebar">
+    <nav aria-label="Dashboard" ref={bar} className="crm-mobilebar">
       {items.map((item) => {
         const Icon = item.icon;
         const badge = item.badge ? badges[item.badge] : null;

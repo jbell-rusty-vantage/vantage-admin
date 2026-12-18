@@ -118,15 +118,17 @@ export function newJumps(live: Record<string, Rates> | null, next: Record<string
 
 export type SaveOutcome = { calculationEnabled: boolean; warnings: Preview["warnings"] };
 /**
- * Save = publish. The operations service keeps its draft → preview → publish protocol (and its audit trail); the
- * Owner never sees it. Creates a draft from the live revision, writes the full configuration, previews it with no
+ * Save = publish. The operations service keeps its draft → preview → publish protocol (and its audit trail); The
+ * Owner reviews the preview before publishing. Creates a draft from the live revision, writes the full configuration, previews it with no
  * sample moves, then publishes with an automatic change note and the preview's warning acknowledgement.
  */
-export async function saveConfiguration(activeRevisionId: string | null, configuration: Configuration, changeNote: string): Promise<SaveOutcome> {
+export async function saveConfiguration(activeRevisionId: string | null, configuration: Configuration, changeNote: string, expectedActivation:number, review:(preview:Preview)=>Promise<boolean>): Promise<SaveOutcome | null> {
   const created = await pricingRequest<Draft>("drafts", "POST", { base_revision_id: activeRevisionId, operation_id: crypto.randomUUID() });
   const saved = await pricingRequest<Draft>(`drafts/${created._id}`, "PUT", { expected_draft_version: created.draft_version, configuration });
   const report = await pricingRequest<Preview>(`drafts/${saved._id}/preview`, "POST", { expected_draft_version: saved.draft_version, inputs: [] });
   if (report.findings.length) throw new PricingError(422, "CONFIGURATION_INVALID", report.findings[0].message);
+  if(report.activation_version!==expectedActivation) throw new PricingError(409,"ACTIVATION_VERSION_CONFLICT","Rates changed during review.");
+  if(!await review(report)) return null;
   const result = await pricingRequest<{ calculation_enabled: boolean }>(`drafts/${saved._id}/publish`, "POST", {
     expected_draft_version: saved.draft_version,
     expected_activation_version: report.activation_version,

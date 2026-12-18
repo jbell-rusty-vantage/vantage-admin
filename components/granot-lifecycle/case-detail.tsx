@@ -173,10 +173,7 @@ export function CaseDetail({
 
       {detail.employee_booking_lead_reconciliation ? (
         <FeedbackMessage tone="warning">
-          This Booking has no Lead. Continue in the separate Employee Booking Lead Reconciliation workflow: {" "}
-          <Link className="font-semibold underline" href={detail.employee_booking_lead_reconciliation.href}>
-            open case {detail.employee_booking_lead_reconciliation.case_id}
-          </Link>
+          This Booking has no Lead. Case {detail.employee_booking_lead_reconciliation.case_id} is retained for follow-up.
           {" "}({detail.employee_booking_lead_reconciliation.status}).
         </FeedbackMessage>
       ) : null}

@@ -25,7 +25,7 @@ test("an Owner's old Today links go to their new home; a Manager's never move", 
     ["tab=operations&lane=booking", "/bookings"],
     ["tab=operations&lane=cancellation", "/bookings/cancellations"],
     ["tab=operations&lane=granot", "/intakes"],
-    ["tab=operations&lane=sheet_sync", "/bookings/sheet-queue"],
+    ["tab=operations&lane=sheet_sync", "/systems?tab=sheets"],
     ["tab=pulse", null],
     ["tab=finance", null],
   ];

@@ -132,7 +132,7 @@ export function CancellationCard({ item, active = false, selectMode = false, sel
           </div>
         ) : null}
         <div className="crm-record__line crm-record__line--evidence" onClick={stop} onKeyDown={stop}>
-          {sheet ? <EvidenceChip state={sheet.state}>{sheet.text}</EvidenceChip> : null}
+          {!chip && <EvidenceChip state={sheet?.state ?? "none"}>{sheet?.text ?? "No saved write status"} · Not checked</EvidenceChip>}
           {chip ? (
             <EvidenceChip state={chip.state} title={chip.title}>
               {chip.text}

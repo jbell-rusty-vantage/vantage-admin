@@ -5,15 +5,15 @@
  * `GET sheet-sync/job-status` and lists every record they write (Booking · Lead · Cancellation rows). Otherwise it
  * follows the record through `GET sheet-sync/record-status`. Both poll with bounded backoff (lib/sheet-receipt.ts)
  * and stop once the write settles or five minutes pass. Verify row is an on-demand Owner check
- * (`POST sheet-sync/contains`, one id) that never re-runs the write.
+ * (`POST sheet-sync/verify`, one id) that never re-runs the write.
  */
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { FieldProof, useFieldCheck } from "./field-proof";
+import { useQuery } from "@tanstack/react-query";
 import { Check, CircleAlert, LoaderCircle, Minus, X, type LucideIcon } from "lucide-react";
 import { useDashboardRole } from "@/components/layout/dashboard-role-context";
 import { cx } from "@/components/ui/crm/primitives";
 import {
-  checkSheetContains,
   fetchRecordSheetStatus,
   fetchSheetJobStatuses,
   type SheetContainsEntityModel,
@@ -61,7 +61,7 @@ export function SheetWriteReceipt({
     enabled: bySave && save.mode === "queued" && jobIds.length > 0,
     refetchInterval: (query) => {
       const read = query.state.data;
-      const stage = read ? combinedStage(jobIds.map((id) => read.jobs.find((job) => job.id === id)?.stage ?? "written")) : undefined;
+      const stage = read ? combinedStage(jobIds.map((id) => read.jobs.find((job) => job.id === id)?.stage ?? "not_tracked")) : undefined;
       return nextReceiptPoll(read?.mode === "queued" ? stage : read ? "not_tracked" : undefined, query.state.dataUpdateCount, windowPassed) ?? false;
     },
     refetchIntervalInBackground: false,
@@ -78,9 +78,7 @@ export function SheetWriteReceipt({
     refetchIntervalInBackground: false,
   });
 
-  const verify = useMutation({
-    mutationFn: () => checkSheetContains({ entity_model: entityModel!, ids: [entityId!] }),
-  });
+  const verify = useFieldCheck(entityModel,entityId);
 
   const view = bySave ? saveReceiptView(save, jobs.data, windowPassed, status.data) : receiptView(status.data, windowPassed);
   const active = bySave ? jobs : status;
@@ -94,11 +92,11 @@ export function SheetWriteReceipt({
         setWindowPassed(false);
         void active.refetch();
       }}
-      canVerify={isOwner && hasRecord && view.tone === "green"}
+      canVerify={isOwner && hasRecord}
       onVerify={() => verify.mutate()}
       verifying={verify.isPending}
       verifyFailed={verify.isError}
-      verdict={verify.data?.items[0] ?? null}
+      verdict={isOwner ? verify.item ?? null : null}
     />
   );
 }
@@ -173,8 +171,8 @@ export function SheetWriteReceiptView({
           ))}
         </p>
       ) : null}
-      {view.rows.length ? (
-        <ul className="sheet-receipt__rows">
+      {view.rows.length && !verdict?.live ? (
+        <ul className="sheet-receipt__rows" aria-label="Saved write positions">
           {view.rows.map((row) => (
             <li key={row}>{row}</li>
           ))}
@@ -202,6 +200,7 @@ export function SheetWriteReceiptView({
 }
 
 function VerdictLines({ item }: { item: SheetContainsItem }) {
+  if(item.live) return <FieldProof live={item.live} />;
   const found = item.verdict === "found";
   return (
     <div className={cx("sheet-receipt__verdict", found ? "is-found" : "is-missing")}>

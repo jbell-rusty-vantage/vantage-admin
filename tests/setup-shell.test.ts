@@ -31,7 +31,7 @@ test("Setup has nine sections including Owner transportation pricing, each on it
   );
   assert.deepEqual(
     SETUP_SECTIONS.map((section) => section.label),
-    ["Lead sources", "Lead costs", "Transportation pricing", "People & access", "Merchants", "Carriers", "Connections & health", "Website", "Change history"],
+    ["Lead sources", "Lead costs", "Transportation pricing", "Agents & access", "Merchants", "Carriers", "Connections & health", "Website", "Change history"],
   );
 });
 
@@ -164,7 +164,7 @@ test("the shell's Owner copy passes the language deck and the Not allowed card n
   assert.match(notAllowed, /Not allowed/);
   assert.match(notAllowed, /for the owner/);
   const head = renderToStaticMarkup(createElement(SetupSectionHead, { section: "people" }));
-  assert.match(head, /People &amp; access/);
+  assert.match(head, /Agents &amp; access/);
   assert.match(head, /Who works here/);
   assert.deepEqual(findOwnerMarkupLeaks(head), []);
 });

@@ -20,7 +20,6 @@ import { Check, Info, X } from "lucide-react";
 import { isDuplicate, leadName, leadStatus, routeText, sourceCompanyText } from "@/components/leads/lead-card-model";
 import { invalidateOperationalMutations } from "@/components/operational/operational-helpers";
 import { leadHref as leadRecordHref, recordHref } from "@/components/operational/record-href";
-import { preciseBookingReconciliationHref } from "@/components/forms/booking-form-copy";
 import { BookingFlowNote, BookingFlowProgress, BookingFlowReview } from "@/components/records/booking-flow";
 import { SheetWriteReceipt } from "@/components/records/sheet-write-receipt";
 import { formatPhone, formatRelative } from "@/components/ui/crm/format";
@@ -484,11 +483,7 @@ export function BookLeadReceiptStep({ filed, leadHref: backLead, onAnother }: { 
             {COPY.openBooking}
           </Link>
         ) : null}
-        {filed.reconciliationCaseId ? (
-          <Link href={preciseBookingReconciliationHref(filed.reconciliationCaseId)} className="crm-button crm-button--quiet crm-button--sm">
-            {COPY.openReconciliation}
-          </Link>
-        ) : null}
+        {filed.reconciliationCaseId && <span>Pending case {filed.reconciliationCaseId}</span>}
         {backLead ? (
           <Link href={backLead} className="crm-button crm-button--quiet crm-button--sm">
             {COPY.openLead}

@@ -42,7 +42,7 @@ const LANE_QUEUES: Record<string, string> = {
   booking: "/bookings",
   cancellation: "/bookings/cancellations",
   granot: "/intakes",
-  sheet_sync: "/bookings/sheet-queue",
+  sheet_sync: "/systems?tab=sheets",
   exception: "/systems",
 };
 

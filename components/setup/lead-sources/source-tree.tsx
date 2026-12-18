@@ -7,7 +7,7 @@
 import { SourceCompanyName } from "@/components/ui/crm/source-company-name";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronDown, ChevronRight, Mail, Phone, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { EvidenceChip, Pill } from "@/components/ui/crm/primitives";
 import type { LeadSourceDetail, LeadSourceFeedProjection, LeadSourceListItem } from "@/lib/api/leadSources";
 import type { GranotCrmSourceItem } from "@/lib/api/registryGranotCrmSources";
@@ -66,7 +66,6 @@ export function FeedRowView({
   readOnly: boolean;
   hrefFor: HrefFor;
 }) {
-  const ChannelIcon = feed.channel === "call" ? Phone : Mail;
   const move = moveTypeWord(feed.move_type);
   const isDefault = isChannelDefault(tree.defaults, sourceId, feed);
   const granots = feed.granot_names?.items ?? [];
@@ -80,7 +79,6 @@ export function FeedRowView({
   return (
     <div className="ls-feed" data-feed={feed.id} data-channel={feed.channel}>
       <div className="ls-feed__head">
-        <ChannelIcon className="ls-feed__icon" aria-label={CHANNEL_WORDS[feed.channel]} role="img" width={16} height={16} />
         <span className="ls-feed__name">{feed.display_name}</span>
         <span className="su-quiet">
           {CHANNEL_WORDS[feed.channel]}
@@ -148,6 +146,7 @@ export function FeedRowView({
 }
 
 export function SourceCardView({
+  identity,
   source,
   detail,
   tree,
@@ -157,6 +156,7 @@ export function SourceCardView({
   hrefFor,
   children,
 }: {
+  identity?:ReactNode;
   source: LeadSourceListItem;
   /** The per-source detail read, once loaded: leaves, findings and the readiness plan come from it. */
   detail?: LeadSourceDetail;
@@ -179,7 +179,7 @@ export function SourceCardView({
       <div className="ls-source__head">
         <button type="button" className="ls-source__toggle" aria-expanded={open} onClick={onToggle}>
           <Chevron aria-hidden="true" width={18} height={18} />
-          <span className="ls-source__name"><SourceCompanyName slug={source.company_slug} label={name} /></span>
+          <span className="ls-source__name">{identity ?? <SourceCompanyName slug={source.company_slug} label={name} />}</span>
           <span className="sr-only">{open ? LS_COPY.collapse : LS_COPY.expand}</span>
         </button>
         <Pill variant={source.active ? "green" : "gray"}>{source.active ? LS_COPY.on : LS_COPY.off}</Pill>
