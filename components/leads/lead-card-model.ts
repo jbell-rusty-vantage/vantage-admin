@@ -1,3 +1,4 @@
+import { granotContactWarning, type GranotComparison } from "@/lib/granot-contact";
 /** Pure display rules of a lead card (doc 03 "Lead card"). */
 import { formatBadLead } from "@/components/operational/mark-bad-lead-control";
 import { getValue, stringValue } from "@/components/operational/operational-helpers";
@@ -93,9 +94,9 @@ export function estimateText(item: AdminRecord): string | null {
   return Number.isFinite(number) && number > 0 ? formatMoney(number) : null;
 }
 
-export function granotDiffers(item: AdminRecord): boolean {
+export function leadContactWarning(item: AdminRecord) {
   const snapshot = item.granot_contact_snapshot;
-  return Boolean(snapshot && typeof snapshot === "object" && (snapshot as { differs_from_ingested?: unknown }).differs_from_ingested === true);
+  return granotContactWarning(snapshot as GranotComparison | undefined, item.__kind === "call");
 }
 
 /** `/bookings/new?...` with the lead's identifiers filled in (the booking form reads these keys). */

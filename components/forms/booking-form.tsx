@@ -3,6 +3,7 @@
 import { ChangeLeadPanel } from "@/components/bookings/book-lead-flow";
 import { createAttemptKeys, withSubmissionId, leadJobNo } from "@/components/bookings/book-lead-model";
 import { leadName } from "@/components/leads/lead-card-model";
+import { BookingContactOptions } from "./booking-contact-options";
 import { getRecordId, type AdminRecord } from "@/lib/api/admin";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -145,6 +146,10 @@ export function BookingForm() {
     [searchParams],
   );
 
+  const [callJob, setCallJob] = useState(initial.call_job_no);
+  const [formId, setFormId] = useState(initial.form_lead_id);
+  const [customer, setCustomer] = useState({ name: "", phone: "" });
+
   function handleLeadTypeChange(value: string) {
     const nextLeadType =
       value === "CallLead"
@@ -155,6 +160,9 @@ export function BookingForm() {
             ? "Leadless"
             : "FormLead";
     setSelected(null);
+    setCustomer({ name: "", phone: "" });
+    setCallJob("");
+    setFormId("");
     setLeadType(nextLeadType);
     if (nextLeadType === "Referral") {
       setSourceCompany(REFERRAL_SOURCE_COMPANY);
@@ -165,6 +173,7 @@ export function BookingForm() {
   }
 
   function handleSourceCompanyChange(value: string) {
+    setCustomer({ name: "", phone: "" });
     setSourceCompany(value);
     if (isReferralSourceCompany(value)) {
       setSelected(null);
@@ -191,6 +200,8 @@ export function BookingForm() {
     {picker && <ChangeLeadPanel current={null} onCancel={() => setPicker(false)} onChoose={(kind, lead) => {
       handleLeadTypeChange(kind);
       setSelected(lead);
+      setCallJob(leadJobNo(lead));
+      setFormId(getRecordId(lead));
       setSourceCompany(kind === "CallLead" && typeof lead.source_company === "string" ? lead.source_company : "");
       setPicker(false);
     }} />}
@@ -233,6 +244,10 @@ export function BookingForm() {
           leadType,
         });
 
+        if (submissionMode === "source" && customerPhone && !customerName) {
+          setMessage({ tone: "error", text: "Enter the customer name to use this phone number for the booking." });
+          return;
+        }
         if (missingFields.length > 0) {
           setMessage({
             tone: "error",
@@ -360,7 +375,7 @@ export function BookingForm() {
           ) : leadType === "FormLead" ? (
             <>
               <FilterField label="Form lead Mongo ID">
-                <Input name="form_lead_id" readOnly={!!selected} defaultValue={selected ? getRecordId(selected) : initial.form_lead_id} required />
+                <Input name="form_lead_id" readOnly={!!selected} value={formId} onChange={event => { setFormId(event.target.value); setCustomer({ name: "", phone: "" }); }} required />
               </FilterField>
               <FilterField label="Job number">
                 <Input name="job_no" defaultValue={leadJobNo(selected)} required />
@@ -372,7 +387,7 @@ export function BookingForm() {
           ) : (
             <>
               <FilterField label="Call job number">
-                <Input name="call_job_no" readOnly={!!leadJobNo(selected)} defaultValue={selected ? leadJobNo(selected) : initial.call_job_no} required />
+                <Input name="call_job_no" readOnly={!!leadJobNo(selected)} value={callJob} onChange={event => { setCallJob(event.target.value); setCustomer({ name: "", phone: "" }); }} required />
               </FilterField>
               <FilterField label="Call phone number">
                 <Input name="call_phone_number" defaultValue={selected ? String(selected.phone_number ?? "") : initial.call_phone_number} />
@@ -453,14 +468,23 @@ export function BookingForm() {
             ? "Customer name is required for referral bookings. Phone is optional and used for customer upsert when provided."
             : leadlessMode
               ? "Optional customer contact for the standalone booking. When a customer name is provided, the backend upserts and links the customer record."
-            : "Optional customer contact overrides. When a customer name is provided, the backend upserts and links the customer record."}
+            : "Choose a contact or enter a different name and phone for this booking. This leaves the lead and Granot unchanged."}
         </p>
+        {bookingMode === "source" && (
+          <BookingContactOptions
+            isCall={leadType === "CallLead"}
+            selected={selected}
+            source={sourceCompany}
+            lookup={leadType === "CallLead" ? callJob : formId}
+            onChoose={setCustomer}
+          />
+        )}
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <FilterField label="Customer name">
-            <Input name="customer_name" required={referralMode} />
+            <Input name="customer_name" required={referralMode} value={customer.name} onChange={e => setCustomer({ ...customer, name: e.target.value })} />
           </FilterField>
           <FilterField label="Customer phone">
-            <Input name="customer_phone" type="tel" />
+            <Input name="customer_phone" type="tel" value={customer.phone} onChange={e => setCustomer({ ...customer, phone: e.target.value })} />
           </FilterField>
         </div>
       </section>

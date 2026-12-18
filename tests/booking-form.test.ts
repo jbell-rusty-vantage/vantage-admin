@@ -1,3 +1,4 @@
+import { bookingContacts } from "../components/forms/booking-contact-options";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -112,4 +113,17 @@ test("Precise Booking Form keeps Call phone optional in the markup", () => {
   assert.match(form, /require_unbooked_lead: true/);
   assert.match(form, /withSubmissionId\(/);
   assert.doesNotMatch(form, /call lead phone number/);
+});
+
+test("precise booking keeps the original call and distinct earlier Granot contacts available", () => {
+  const record = {
+    name: "Current", phone_number: "3055550123",
+    ingested_contact_snapshot: { phone_number: "2125550123" },
+    granot_contact_snapshot: { name: "Current", phone_number: "3055550123" },
+    granot_contact_history: [{ name: "First" }, { name: "Second" }, { name: "Second" }],
+  };
+  assert.deepEqual(bookingContacts(record, true).map(c => c.name || c.phone),
+    ["Current", "2125550123", "Second", "First"]);
+  assert.deepEqual(bookingContacts({ ...record, name: "Submitted" }, false).map(c => c.name),
+    ["Current", "Submitted"]);
 });

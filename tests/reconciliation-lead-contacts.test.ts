@@ -48,6 +48,6 @@ test("reconciliation cards show Called plus Granot when search hits snapshot-onl
   assert.match(markup, /2125550101/);
   assert.match(markup, /Granot Caller/);
   assert.match(markup, /555-9999/);
-  assert.match(markup, /Changed in Granot/);
+  assert.doesNotMatch(markup, /Updated in Granot|Differs from form/);
   assert.doesNotMatch(markup, /ingested_contact_snapshot|granot_contact_snapshot/);
 });

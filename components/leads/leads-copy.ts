@@ -98,7 +98,6 @@ export const LEADS_COPY = {
     unassigned: "Unassigned",
     noEstimate: "no estimate yet",
     leadMessageSent: "Lead message sent",
-    granotDiffers: "Granot contact differs",
     hidden: "Hidden from sheets",
     duplicate: "Duplicate",
     unnamed: "Unnamed lead",

@@ -70,6 +70,7 @@ export function EmployeeBookingForm() {
   const [form, setForm] = useState<EmployeeBookingFormState>(initialFormState);
   const [submissionId, setSubmissionId] = useState<string>(newSubmissionId);
   const [isLoading, setIsLoading] = useState(true);
+  const [reviewContact, setReviewContact] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitState, setSubmitState] = useState<SubmitState>({ kind: "idle" });
 
@@ -165,6 +166,7 @@ export function EmployeeBookingForm() {
     try {
       const response = await submitEmployeeBooking({
         submission_id: submissionId,
+        contact_review: reviewContact ? "confirmed" : "check",
         submission_nonce: options.submission_nonce,
         lead_source_company_id: selectedSource.company_id,
         source_granularity_key: selectedSource.granularity_key,
@@ -189,10 +191,15 @@ export function EmployeeBookingForm() {
             }
           : current,
       );
+      setReviewContact(false);
       setSubmitState({ kind: "success", response });
       setSubmissionId(newSubmissionId());
       setForm(initialFormState);
     } catch (error) {
+      if (error instanceof EmployeeBookingRequestError && error.issues.some(issue => issue.field === "contact_review")) {
+        setReviewContact(true);
+        return;
+      }
       const message =
         error instanceof Error ? error.message : "Booking could not be submitted.";
       setSubmitState({
@@ -210,6 +217,7 @@ export function EmployeeBookingForm() {
     key: Key,
     value: EmployeeBookingFormState[Key],
   ) {
+    setReviewContact(false);
     setForm((current) => ({ ...current, [key]: value }));
   }
 
@@ -448,12 +456,21 @@ export function EmployeeBookingForm() {
             automatically, the booking is still created and queued for owner review.
           </div>
 
+          {reviewContact && (
+            <div role="alert" className="space-y-2 rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
+              <strong>Check the booking contact for job {form.job_no}</strong>
+              <p>The Granot contact changed or differs from your entry. No booking has been created.</p>
+              <p>{[form.lead_name, form.phone_number, form.email].filter(Boolean).join(" · ")}</p>
+              <p>Check Granot, then edit the fields above or confirm these details for this booking.</p>
+              <Button type="button" variant="outline" onClick={() => document.getElementById("lead_name")?.focus()}>Edit contact</Button>
+            </div>
+          )}
           <Button
             type="submit"
             className="w-full"
             disabled={isLoading || isSubmitting || !options}
           >
-            {isSubmitting ? "Creating booking..." : "Create booking"}
+            {isSubmitting ? "Creating booking..." : reviewContact ? "Confirm contact and create booking" : "Create booking"}
           </Button>
         </form>
       </CardContent>

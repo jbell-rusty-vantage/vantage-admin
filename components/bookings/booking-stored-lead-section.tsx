@@ -8,6 +8,7 @@ import { FeedbackMessage } from "@/components/ui/feedback";
 import { DetailSection } from "@/components/record-detail/detail-section";
 import {
   FormSubmittedGranotCards,
+  originalLeadContact,
   GranotContactStatusChip,
   readGranotContactSnapshot,
 } from "@/components/operational/form-lead-contacts";
@@ -113,7 +114,7 @@ function AttachedLeadCards({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-semibold text-navy">{name}</p>
-        <GranotContactStatusChip snapshot={granot} omitEmpty />
+        <GranotContactStatusChip isCall={model === "CallLead"} snapshot={granot} omitEmpty />
       </div>
       {granot ? (
         <>
@@ -122,21 +123,15 @@ function AttachedLeadCards({
               ? BOOKINGS_CONNECT_COPY.contactCycle.callLine
               : BOOKINGS_CONNECT_COPY.contactCycle.line}
           </p>
-          {granot.differs_from_ingested === true ? (
+          {granot.changed_since_match === true ? (
             <p className="text-sm text-muted-foreground">{BOOKINGS_CONNECT_COPY.contactCycle.changed}</p>
           ) : null}
         </>
       ) : null}
       <FormSubmittedGranotCards
-        formSubmitted={{
-          name: lead.name,
-          first_name: lead.first_name,
-          last_name: lead.last_name,
-          phone_number: lead.phone_number,
-          email: lead.email,
-        }}
+        formSubmitted={originalLeadContact(lead, model === "CallLead")}
         granot={granot}
-        liveTitle={model === "CallLead" ? "Called" : "Form submitted"}
+        isCall={model === "CallLead"}
       />
     </div>
   );

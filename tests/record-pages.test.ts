@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RecordTimeline } from "../components/records/record-timeline";
 import { v2Page } from "./job-timeline-fixtures";
 import { BookingRecordSections, bookingRecordTabs } from "../components/bookings/booking-record-page";
-import { LeadRecordSections, leadRecordTabs } from "../components/leads/lead-record-page";
+import { LeadBookingAction, LeadRecordSections, leadRecordTabs } from "../components/leads/lead-record-page";
 import { bookingPageHref, leadPageHref } from "../components/operational/record-href";
 import { listQuery, recordStep, recordStepLabel, tabFromPanel } from "../components/records/record-nav";
 import { mergeLeadPages, tagLeadItems } from "../lib/api/leads";
@@ -133,4 +133,13 @@ test("record timeline shows newest milestones first and keeps full evidence avai
   assert.ok(html.includes(first.headline) && html.includes(last.headline));
   assert.ok(html.indexOf(last.headline) < html.indexOf(first.headline));
   assert.match(html, /Full timeline and supporting evidence/);
+});
+
+test("lead detail only offers booking for available calls and forms", () => {
+  for (const kind of ["call", "form"] as const) {
+    for (const flags of [{ booked: "booking-id" }, { booked: { _id: "booking-id" } }, { cancelled: "id" }, { duplicate: true }]) {
+      assert.equal(render(createElement(LeadBookingAction, { record: { ...LEAD, ...flags }, kind })), "");
+    }
+    assert.match(render(createElement(LeadBookingAction, { record: { ...LEAD, booked: null, cancelled: null }, kind })), /Book this lead/);
+  }
 });

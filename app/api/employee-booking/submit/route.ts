@@ -60,6 +60,10 @@ function backendErrorResponse(error: unknown) {
         );
       case 409:
         return reject(409, "That job number is already booked.");
+      case 412:
+        return reject(412, "Review the contact before booking.", [
+          { field: "contact_review", message: "Check the contact against the job in Granot." },
+        ]);
       case 429:
         return reject(429, "Too many attempts. Please wait and try again.");
       case 503:
@@ -134,6 +138,7 @@ export async function POST(request: NextRequest) {
       headers: forwardedHeaders,
       body: {
         submission_id: submission.submission_id,
+        contact_review: submission.contact_review,
         lead_source_company_id: submission.lead_source_company_id,
         source_granularity_key: submission.source_granularity_key,
         agent: submission.agent,

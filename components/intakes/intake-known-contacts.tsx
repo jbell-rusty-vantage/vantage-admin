@@ -15,7 +15,7 @@ export function IntakeKnownContactsChip({
   item: GranotLifecycleCandidateItem;
 }) {
   if (!item.known_contacts?.granot) return null;
-  return <GranotContactStatusChip snapshot={item.known_contacts.granot} omitEmpty />;
+  return <GranotContactStatusChip isCall={item.lead_ref.model === "CallLead"} snapshot={item.known_contacts.granot} omitEmpty />;
 }
 
 export function IntakeContactCycleLine({
@@ -30,7 +30,7 @@ export function IntakeContactCycleLine({
   return (
     <div className="space-y-1">
       <p className="text-sm text-muted-foreground">{cycleLine}</p>
-      {item.known_contacts.granot.differs_from_ingested === true ? (
+      {item.known_contacts.granot.changed_since_match === true ? (
         <p className="text-sm text-muted-foreground">{BOOKING_INTAKE_STORY.contactCycle.changed}</p>
       ) : null}
     </div>
@@ -55,7 +55,7 @@ export function IntakeKnownContactsCards({
       formSubmitted={formSubmitted}
       granot={known?.granot}
       compact={compact}
-      liveTitle={item.lead_ref.model === "CallLead" ? "Called" : "Form submitted"}
+      isCall={item.lead_ref.model === "CallLead"}
     />
   );
 }

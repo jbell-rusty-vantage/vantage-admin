@@ -51,6 +51,7 @@ export class EmployeeBookingRequestError extends Error {
 export const employeeBookingSubmitBodySchema = z
   .object({
     submission_id: z.string().uuid(),
+    contact_review: z.enum(["check", "confirmed"]).optional(),
     submission_nonce: z.string().trim().min(1),
     lead_source_company_id: z.string().trim().min(1),
     source_granularity_key: z.string().trim().min(1),

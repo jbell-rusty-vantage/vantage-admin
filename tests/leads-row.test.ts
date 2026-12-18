@@ -49,7 +49,7 @@ test("a compact lead row shows the five columns and its evidence", () => {
   assert.match(markup, /crm-sms--sent[^>]*>SMS sent/);
   assert.match(markup, /Maya Torres/);
   assert.match(markup, /Top10 Forms/);
-  assert.match(markup, /Granot contact differs/);
+  assert.match(markup, /Differs from form/);
   assert.doesNotMatch(markup, /crm-booktag/);
 });
 

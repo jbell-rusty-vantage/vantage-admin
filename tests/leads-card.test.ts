@@ -107,7 +107,7 @@ test("form lead card shows name, pill, source, unassigned, evidence and Book", (
   assert.match(html, /3 Bedrooms/);
   assert.match(html, /est \$1,978/);
   assert.match(html, /Lead message sent/);
-  assert.match(html, /Granot contact differs/);
+  assert.match(html, /Differs from form/);
   assert.match(html, /Hidden from sheets/);
   assert.match(html, /crm-badge--amber/);
   assert.match(html, /href="\/bookings\/new\?lead_type=FormLead&amp;lead_id=507f1f77bcf86cd799439011"/);

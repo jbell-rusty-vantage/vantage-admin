@@ -18,7 +18,7 @@ import {
   bookHref,
   canBook,
   estimateText,
-  granotDiffers,
+  leadContactWarning,
   isBadLead,
   isBooked,
   isCancelled,
@@ -80,6 +80,7 @@ export function LeadRow({
   const r = LEADS_COPY.row;
   const id = getRecordId(item);
   const kind = item.__kind;
+  const contactWarning = leadContactWarning(item);
   const name = leadName(item);
   const job = stringValue(item.job_no);
   const priority = priorityLabel(item.granot_priority);
@@ -99,9 +100,9 @@ export function LeadRow({
         {chip.text}
       </EvidenceChip>
     ) : null,
-    granotDiffers(item) ? (
+    contactWarning ? (
       <EvidenceChip key="granot" state="warn">
-        {LEADS_COPY.card.granotDiffers}
+        {contactWarning}
       </EvidenceChip>
     ) : null,
     item.no_sync === true ? (

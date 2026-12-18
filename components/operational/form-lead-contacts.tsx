@@ -1,3 +1,4 @@
+import { granotContactWarning, type GranotComparison } from "@/lib/granot-contact";
 import type { ReactNode } from "react";
 import { formatDate } from "@/components/data-table/formatters";
 import { StatusBadge } from "@/components/data-table/status-badge";
@@ -8,10 +9,10 @@ import { cn } from "@/lib/utils";
 const EMPTY = "—";
 
 export const FORM_LEAD_CONTACTS_DESCRIPTION =
-  "The landing-page contact stays on the lead. Granot contact is stored beside it when Granot has a qualified card.";
+  "Compare the original form with the latest Granot contact. Updated in Granot means a previously recorded detail changed.";
 
 export const CALL_LEAD_CONTACTS_DESCRIPTION =
-  "The Called contact stays on the lead. Granot contact is stored beside it when Granot has a qualified card.";
+  "Called shows the original call details. Granot keeps the current contact up to date. Only later changes to known details are flagged.";
 
 export type ContactLeaves = {
   first_name?: unknown;
@@ -21,8 +22,7 @@ export type ContactLeaves = {
   email?: unknown;
 };
 
-export type GranotContactFacts = ContactLeaves & {
-  differs_from_ingested?: unknown;
+export type GranotContactFacts = ContactLeaves & GranotComparison & {
   captured_at?: unknown;
 };
 
@@ -36,40 +36,33 @@ export function readGranotContactSnapshot(
   return value as GranotContactFacts;
 }
 
-export function granotContactChipLabel(
-  snapshot: GranotContactFacts | null | undefined,
-): "—" | "Granot" | "Changed in Granot" {
-  if (!snapshot) {
-    return "—";
-  }
-  return snapshot.differs_from_ingested === true ? "Changed in Granot" : "Granot";
-}
-
 export function GranotContactStatusChip({
   snapshot,
+  isCall,
   omitEmpty = false,
 }: {
   snapshot?: GranotContactFacts | null;
+  isCall: boolean;
   omitEmpty?: boolean;
 }) {
-  const label = granotContactChipLabel(snapshot);
-  if (label === "—") {
+  const warning = granotContactWarning(snapshot, isCall);
+  if (!snapshot) {
     return omitEmpty ? null : EMPTY;
   }
 
   const tooltip = chipTooltip(snapshot ?? null);
   return (
     <StatusBadge
-      tone={label === "Changed in Granot" ? "warning" : "muted"}
+      tone={warning ? "warning" : "muted"}
       className={tooltip ? "cursor-help" : undefined}
     >
-      <span title={tooltip}>{label}</span>
+      <span title={tooltip}>{warning ?? "Granot"}</span>
     </StatusBadge>
   );
 }
 
-export function GranotContactChip({ record }: { record: AdminRecord }) {
-  return <GranotContactStatusChip snapshot={readGranotContactSnapshot(record)} />;
+export function GranotContactChip({ record, isCall }: { record: AdminRecord; isCall: boolean }) {
+  return <GranotContactStatusChip isCall={isCall} snapshot={readGranotContactSnapshot(record)} />;
 }
 
 export function FormSubmittedGranotCards({
@@ -78,18 +71,18 @@ export function FormSubmittedGranotCards({
   showNameParts = false,
   emptyGranotHint,
   compact = false,
-  liveTitle = "Form submitted",
+  isCall = false,
 }: {
   formSubmitted: ContactLeaves;
   granot?: GranotContactFacts | null;
   showNameParts?: boolean;
   emptyGranotHint?: string;
   compact?: boolean;
-  liveTitle?: string;
+  isCall?: boolean;
 }) {
   return (
     <div className={cn("grid gap-4 sm:grid-cols-2", compact && "gap-2")}>
-      <ContactCard title={liveTitle} compact={compact}>
+      <ContactCard title={isCall ? "Called" : "Form submitted"} compact={compact}>
         <ContactField label="Name" value={formSubmitted.name} />
         {showNameParts ? (
           <>
@@ -106,7 +99,7 @@ export function FormSubmittedGranotCards({
       {granot ? (
         <ContactCard
           title="Granot"
-          badge={granot.differs_from_ingested === true ? "Changed in Granot" : undefined}
+          badge={granotContactWarning(granot, isCall)}
           compact={compact}
         >
           <ContactField label="Name" value={granot.name} />
@@ -125,13 +118,20 @@ export function FormSubmittedGranotCards({
   );
 }
 
+export function originalLeadContact(record: AdminRecord, isCall: boolean): ContactLeaves {
+  const original = record.ingested_contact_snapshot;
+  return isCall && original && typeof original === "object" && !Array.isArray(original)
+    ? original as ContactLeaves
+    : record as ContactLeaves;
+}
+
 export function FormLeadContactsSection({
   record,
-  liveTitle = "Form submitted",
+  isCall = false,
   description = FORM_LEAD_CONTACTS_DESCRIPTION,
 }: {
   record: AdminRecord;
-  liveTitle?: string;
+  isCall?: boolean;
   description?: string;
 }) {
   const snapshot = readGranotContactSnapshot(record);
@@ -139,18 +139,22 @@ export function FormLeadContactsSection({
   return (
     <DetailSection title="Contacts" description={description}>
       <FormSubmittedGranotCards
-        formSubmitted={{
-          name: record.name,
-          first_name: record.first_name,
-          last_name: record.last_name,
-          phone_number: record.phone_number,
-          email: record.email,
-        }}
+        formSubmitted={originalLeadContact(record, isCall)}
         granot={snapshot}
         showNameParts
         emptyGranotHint="No Granot contact yet"
-        liveTitle={liveTitle}
+        isCall={isCall}
       />
+      {isCall && Array.isArray(record.granot_contact_history) && record.granot_contact_history.length > 0 && (
+        <details className="mt-3 text-sm">
+          <summary>Previous Granot contacts ({record.granot_contact_history.length})</summary>
+          {[...record.granot_contact_history].reverse().map((card, index) => (
+            <p key={index} className="mt-2">
+              {[formatRecordedDate(card.captured_at), card.name, card.phone_number, card.email].filter(Boolean).join(" · ")}
+            </p>
+          ))}
+        </details>
+      )}
     </DetailSection>
   );
 }
@@ -159,7 +163,7 @@ export function CallLeadContactsSection({ record }: { record: AdminRecord }) {
   return (
     <FormLeadContactsSection
       record={record}
-      liveTitle="Called"
+      isCall
       description={CALL_LEAD_CONTACTS_DESCRIPTION}
     />
   );

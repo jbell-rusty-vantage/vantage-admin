@@ -160,8 +160,15 @@ test("the merchant is remembered only while still active", () => {
 test("the Form submitted ⇄ Granot chip says same or differs, and is absent without a Granot contact", () => {
   const lead = { model: "FormLead" as const, id: "l1" };
   assert.equal(contactSyncChip({ lead_ref: lead }), undefined);
-  assert.deepEqual(contactSyncChip({ lead_ref: lead, known_contacts: { form_submitted: {}, granot: { differs_from_ingested: false } } }), { state: "ok", text: "Form submitted ⇄ Granot: same" });
-  assert.deepEqual(contactSyncChip({ lead_ref: lead, known_contacts: { form_submitted: {}, granot: { differs_from_ingested: true } } }), { state: "warn", text: "Form submitted ⇄ Granot: differs" });
+  assert.deepEqual(contactSyncChip({ lead_ref: lead, known_contacts: { form_submitted: {}, granot: { differs_from_ingested: false } } }), { state: "ok", text: "Matches form" });
+  assert.deepEqual(contactSyncChip({ lead_ref: lead, known_contacts: { form_submitted: {}, granot: { differs_from_ingested: true } } }), { state: "warn", text: "Differs from form" });
+  for (const changed of [false, true]) {
+    const chip = contactSyncChip({
+      lead_ref: { model: "CallLead", id: "l2" },
+      known_contacts: { form_submitted: {}, granot: { differs_from_ingested: true, changed_since_match: changed } },
+    });
+    assert.deepEqual(chip, changed ? { state: "warn", text: "Updated in Granot" } : { state: "ok", text: "Granot contact" });
+  }
 });
 
 test("the URL defaults to new bookings and preserves direct case links in either tab", () => {

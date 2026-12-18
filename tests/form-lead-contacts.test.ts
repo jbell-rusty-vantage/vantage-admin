@@ -19,8 +19,8 @@ const formSubmitted = {
   email: "form@example.com",
 } as const;
 
-function renderChip(record: AdminRecord) {
-  return renderToStaticMarkup(createElement(GranotContactChip, { record }));
+function renderChip(record: AdminRecord, isCall = false) {
+  return renderToStaticMarkup(createElement(GranotContactChip, { record, isCall }));
 }
 
 function renderContacts(record: AdminRecord) {
@@ -41,7 +41,7 @@ test("no snapshot shows an empty chip and Form submitted only", () => {
   assert.match(contacts, /Form Name/);
   assert.match(contacts, /No Granot contact yet/);
   assert.doesNotMatch(contacts, />Granot</);
-  assert.doesNotMatch(contacts, /Changed in Granot/);
+  assert.doesNotMatch(contacts, /Differs from form/);
   assert.doesNotMatch(contacts, /ingested_contact_snapshot/);
   assert.doesNotMatch(contacts, /granot_contact_snapshot/);
   assert.doesNotMatch(contacts, /differs_from_ingested/);
@@ -64,16 +64,16 @@ test("matching snapshot shows Granot chip and both cards", () => {
   const contacts = renderContacts(record);
 
   assert.match(chip, />Granot</);
-  assert.doesNotMatch(chip, /Changed in Granot/);
+  assert.doesNotMatch(chip, /Differs from form/);
   assert.match(contacts, /Form submitted/);
   assert.match(contacts, /Form Name/);
   assert.match(contacts, />Granot</);
   assert.match(contacts, /Granot Name/);
-  assert.doesNotMatch(contacts, /Changed in Granot/);
+  assert.doesNotMatch(contacts, /Differs from form/);
   assert.doesNotMatch(contacts, /No Granot contact yet/);
 });
 
-test("differing snapshot shows Changed in Granot and keeps the Form submitted name", () => {
+test("differing snapshot shows Differs from form and keeps the Form submitted name", () => {
   const record: AdminRecord = {
     ...formSubmitted,
     granot_contact_snapshot: {
@@ -85,11 +85,11 @@ test("differing snapshot shows Changed in Granot and keeps the Form submitted na
   const chip = renderChip(record);
   const contacts = renderContacts(record);
 
-  assert.match(chip, /Changed in Granot/);
+  assert.match(chip, /Differs from form/);
   assert.match(chip, /title="Granot Name · 555-9999"/);
   assert.match(contacts, /Form submitted/);
   assert.match(contacts, /Form Name/);
-  assert.match(contacts, /Changed in Granot/);
+  assert.match(contacts, /Differs from form/);
   assert.match(contacts, /Granot Name/);
   assert.doesNotMatch(contacts, /observation_id/);
   assert.doesNotMatch(contacts, /wordpress_form/);
@@ -133,15 +133,19 @@ test("Call contacts section titles the live card Called and shows Granot", () =>
     },
   };
   const contacts = renderCallContacts(record);
-  const chip = renderChip(record);
+  const chip = renderChip(record, true);
 
   assert.match(contacts, /Called/);
   assert.match(contacts, /Called Name/);
-  assert.match(contacts, /Changed in Granot/);
+  assert.doesNotMatch(contacts, /Differs from form|Updated in Granot/);
   assert.match(contacts, /Granot Name/);
   assert.doesNotMatch(contacts, /Form submitted/);
   assert.doesNotMatch(contacts, /granot_contact_snapshot/);
-  assert.match(chip, /Changed in Granot/);
+  assert.match(chip, />Granot</);
+  const updated = { ...record, granot_contact_snapshot: { changed_since_match: true, differs_from_ingested: true } };
+  assert.match(renderCallContacts(updated), /Updated in Granot/);
+  assert.match(renderChip(updated, true), /Updated in Granot/);
+  assert.match(renderChip(updated), /Updated in Granot · Differs from form/);
 });
 
 test("Call contacts section without a snapshot keeps Called and omits Granot", () => {

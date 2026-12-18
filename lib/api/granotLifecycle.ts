@@ -380,6 +380,7 @@ export type CandidateKnownContact = {
 };
 
 export type CandidateKnownGranotContact = CandidateKnownContact & {
+  changed_since_match?: boolean;
   differs_from_ingested: boolean;
   captured_at?: string;
 };

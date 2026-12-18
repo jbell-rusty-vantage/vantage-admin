@@ -73,7 +73,7 @@ export function formatCell(
     return job ? <JobTimelineDeepLink job={job} /> : "-";
   }
   if (column.key === "granot_contact") {
-    return <GranotContactChip record={record} />;
+    return <GranotContactChip record={record} isCall={column.isCall === true} />;
   }
   if (column.key === "stored_lead") {
     return <StoredLeadChip record={record} />;

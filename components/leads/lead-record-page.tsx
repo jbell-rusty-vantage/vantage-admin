@@ -29,7 +29,7 @@ import { fetchJobNumberTimeline } from "@/lib/api/jobNumberTimeline";
 import type { LeadKind } from "@/lib/api/leads";
 import { queryKeys } from "@/lib/query/keys";
 import { RecordTimeline } from "@/components/records/record-timeline";
-import { bookHref, estimateText, isDuplicate, leadName, leadSmsEvidence, leadStatus, priorityLabel, routeText, sourceCompanyText } from "./lead-card-model";
+import { bookHref, canBook, estimateText, isDuplicate, leadName, leadSmsEvidence, leadStatus, priorityLabel, routeText, sourceCompanyText } from "./lead-card-model";
 import { parseLeadsUrl } from "./leads-url";
 import { useLeadPipeline } from "./use-lead-pipeline";
 
@@ -137,12 +137,18 @@ export function LeadSheetProof({ record, model, canVerify }: { record: AdminReco
   );
 }
 
+export function LeadBookingAction({ record, kind }: { record: AdminRecord; kind: LeadKind }) {
+  return canBook(record) ? (
+    <Link className="crm-button crm-button--primary" href={bookHref(kind, record)}>Book this lead</Link>
+  ) : null;
+}
+
 function LeadContact({ record, kind }: { record: AdminRecord; kind: LeadKind }) {
   return (
     <>
       <RecordLine label="Phone">{formatPhone(record.phone_number) || "—"}</RecordLine>
       <RecordLine label="Email">{stringValue(record.email) || "—"}</RecordLine>
-      {readGranotContactSnapshot(record) && <GranotContactChip record={record} />}
+      {readGranotContactSnapshot(record) && <GranotContactChip record={record} isCall={kind === "call"} />}
       <details className="rp-ids">
         <summary>{kind === "form" ? "Form submitted" : "Called"} and Granot contact</summary>
         {kind === "form" ? <FormLeadContactsSection record={record} /> : <CallLeadContactsSection record={record} />}
@@ -369,9 +375,7 @@ export function LeadRecordPage({ kind, id }: { kind: LeadKind; id: string }) {
       }}
       loadingNext={pipeline.fetchingMore}
       title={record ? leadName(record) : detail.isError ? c.notFound : <SkeletonLine width="40%" height={24} />}
-      action={record && !isDuplicate(record) ? (
-        <Link className="crm-button crm-button--primary" href={bookHref(kind, record)}>Book this lead</Link>
-      ) : null}
+      action={record && <LeadBookingAction record={record} kind={kind} />}
       badges={
         record ? (
           <>

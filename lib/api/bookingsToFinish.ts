@@ -1,3 +1,4 @@
+import { granotContactWarning } from "../granot-contact";
 /**
  * Pure helpers for Bookings to finish (doc 06): the card's lines, the Finished-today day filter, the override-reason
  * length rule, the remembered merchant and the review line. No React and no network: the cards, the finish sheet and
@@ -168,12 +169,12 @@ export const LAST_MERCHANT_STORAGE_KEY = "vantage-admin-last-merchant";
 
 // ---- The Form submitted / Granot chip ---------------------------------------------------------------------------------
 
-/** "Form submitted ⇄ Granot: same" or "differs"; undefined when Granot has no contact card for the lead. */
 export function contactSyncChip(candidate: Pick<GranotLifecycleCandidateItem, "known_contacts" | "lead_ref">): { state: "ok" | "warn"; text: string } | undefined {
   const granot: CandidateKnownGranotContact | undefined = candidate.known_contacts?.granot;
   if (!granot) return undefined;
-  const first = candidate.lead_ref.model === "CallLead" ? "Called" : "Form submitted";
-  return granot.differs_from_ingested === true
-    ? { state: "warn", text: `${first} ⇄ Granot: differs` }
-    : { state: "ok", text: `${first} ⇄ Granot: same` };
+  const isCall = candidate.lead_ref.model === "CallLead";
+  const warning = granotContactWarning(granot, isCall);
+  return warning
+    ? { state: "warn", text: warning }
+    : { state: "ok", text: isCall ? "Granot contact" : "Matches form" };
 }

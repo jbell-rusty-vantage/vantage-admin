@@ -700,7 +700,7 @@ test("no snapshot shows Form submitted only and no Granot chip on the hero", () 
     assert.match(markup, /Form submitted/);
     assert.match(markup, /Form Submitted/);
     assert.doesNotMatch(markup, />Granot</);
-    assert.doesNotMatch(markup, /Changed in Granot/);
+    assert.doesNotMatch(markup, /Differs from form/);
     assert.doesNotMatch(markup, new RegExp(BOOKING_INTAKE_STORY.contactCycle.line));
     for (const forbidden of forbiddenFieldNames) {
       assert.doesNotMatch(markup, new RegExp(forbidden));
@@ -717,7 +717,7 @@ test("matching snapshot shows Granot chip, both cards, and the cycle line", () =
     assert.match(markup, /Form submitted/);
     assert.match(markup, />Granot</);
     assert.match(markup, new RegExp(BOOKING_INTAKE_STORY.contactCycle.line));
-    assert.doesNotMatch(markup, /Changed in Granot/);
+    assert.doesNotMatch(markup, /Differs from form/);
     assert.doesNotMatch(markup, new RegExp(BOOKING_INTAKE_STORY.contactCycle.changed));
     for (const forbidden of forbiddenFieldNames) {
       assert.doesNotMatch(markup, new RegExp(forbidden));
@@ -725,16 +725,16 @@ test("matching snapshot shows Granot chip, both cards, and the cycle line", () =
   }
 });
 
-test("differing snapshot shows Changed in Granot and keeps the Form submitted headline", () => {
+test("differing snapshot shows Differs from form and keeps the Form submitted headline", () => {
   const hero = renderToStaticMarkup(createElement(MatchedLeadPanel, {
     matched: { lead: changedGranotCandidate, origin: "vantage_matched", stillSearching: false, chooseLead: () => {} },
   }));
   const rows = renderToStaticMarkup(createElement(LeadCandidateResults, { items: [changedGranotCandidate] }));
   for (const markup of [hero, rows]) {
     assert.match(markup, /Form Submitted/);
-    assert.match(markup, /Changed in Granot/);
+    assert.match(markup, /Differs from form/);
     assert.match(markup, /Granot Later/);
-    assert.match(markup, new RegExp(BOOKING_INTAKE_STORY.contactCycle.changed));
+    assert.doesNotMatch(markup, new RegExp(BOOKING_INTAKE_STORY.contactCycle.changed));
     assert.match(markup, new RegExp(BOOKING_INTAKE_STORY.contactCycle.line));
     for (const forbidden of forbiddenFieldNames) {
       assert.doesNotMatch(markup, new RegExp(forbidden));
@@ -750,7 +750,7 @@ test("Call Lead fixture has no Granot card and owner strings come from intake-co
   for (const markup of [hero, rows]) {
     assert.match(markup, /Called/);
     assert.doesNotMatch(markup, />Granot</);
-    assert.doesNotMatch(markup, /Changed in Granot/);
+    assert.doesNotMatch(markup, /Differs from form/);
     assert.doesNotMatch(markup, /Form submitted/);
     assert.doesNotMatch(markup, new RegExp(BOOKING_INTAKE_STORY.contactCycle.line));
     for (const forbidden of forbiddenFieldNames) {
@@ -760,7 +760,7 @@ test("Call Lead fixture has no Granot card and owner strings come from intake-co
   assert.match(hero, new RegExp(BOOKING_INTAKE_STORY.whoThisIsFor.title));
 });
 
-test("Call Lead snapshot shows Called headline, Granot chip, and Changed in Granot", () => {
+test("Call Lead snapshot shows Called headline, Granot chip, and no warning for initial enrichment", () => {
   const callChanged: GranotLifecycleCandidateItem = {
     ...ownerWorkCandidate,
     known_contacts: {
@@ -784,7 +784,7 @@ test("Call Lead snapshot shows Called headline, Granot chip, and Changed in Gran
   for (const markup of [hero, rows]) {
     assert.match(markup, /Called/);
     assert.match(markup, /Synthetic Owner Work/);
-    assert.match(markup, /Changed in Granot/);
+    assert.doesNotMatch(markup, /Differs from form|Updated in Granot/);
     assert.match(markup, /Granot Later/);
     assert.doesNotMatch(markup, /Form submitted/);
     for (const forbidden of forbiddenFieldNames) {

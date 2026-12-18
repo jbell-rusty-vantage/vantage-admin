@@ -9,6 +9,7 @@ export type ReconciliationKnownContact = {
   last_name?: string | null;
   phone_number?: string | null;
   email?: string | null;
+  changed_since_match?: boolean;
   differs_from_ingested?: boolean | null;
   captured_at?: string | Date | null;
 };
@@ -61,7 +62,6 @@ export function ReconciliationLeadContacts({
 }: {
   source: ReconciliationLeadContactSource;
 }) {
-  const liveTitle = source.lead_model === "CallLead" ? "Called" : "Form submitted";
   const formSubmitted = {
     name: firstNonEmpty(source.name, source.ingested_contact_snapshot?.name) || undefined,
     phone_number:
@@ -75,10 +75,10 @@ export function ReconciliationLeadContacts({
 
   return (
     <FormSubmittedGranotCards
-      formSubmitted={formSubmitted}
+      formSubmitted={source.lead_model === "CallLead" && source.ingested_contact_snapshot ? source.ingested_contact_snapshot : formSubmitted}
       granot={granot}
       compact
-      liveTitle={liveTitle}
+      isCall={source.lead_model === "CallLead"}
     />
   );
 }

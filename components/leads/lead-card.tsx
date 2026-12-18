@@ -24,7 +24,7 @@ import {
   bookHref,
   canBook,
   estimateText,
-  granotDiffers,
+  leadContactWarning,
   isDuplicate,
   leadName,
   leadStatus,
@@ -76,6 +76,7 @@ export function LeadCard({
 }: LeadCardProps) {
   const id = getRecordId(item);
   const kind = item.__kind;
+  const contactWarning = leadContactWarning(item);
   const status = leadStatus(item);
   const priority = priorityLabel(item.granot_priority);
   const name = leadName(item);
@@ -183,7 +184,7 @@ export function LeadCard({
               {chip.text}
             </EvidenceChip>
           ) : null}
-          {granotDiffers(item) ? <EvidenceChip state="warn">{LEADS_COPY.card.granotDiffers}</EvidenceChip> : null}
+          {contactWarning ? <EvidenceChip state="warn">{contactWarning}</EvidenceChip> : null}
           {item.no_sync === true ? <EvidenceChip state="none">{LEADS_COPY.card.hidden}</EvidenceChip> : null}
           {duplicate ? <EvidenceChip state="none">{LEADS_COPY.card.duplicate}</EvidenceChip> : null}
         </div>
