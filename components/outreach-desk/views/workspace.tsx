@@ -154,10 +154,15 @@ export function Workspace({ intro, children, detail, url, queue }: {
     const selected = lead && rows().find((row) => row.dataset.subject === lead);
     if (selected && previous.current !== lead) {
       const y = offset(selected);
-      // A click on a partly visible row, or initial desktop selection, must not push the list header away.
+      // Opening the first docked panel can wrap every row. Reveal the selected lead in
+      // the new column, but preserve directly clicked rows when the panel is already open.
       const area = scroller();
-      const firstAtTop = selected === rows()[0] && area.scrollTop === 0 && !previous.current;
-      const reveal = !firstAtTop && selected !== document.activeElement && (y < 0 || y + selected.offsetHeight > area.clientHeight);
+      const opening = !previous.current;
+      const visible = y < area.clientHeight && y + selected.offsetHeight > 0;
+      const keepPosition = opening
+        ? (narrow.matches && visible) || (selected === rows()[0] && area.scrollTop === 0)
+        : selected === document.activeElement;
+      const reveal = !keepPosition && (y < 0 || y + selected.offsetHeight > area.clientHeight);
       previous.current = lead;
       if (reveal) {
         area.scrollTop += y < 0 ? y : y + Math.min(0, selected.offsetHeight - area.clientHeight);

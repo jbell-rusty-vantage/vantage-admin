@@ -164,6 +164,10 @@ for (const [role, view, width, height, scale] of [
       const position = await top(list);
       if (view === "my" || narrow) expect(Math.abs(position - original)).toBeLessThanOrEqual(2);
       await expect(page.locator(rows).last()).toBeInViewport();
+      if (view === "activity" && !narrow) {
+        // The first docked detail changes the list width. A few pixels of the row are not enough.
+        await expect(page.locator(rows).last().locator(".od-lead-identity")).toBeInViewport({ ratio: .95 });
+      }
       await exercise(page, body);
       expect(Math.abs(await top(list) - position)).toBeLessThanOrEqual(2);
       await measure(page, prefix + "-end");
