@@ -37,7 +37,7 @@ export const todayPageCopy = {
   interim: {
     finance: "The approved Finance view (binder less refunds by rep) comes next. Until then this is the earlier Money view.",
     systems: { body: "The Systems summary (MongoDB, both Master Sheets and Granot Sync) comes in a later Today update.", link: "Open Systems", href: "/systems" },
-    websites: { body: "Website traffic and lead rate come in a later Today update.", link: "Open Insights", href: "/insights?tab=websites" },
+    websites: { body: "Website traffic and lead rate come in a later Today update.", link: "Open website metrics", href: "/systems?tab=websites" },
   },
 } as const;
 

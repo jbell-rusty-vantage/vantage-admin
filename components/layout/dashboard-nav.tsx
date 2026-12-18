@@ -1,19 +1,11 @@
 "use client";
-/**
- * The dashboard sidebar (dashboard-redesign-proposal/01-sidebar-and-information-architecture.md). Nine destinations
- * answer the Owner's questions — what needs me (Today), find this customer or job (Leads, Bookings), how is the team
- * doing (Outreach Desk), what can run for me (Automations: operations that read Granot and prepare updates, doc 17
- * first), where everything lives and how much room is left (Systems, doc 11b) — and push everything else behind
- * Insights and Setup. Nothing was deleted: the old destinations are
- * regrouped under tabs and reached by permanent redirects (`next.config.ts`).
- */
 import { Fragment, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { icons } from "@/components/ui/crm/icons";
 import type { LucideIcon } from "lucide-react";
 
-export type DashboardNavKey = "today" | "leads" | "bookings" | "outreach-desk" | "automations" | "systems" | "studio" | "insights" | "setup";
+export type DashboardNavKey = "today" | "leads" | "bookings" | "outreach-desk" | "automations" | "systems" | "studio" | "setup";
 
 export type DashboardNavItem = {
   key: DashboardNavKey;
@@ -42,7 +34,6 @@ const extraPageTitles: { href: string; title: string }[] = [
   { href: "/bookings/precise", title: "Precise Booking Form" },
   { href: "/bookings/new", title: "Book Lead" },
   { href: "/cancellations/new", title: "Record a cancellation" },
-  { href: "/analytics", title: "Analytics" },
   { href: "/operations-registry", title: "Setup" },
   { href: "/granot-lifecycle", title: "Connections & health" },
   { href: "/ingestion", title: "Connections & health" },
@@ -56,7 +47,6 @@ export const dashboardNavItems: readonly DashboardNavItem[] = [
   { key: "leads", label: "Leads", href: "/leads", icon: icons["leads"], activeFor: ["/leads", "/job-timeline", "/manual", "/search"] },
   { key: "bookings", label: "Bookings", href: "/bookings", icon: icons["bookings"], activeFor: ["/bookings", "/intakes", "/cancellations"], badge: "bookings" },
   { key: "outreach-desk", label: "Outreach Desk", href: "/outreach-desk", icon: icons["outreach-desk"], activeFor: ["/outreach-desk", "/sales-intelligence"], ownerOnly: true, managerVisible: true },
-  { key: "insights", label: "Insights", href: "/insights", icon: icons["insights"], activeFor: ["/insights", "/analytics"] },
   // Operations the Owner starts and approves (doc 17 Granot updates first; more Granot reads later). `/ingestion/granot`
   // redirects here, so it is not listed as an active prefix (its lifecycle sub-pages stay with Setup).
   { key: "studio", label: "Website Studio", href: "/studio", icon: icons["website-studio"], activeFor: ["/studio"], ownerOnly: true, group: "workspace" },

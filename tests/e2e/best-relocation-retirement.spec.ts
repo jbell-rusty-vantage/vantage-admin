@@ -66,13 +66,3 @@ test("authenticated Owner cannot reactivate old paths; local canonical API retur
     expect((await canonical.json()).code).toBe("BEST_RELOCATION_RETIRED");
   }
 });
-
-test("Owner Insights displays the server bad-call metric separately", async ({ page }, testInfo) => {
-  const setup = new RetiredIngestionSetupPage(page);
-  await setup.loginOwner();
-  await page.goto("/insights");
-  await expect(page.getByRole("heading", { name: "Bad Call Leads", exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Bad Call Leads", exact: true })).toContainText("0");
-  await page.getByRole("region", { name: "Bad Call Leads", exact: true }).scrollIntoViewIfNeeded();
-  await setup.screenshot(testInfo.outputPath("owner-insights-bad-call-metric.png"));
-});

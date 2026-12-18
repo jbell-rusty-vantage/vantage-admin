@@ -9,7 +9,7 @@
 import { icons } from "@/components/ui/crm/icons";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight, Check } from "lucide-react";
 import { useTeam } from "@/components/outreach-desk/data/use-desk-reads";
 import { IdentityLabel } from "../setup/identity";
 import { ReadFailure, SkeletonLine } from "@/components/ui/crm";
@@ -122,9 +122,6 @@ function RepsCard({ rows, today, yesterday, error }: { rows: PulseRepRow[] | nul
     <section className="today-card tp-panel" aria-labelledby="sales-reps-title" id="sales-reps" data-testid="pulse-reps">
       <div className="tp-title">
         <h2 id="sales-reps-title">{r.title}</h2>
-        <Link className="tp-link" href={r.insightsHref}>
-          {r.insights} <ArrowRight aria-hidden="true" />
-        </Link>
       </div>
       {error && !today ? (
         <ReadFailure what={r.loadError} error={error} inset />
@@ -199,9 +196,6 @@ function SourcesCard({ summary, error }: { summary: TodaySummary | undefined; er
     <section className="today-card tp-panel" aria-labelledby="tp-sources-title" data-testid="pulse-sources">
       <div className="tp-title">
         <h2 id="tp-sources-title">{s.title}</h2>
-        <Link className="tp-link" href={s.insightsHref}>
-          {s.insights} <ArrowRight aria-hidden="true" />
-        </Link>
       </div>
       {(error && !summary) || section?.status === "unavailable" ? (
         <ReadFailure what={s.loadError} error={error ?? pulseCopy.unavailable} inset />

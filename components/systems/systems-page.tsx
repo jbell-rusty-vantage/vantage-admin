@@ -7,7 +7,7 @@ import { WorkspaceTabs, Entry, Panel, Stamp, extensionListing, Product } from ".
 import { RegistryIssues } from "../setup/registry-overview";
 import { fetchGranotLifecycleHealth } from "@/lib/api/granotLifecycle";
 import { SheetQueuePage } from "../sheet-queue/sheet-queue-page";
-import { Websites } from "../insights/window";
+import { Websites } from "./websites";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

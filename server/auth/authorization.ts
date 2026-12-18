@@ -141,7 +141,7 @@ export function canProxyVantagePath(input: {
   if (input.via !== "live" && path === OUTREACH_DESK_LIVE_API_PATH) {
     return false;
   }
-  if (path.startsWith("/api/v1/admin/insights/reports")) return input.role === "owner" && (input.method === "POST" || input.method === "GET");
+  if (path === "/api/v1/admin/insights/reports" || path.startsWith("/api/v1/admin/insights/reports/")) return false;
   if (input.role === "owner") {
     return true;
   }

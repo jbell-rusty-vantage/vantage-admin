@@ -8,7 +8,6 @@ import { PulseView, type PulseViewProps } from "../components/today/pulse-view";
 import { pulseDelta } from "../components/today/pulse-model";
 import { InterimTab, TodayChrome, todaySubtitle, todayWindow } from "../components/today/today-page";
 import { LeadSpendCounts } from "../components/daily/lead-spend-panel";
-import { SECONDARY_SCORECARDS } from "../lib/insights/scorecards";
 import type { OverviewReportResponse } from "../lib/api/admin";
 import type { MoneySpendResponse } from "../lib/api/money";
 import type { SalesOutreachTeamDto } from "../lib/api/salesOutreach";
@@ -22,10 +21,6 @@ test("server-owned bad-call counts are visible separately from billable leads an
   assert.match(markup, /14 billable leads today/);
   assert.match(markup, /2 duplicates \(free\)/);
   assert.match(markup, /3 Bad Call Leads \(free\)/);
-  const badCalls = SECONDARY_SCORECARDS.find((card) => card.key === "bad_calls");
-  assert.equal(badCalls?.label, "Bad Call Leads");
-  assert.equal(badCalls?.definitionKey, "bad_calls");
-  assert.match(badCalls?.fallback ?? "", /classified as bad by the server/);
 });
 
 const overview = {
@@ -243,4 +238,5 @@ test("Today chrome: Owner tabs and each tab's window; Manager gets no strip; New
   const manager = renderToStaticMarkup(createElement(TodayChrome, { role: "manager", tab: "operations", nowMs: NOW }));
   assert.doesNotMatch(manager, /role="tablist"/);
   assert.match(renderToStaticMarkup(createElement(InterimTab, { tab: "systems" })), /href="\/systems"/);
+  assert.match(renderToStaticMarkup(createElement(InterimTab, { tab: "websites" })), /href="\/systems\?tab=websites"/);
 });

@@ -19,16 +19,15 @@ function hrefs(items: { href: string }[]): string[] {
 
 // Doc 17 (2026-10-06): Automations joined the sidebar as the Owner's tab for Granot updates and later Granot reads.
 // Doc 11b (2026-10-07): Systems joined, Owner only.
-// Harbor Blue (2026-12-16): Insights joins the daily destinations; Automations, Systems and Setup form the Workspace group.
-test("the sidebar has nine destinations in the Owner's order: Today, Leads, Bookings, Outreach Desk, Insights, then Workspace: Website Studio, Automations, Systems, Setup", () => {
+test("the sidebar has eight destinations in the Owner's order: Today, Leads, Bookings, Outreach Desk, then Workspace: Website Studio, Automations, Systems, Setup", () => {
   assert.deepEqual(
     dashboardNavItems.map((item) => item.key),
-    ["today", "leads", "bookings", "outreach-desk", "insights", "studio", "automations", "systems", "setup"],
+    ["today", "leads", "bookings", "outreach-desk", "studio", "automations", "systems", "setup"],
   );
-  assert.deepEqual(hrefs(visibleDashboardNav("owner")), ["/", "/leads", "/bookings", "/outreach-desk", "/insights", "/studio", "/automations", "/systems", "/setup"]);
+  assert.deepEqual(hrefs(visibleDashboardNav("owner")), ["/", "/leads", "/bookings", "/outreach-desk", "/studio", "/automations", "/systems", "/setup"]);
   assert.deepEqual(
     visibleDashboardNav("owner").map((item) => item.label),
-    ["Today", "Leads", "Bookings", "Outreach Desk", "Insights", "Website Studio", "Automations", "Systems", "Setup"],
+    ["Today", "Leads", "Bookings", "Outreach Desk", "Website Studio", "Automations", "Systems", "Setup"],
   );
   assert.deepEqual(
     dashboardNavItems.filter((item) => item.group === "workspace").map((item) => item.key),
@@ -42,8 +41,8 @@ test("the sidebar has nine destinations in the Owner's order: Today, Leads, Book
   assert.deepEqual(dashboardNavItems.filter(item => item.badge).map(item => item.key), ["bookings"]);
 });
 
-test("Admin sees Leads, Bookings, Insights and Setup; a Manager sees Today and the Outreach Desk", () => {
-  assert.deepEqual(hrefs(visibleDashboardNav("admin")), ["/leads", "/bookings", "/insights", "/setup"]);
+test("Admin sees Leads, Bookings and Setup; a Manager sees Today and the Outreach Desk", () => {
+  assert.deepEqual(hrefs(visibleDashboardNav("admin")), ["/leads", "/bookings", "/setup"]);
   assert.deepEqual(hrefs(visibleDashboardNav("manager")), ["/", "/outreach-desk"]);
   assert.equal(dashboardHomeFor("owner"), "/");
   assert.equal(dashboardHomeFor("manager"), "/");
@@ -70,7 +69,7 @@ test("regrouped old destinations keep their new sidebar item active", () => {
   assert.equal(activeNavKey("/automations"), "automations");
   assert.equal(activeNavKey("/systems"), "systems");
   assert.equal(pageTitleForPath("/systems"), "Systems");
-  assert.equal(activeNavKey("/analytics"), "insights");
+  assert.equal(activeNavKey("/analytics"), null);
   assert.equal(activeNavKey("/setup"), "setup");
   assert.equal(activeNavKey("/operations-registry"), "setup");
   assert.equal(activeNavKey("/granot-lifecycle/health"), "setup");
@@ -95,6 +94,7 @@ test("retired destinations are not in the sidebar for any role", () => {
       "/job-timeline",
       "/intakes",
       "/analytics",
+      "/insights",
       "/reporting",
       "/operations-registry",
       "/extension",
@@ -126,7 +126,6 @@ test("pageTitleForPath uses nav labels, then longer special prefixes", () => {
   assert.equal(pageTitleForPath("/intakes"), "Bookings to finish");
   assert.equal(pageTitleForPath("/cancellations/new"), "Record a cancellation");
   assert.equal(pageTitleForPath("/automations"), "Automations");
-  assert.equal(pageTitleForPath("/insights"), "Insights");
   assert.equal(pageTitleForPath("/setup"), "Setup");
   assert.equal(pageTitleForPath("/operations-registry"), "Setup");
   assert.equal(pageTitleForPath("/granot-lifecycle/health"), "Connections & health");

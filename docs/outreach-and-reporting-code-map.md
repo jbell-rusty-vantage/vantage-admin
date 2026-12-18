@@ -1,4 +1,4 @@
-# Outreach Desk, Daily Operations, and Insights
+# Outreach Desk and Daily Operations
 
 ## Sales Outreach Desk
 
@@ -83,13 +83,9 @@ The [dashboard shell](../components/layout/dashboard-shell.tsx) mounts one [`Dai
 
 Explicit Load earlier uses `/events`. Operations supplementary reads use five-minute `/goal-summary` (Owner and Manager) and `/lead-spend-summary` (Owner), under `/api/v1/admin/daily-operations`. Owner Pulse spend uses `GET /api/v1/admin/today/summary`. See the [Daily Operations read guide](daily-operations-efficiency.md) for lifecycle and access details.
 
-## Insights → Analytics
+## Website metrics and shared reads
 
-The default Insights experience uses [the grouped period and report flows](grouped-workspaces.md). Detailed analytics retains the earlier URL filters, Reviews, Team and Bookings views described below.
-
-Owner and Admin open `/insights` at [`app/(dashboard)/insights/page.tsx`](../app/%28dashboard%29/insights/page.tsx). [`next.config.ts`](../next.config.ts) maps older `/analytics` links, including Geography and Text to booked to Sources, and Receiver Agents to Team. [`lib/insights/url.ts`](../lib/insights/url.ts) owns the tab, Sources basis and compare selection, and delegates period, comparison dates and source filters to [`lib/api/insights.ts`](../lib/api/insights.ts).
-
-[`analytics-page.tsx`](../components/insights/analytics/analytics-page.tsx) fetches `GET /api/v1/admin/insights/analytics` through `/api/proxy`. It supplies Overview, Sources, Team, and Bookings & cancellations. [`reviews-tab.tsx`](../components/insights/analytics/reviews-tab.tsx) reads the separate `/api/v1/admin/insights/reviews` endpoint. The same client module also serves the Owner-only [Desk lead-cost card](../components/outreach-desk/views/lead-cost-card.tsx) through `/api/v1/admin/insights/allocation-cost`. `vantage-movers-server/src/routes/insights-admin.routes.ts` and `src/services/insights/` own authorization and report calculations. Admin's chart, table and formatting helpers live in [`lib/insights/`](../lib/insights/).
+Today’s Websites link opens [Systems → Websites](../components/systems/websites.tsx). This uses the main API’s `/api/v1/admin/insights/websites`. The former Insights and detailed analytics pages have been retired. Old website bookmarks open Systems, and other Insights and Analytics bookmarks return to the dashboard. Keep the Desk allocation and daily lead-spend clients in [insights.ts](../lib/api/insights.ts).
 
 ## Offline verification
 
@@ -107,5 +103,5 @@ Run these focused checks from the Admin repo with dependencies installed. They u
 node --import tsx --test tests/outreach-desk/desk-url.test.ts tests/outreach-desk/pool.test.ts tests/pool-automations-freshness.test.ts server/auth/outreachDeskAccess.test.ts
 node --import tsx --test tests/daily-read-access.test.ts lib/dailyOperationsReadCoordinator.test.ts server/daily-operations-read.test.ts
 node --import tsx --test tests/today-render.test.ts tests/today-url.test.ts tests/dashboard-nav.test.ts
-node --import tsx --test lib/insights/url.test.ts lib/insights/bookings.test.ts
+node --import tsx --test lib/insights/allocation.test.ts lib/api/dailyOperationsSpend.test.ts
 ```

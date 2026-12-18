@@ -71,7 +71,7 @@ test("admin palette destinations omit Today and the Outreach Desk", () => {
   for (const href of ["/", "/outreach-desk", "/daily", "/sales-intelligence", "/intakes", "/manual", "/job-timeline", "/extension"]) {
     assert.equal(hrefs.includes(href), false, href);
   }
-  assert.deepEqual(hrefs, ["/leads", "/bookings", "/insights", "/setup"]);
+  assert.deepEqual(hrefs, ["/leads", "/bookings", "/setup"]);
 });
 
 test("palette destinations never offer a retired destination", () => {

@@ -98,8 +98,6 @@ test("listed lead and analytics surfaces do not import hardcoded source maps", (
   const listed = [
     "app/(dashboard)/leads/page.tsx",
     "components/leads/leads-workspace.tsx",
-    "components/insights/analytics/period-bar.tsx",
-    "components/insights/analytics/sources-tab.tsx",
     "lib/api/facets.ts",
   ];
   for (const file of listed) {

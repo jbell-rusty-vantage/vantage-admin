@@ -3,50 +3,9 @@ import { signIn } from "./helpers";
 
 const stamp = "2026-05-12T19:12:00.000Z";
 const range = { start: "2026-05-12", end_exclusive: "2026-05-13", since: "2026-05-12T04:00:00Z", cutoff: stamp, partial: true };
-const totals = {
-  leads: 72,
-  bookings: 6,
-  cancellations: 1,
-  net: 5,
-  binder: 5400,
-  deposits: 2300,
-  refunds: 0,
-  converted: 4,
-  eligible: 69,
-  unpriced: 1,
-  spend: 875,
-  badCalls: 0,
-  conversion: 5.8,
-};
-const hourly = (counts:number[]) => counts.map((leads,hour)=>{
-  const bookings=Number(hour>=9 && hour<=14), cancellations=Number(hour===10);
-  return { day:String(hour).padStart(2,"0")+":00",leads,bookings,cancellations,net:bookings-cancellations };
-});
-const summary = {
-  range,
-  totals,
-  coverage: "full",
-  series: hourly([1,0,1,0,1,2,1,4,6,7,8,10,9,11,8,3]),
-  texts: { sent: 17, skipped: 1, failed: 0, deferred: 0 },
-  reps: [{ id: "agent1", name: "Sample Agent", bookings: 6, binder: 5400 }],
-  sources: [{ id: "co1", slug: "sample", name: "Sample Co", ...totals }],
-};
-const current = {
-  current: summary,
-  prior: { ...summary, range:{...range,start:"2026-05-11",end_exclusive:"2026-05-12",cutoff:"2026-05-11T19:12:00.000Z"},
-    series: hourly([0,1,0,2,0,1,2,5,4,8,10,7,8,7,8,2]), totals: { ...totals, leads: 65 } },
-  observed: stamp,
-  unit: "day",
-  previous: "2026-05-11",
-  next: null,
-};
 async function fixtures(page: Page) {
   const answer = async (path: string, data: unknown) =>
     page.route("**/api/proxy/api/v1/admin/" + path, (route) => route.fulfill({ json: { ok: true, data } }));
-  await page.route("**/admin/insights/window**", (route) => {
-    const unit = new URL(route.request().url()).searchParams.get("unit");
-    return route.fulfill({ json: { ok: true, data: { ...current, unit, revision: "c".repeat(64) } } });
-  });
   await answer("source-granularities**", []);
   await answer("source-companies**", []);
   await answer("insights/websites**", {
@@ -84,7 +43,7 @@ test("workspace overviews fit supported widths and preserve keyboard focus", asy
   await fixtures(page);
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
-  for (const route of ["systems", "setup", "insights", "systems?tab=sheets", "bookings"]) {
+  for (const route of ["systems", "setup", "systems?tab=sheets", "bookings"]) {
     await page.goto("/" + route);
     await expect(page.locator("#dashboard-main")).toBeVisible();
     await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
@@ -95,7 +54,6 @@ test("workspace overviews fit supported widths and preserve keyboard focus", asy
             {
               systems: "Service checks",
               setup: "Matching and access",
-              insights: "Net bookings",
               "systems?tab=sheets": "Workbook tabs",
               bookings: "All bookings",
             } as Record<string, string>
@@ -222,29 +180,13 @@ test("RingCentral finding opens the exact number and a successful fixture check 
   await expect(page.getByText("No outstanding feed or number issues.")).toBeVisible();
 });
 
-test("reports use the selected period and both website tabs show the same metrics", async ({ page }) => {
+test("legacy website links open Systems website metrics", async ({ page }) => {
   await signIn(page, "owner");
   await fixtures(page);
-  await page.route("**/admin/insights/reports", (route) => {
-    expect(route.request().postDataJSON().unit).toBe("week");
-    return route.fulfill({ json: { ok: true, data: { report_id: "c".repeat(64) } } });
-  });
-  await page.route("**/api/insights/reports/**", (route) => route.fulfill({ body: "Fixture PDF response" }));
-  await page.goto("/insights");
-  await page.getByRole("link", { name: "Week", exact: true }).click();
-  await expect(page).toHaveURL(/unit=week/);
-  await page.getByRole("button", { name: "Create report" }).click();
-  await expect(page.getByRole("link", { name: "Download PDF" })).toHaveAttribute("href", /download=1/);
-  await page.getByRole("button", { name: "Close", exact: true }).click();
-  for (const tab of ["sales", "reps", "texts", "sources", "websites"]) {
-    await page.goto("/insights?tab=" + tab);
-    await expect(page.locator(".ws-scroll tbody").first()).toBeVisible();
-  }
-  const metrics = await page.locator(".ws-scroll tbody").first().innerText();
-  expect(metrics).toContain("210");
-  await page.goto("/systems?tab=websites");
+  await page.goto("/insights?tab=websites");
+  await expect(page).toHaveURL(/systems\?tab=websites/);
+  await expect(page.locator(".ws-scroll tbody").first()).toContainText("210");
   await expect(page.locator(".ws-scroll tbody").first()).toHaveText(/example.test/);
-  expect(await page.locator(".ws-scroll tbody").first().innerText()).toBe(metrics);
 });
 
 test("image edits preserve drafts on failure, cancel without saving, replace and clear", async ({ page }) => {

@@ -40,8 +40,6 @@ export const pulseCopy = {
   },
   reps: {
     title: "Sales reps",
-    insights: "Insights",
-    insightsHref: "/insights?tab=team",
     columns: { rep: "Rep", yesterday: "Calls yesterday", today: "Calls today", booked: "Booked" },
     off: "Off",
     noGoal: "No goal",
@@ -58,8 +56,6 @@ export const pulseCopy = {
   },
   sources: {
     title: "Source companies",
-    insights: "Insights",
-    insightsHref: "/insights?tab=sources",
     columns: { company: "Company", leads: "Leads", booked: "Booked", spend: "Spend" },
     empty: "No leads or bookings yet today.",
     loadError: "Source companies could not load.",
