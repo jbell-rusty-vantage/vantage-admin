@@ -20,7 +20,7 @@ The employee form shows a closed state and the old workbench is unmounted. Owner
 
 ## Configuration and release
 
-Deploy the main API contracts first. Operations is unchanged. Match the main server signing settings to Admin. Enable private image storage and the Vercel metrics integrations on the main server as described by its grouped workspace guide. A failed image save preserves the draft. Browser thumbnails are JPEGs bounded to 160 by 160. An agent must be active. Each source company has one choice across its feeds.
+Deploy the main API contracts first. Operations is unchanged. Match the main server signing settings to Admin and configure the Vercel metrics integrations listed in the main server's grouped workspace guide. The server stores one private thumbnail per entity in the same transaction as its reference and audit entry. No separate storage credential is needed. A failed image save preserves the draft. Browser thumbnails are JPEGs bounded to 160 by 160. An agent must be active. Each source company has one choice across its feeds.
 
 Admin uses server-only `INSIGHTS_RESEND_API_KEY` and `INSIGHTS_REPORT_FROM` for authorized report delivery. Configure a verified sender. The renderer uses pdf-lib and embedded standard fonts. Missing email configuration disables delivery at the handler. A retry uses the same report and recipient key. Sending expires 23 hours after observation to stay inside [Resend's idempotency window](https://resend.com/docs/dashboard/emails/idempotency-keys). Acceptance confirms submission to the provider. It cannot prove inbox placement. Preview and download do not require an email provider.
 
