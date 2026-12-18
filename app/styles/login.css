@@ -1,4 +1,8 @@
 .login-stage {
+  --font-head: var(--crm-font);
+  font-family: var(--crm-font);
+  color: var(--crm-text);
+  line-height: 1.45;
   display: grid;
   place-items: center;
   min-height: 100dvh;

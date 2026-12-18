@@ -10,6 +10,8 @@ test("reveal, retry and submit once with a local deep link", async ({ page }) =>
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login?next=%2Fbookings");
   await fill(page, "owner");
+  await expect(page.locator(".login-card")).toHaveCSS("font-family", /dm.?sans/i);
+  await expect(page.locator(".login-card h1")).toHaveCSS("font-family", /dm.?sans/i);
   await expect(page.locator(".login-card")).toHaveCSS("animation-name", "none");
   await page.getByRole("button", { name: "Show password" }).click();
   await expect(page.locator("#password")).toHaveAttribute("type", "text");
