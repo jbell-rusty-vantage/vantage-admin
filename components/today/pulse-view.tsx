@@ -86,7 +86,7 @@ function DeskRow({ team, teamError, summary }: { team: SalesOutreachTeamDto | un
     [callbacks, d.callbacks, d.callbacksTitle],
   ];
   return (
-    <section className="tp-card tp-desk" aria-labelledby="tp-desk-title" data-testid="pulse-desk">
+    <section className="today-card tp-desk" aria-labelledby="tp-desk-title" data-testid="pulse-desk">
       <h2 id="tp-desk-title">
         <DeskIcon aria-hidden="true" />
         {d.title}
@@ -107,7 +107,7 @@ function DeskRow({ team, teamError, summary }: { team: SalesOutreachTeamDto | un
 
 function CallCell({ cell }: { cell: RepCallCell }) {
   return (
-    <span className={cell.met ? "tp-yes" : cell.state === "goal" ? undefined : "tp-muted"} title={cell.met ? pulseCopy.reps.metTitle : undefined}>
+    <span className={cell.met ? "tp-yes" : cell.state === "goal" ? undefined : "today-muted"} title={cell.met ? pulseCopy.reps.metTitle : undefined}>
       {cell.met ? <Check aria-label={pulseCopy.reps.metTitle} /> : null}
       {cell.text}
     </span>
@@ -119,7 +119,7 @@ function RepsCard({ rows, today, yesterday, error }: { rows: PulseRepRow[] | nul
   const goalsOff = today ? !today.goal_metrics_enabled || today.daily_call_goals === null : false;
   const sums = repSummaries(today, yesterday);
   return (
-    <section className="tp-card tp-panel" aria-labelledby="sales-reps-title" id="sales-reps" data-testid="pulse-reps">
+    <section className="today-card tp-panel" aria-labelledby="sales-reps-title" id="sales-reps" data-testid="pulse-reps">
       <div className="tp-title">
         <h2 id="sales-reps-title">{r.title}</h2>
         <Link className="tp-link" href={r.insightsHref}>
@@ -129,16 +129,16 @@ function RepsCard({ rows, today, yesterday, error }: { rows: PulseRepRow[] | nul
       {error && !today ? (
         <ReadFailure what={r.loadError} error={error} inset />
       ) : goalsOff ? (
-        <p className="tp-empty">{r.goalsOff}</p>
+        <p className="today-empty">{r.goalsOff}</p>
       ) : rows === null ? (
         <div className="tp-skeleton">
           <SkeletonLine />
           <SkeletonLine width="70%" />
         </div>
       ) : rows.length === 0 ? (
-        <p className="tp-empty">{r.empty}</p>
+        <p className="today-empty">{r.empty}</p>
       ) : (
-        <table className="tp-table tp-reps">
+        <table className="today-table tp-reps">
           <thead>
             <tr>
               <th scope="col">{r.columns.rep}</th>
@@ -196,7 +196,7 @@ function SourcesCard({ summary, error }: { summary: TodaySummary | undefined; er
   const s = pulseCopy.sources;
   const section = summary?.sources;
   return (
-    <section className="tp-card tp-panel" aria-labelledby="tp-sources-title" data-testid="pulse-sources">
+    <section className="today-card tp-panel" aria-labelledby="tp-sources-title" data-testid="pulse-sources">
       <div className="tp-title">
         <h2 id="tp-sources-title">{s.title}</h2>
         <Link className="tp-link" href={s.insightsHref}>
@@ -211,9 +211,9 @@ function SourcesCard({ summary, error }: { summary: TodaySummary | undefined; er
           <SkeletonLine width="70%" />
         </div>
       ) : section.rows.length === 0 ? (
-        <p className="tp-empty">{s.empty}</p>
+        <p className="today-empty">{s.empty}</p>
       ) : (
-        <table className="tp-table tp-sources">
+        <table className="today-table tp-sources">
           <thead>
             <tr>
               <th scope="col">{s.columns.company}</th>
@@ -249,7 +249,7 @@ export function PulseView(props: PulseViewProps) {
   const rows = teamToday ? pulseRepRows({ today: teamToday, yesterday: teamYesterday, repBookings: summary?.rep_bookings }) : null;
   return (
     <div className="tp-page" data-testid="today-pulse">
-      <section className="tp-card tp-strip" aria-label="Today's totals" data-testid="pulse-totals">
+      <section className="today-card tp-strip" aria-label="Today's totals" data-testid="pulse-totals">
         {tiles.map((tile) => (
           <Tile key={tile.key} tile={tile} />
         ))}

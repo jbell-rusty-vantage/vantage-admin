@@ -98,7 +98,7 @@ function TodayLoading() {
 export function InterimTab({ tab }: { tab: "systems" | "websites" }) {
   const copy = todayPageCopy.interim[tab];
   return (
-    <section className="tp-card tp-interim" data-testid={`today-${tab}-interim`}>
+    <section className="today-card tp-interim" data-testid={`today-${tab}-interim`}>
       <p>{copy.body}</p>
       <Link className="tp-link" href={copy.href}>
         {copy.link}

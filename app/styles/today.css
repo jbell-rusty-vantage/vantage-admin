@@ -43,7 +43,7 @@
   gap: 20px;
   margin-top: 23px;
 }
-.tp-card {
+.today-card {
   border: 1px solid var(--crm-border);
   border-radius: var(--crm-r-card);
   background: var(--crm-card);
@@ -202,28 +202,28 @@ a.tp-tile:hover .tp-label {
   gap: 12px;
   min-height: 64px;
 }
-.tp-table {
+.today-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
-.tp-table th,
-.tp-table td {
+.today-table th,
+.today-table td {
   text-align: right;
   padding: 0 5px;
   height: 52px;
   font-weight: 500;
   white-space: nowrap;
 }
-.tp-table th:first-child {
+.today-table th:first-child {
   text-align: left;
   padding-left: 0;
 }
-.tp-table tr > *:last-child {
+.today-table tr > *:last-child {
   padding-right: 0;
 }
-.tp-table thead th {
+.today-table thead th {
   height: 34px;
   color: var(--crm-muted);
   font-size: 12.5px;
@@ -231,10 +231,10 @@ a.tp-tile:hover .tp-label {
   vertical-align: top;
   padding-top: 3px;
 }
-.tp-table tbody tr {
+.today-table tbody tr {
   border-top: 1px solid var(--crm-border);
 }
-.tp-table tbody th {
+.today-table tbody th {
   font-weight: 600;
 }
 .tp-yes {
@@ -248,7 +248,7 @@ a.tp-tile:hover .tp-label {
   height: 15px;
   stroke-width: 2.3;
 }
-.tp-muted {
+.today-muted {
   color: var(--crm-muted);
 }
 .tp-summary {
@@ -266,7 +266,7 @@ a.tp-tile:hover .tp-label {
   color: var(--crm-ink);
   font-weight: 650;
 }
-.tp-empty,
+.today-empty,
 .tp-skeleton {
   margin: 0;
   padding: 16px 0 22px;
@@ -413,26 +413,26 @@ a.tp-tile:hover .tp-label {
   .tp-title h2 {
     font-size: 15px;
   }
-  .tp-table {
+  .today-table {
     font-size: 12px;
   }
-  .tp-table th,
-  .tp-table td {
+  .today-table th,
+  .today-table td {
     padding-inline: 3px;
     height: 47px;
     line-height: 1.25;
   }
-  .tp-table thead th {
+  .today-table thead th {
     font-size: 11px;
     height: 30px;
     vertical-align: middle;
     padding: 0 3px 6px;
     white-space: normal;
   }
-  .tp-table tbody th {
+  .today-table tbody th {
     white-space: normal;
   }
-  .tp-table .crm-avatar {
+  .today-table .crm-avatar {
     display: none;
   }
   .tp-yes svg {
@@ -459,7 +459,7 @@ a.tp-tile:hover .tp-label {
   .tp-delta {
     font-size: 11px;
   }
-  .tp-table,
+  .today-table,
   .tp-queue,
   .tp-link {
     font-size: 11px;
