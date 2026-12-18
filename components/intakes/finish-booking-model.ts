@@ -18,6 +18,7 @@ import { parseMoneyInput } from "@/lib/booking/parseMoneyInput";
 import { splitBinderEvenly } from "@/lib/booking/splitBinderEvenly";
 
 export type FinishDraft = {
+  customerName?: string;
   bookDate: string;
   binder: string;
   deposit: string;
@@ -152,6 +153,7 @@ export function finishReviewRows(
   const binder = parseMoneyInput(draft.binder);
   const deposit = parseMoneyInput(draft.deposit);
   const lead = subject.kind === "lead" ? subject.lead : undefined;
+  const name = finishCustomerName(subject, draft);
   return [
     {
       label: "Customer",
@@ -159,7 +161,7 @@ export function finishReviewRows(
         ? `${subjectLabel(subject)}${lead.job_no ? ` · Lead job #${lead.job_no}` : ""}`
         : subject.kind === "existing" && existingCustomer
           ? existingCustomer
-          : subjectLabel(subject),
+          : [name, subjectLabel(subject)].filter(Boolean).join(" · "),
     },
     { label: "Granot job", value: `#${jobNo}` },
     { label: "Book date", value: draft.bookDate || "—" },
@@ -171,6 +173,10 @@ export function finishReviewRows(
   ];
 }
 
+function finishCustomerName(subject: FinishSubject, draft: FinishDraft) {
+  return subject.kind === "leadless" || subject.kind === "referral" ? draft.customerName?.trim() : undefined;
+}
+
 /** The confirm-booking body for a new booking: the chosen lead (none for Leadless) and the match reason when needed. */
 export function confirmBookingBody(
   detail: Pick<GranotLifecycleCaseDetail, "case_revision">,
@@ -180,8 +186,10 @@ export function confirmBookingBody(
   caseJob: string,
 ) {
   const lead = subject.kind === "lead" ? subject.lead : undefined;
+  const customerName = finishCustomerName(subject, draft);
   return {
     expected_case_revision: detail.case_revision,
+    ...(customerName ? { customer_name: customerName } : {}),
     ...(lead ? { selected_lead: { lead_model: lead.lead_ref.model, lead_id: lead.lead_ref.id } } : {}),
     ...(matchReasonNeed(subject, caseJob) ? { out_of_scope_override_reason: draft.matchReason.trim() } : {}),
     official_booking_details: details,

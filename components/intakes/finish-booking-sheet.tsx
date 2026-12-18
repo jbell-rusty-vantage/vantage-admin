@@ -394,7 +394,7 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
             ? (created.owner_notice ?? (created.is_leadless_booking ? COPY.filedLeadless : COPY.filedWithLead))
             : COPY.alreadySatisfied;
       } else if (mode === "referral") {
-        const body = { expected_case_revision: detail.case_revision, official_booking_details: details };
+        const body = confirmBookingBody(detail, subject, effective, details, detail.normalized_job_no);
         const created = await createGranotReferralBooking(detail.case_id, body, attempt.keyFor(JSON.stringify(body)));
         if (!created.booking_ref) throw new Error(FLOW.missingBookingRef);
         result = created;
@@ -506,6 +506,19 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
           change({ matchReason: "" });
         }}
       />
+      {subject.kind === "referral" || subject.kind === "leadless" ? (
+        <FlowField label="Customer name (optional)" id="tf-customer-name">
+          <input
+            id="tf-customer-name"
+            className="crm-input"
+            autoComplete="off"
+            maxLength={200}
+            value={draft.customerName ?? ""}
+            onChange={(event) => change({ customerName: event.target.value })}
+          />
+          <span className="bf-field__hint">Enter a name to save a customer without a lead. Leave blank to use the Granot name if available.</span>
+        </FlowField>
+      ) : null}
       {need ? (
         <div className="bf-note bf-note--amber" data-testid="finish-match-reason">
           <p>

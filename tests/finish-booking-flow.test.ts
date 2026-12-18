@@ -153,6 +153,11 @@ test("No lead and Referral are explicit; with neither, nothing is filed", () => 
     }
     const body = confirmBookingBody({ case_revision: 1 }, subject, filled(), checked.details!, CASE_JOB);
     assert.equal("selected_lead" in body, sendsLead, name);
+    assert.equal("customer_name" in body, false);
+    const named = filled({ customerName: "  Taylor Reed  " });
+    const request = confirmBookingBody({ case_revision: 1 }, subject, named, checked.details!, CASE_JOB);
+    assert.equal(request.customer_name, sendsLead ? undefined : "Taylor Reed", name);
+    assert.equal(finishReviewRows(subject, CASE_JOB, named, {})[0].value.includes("Taylor Reed"), !sendsLead, name);
   }
 });
 

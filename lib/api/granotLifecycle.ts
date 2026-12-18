@@ -430,6 +430,7 @@ export type GranotTimelineFilters = { cursor?: string; limit?: number };
 
 export type ConfirmGranotBookingBody = {
   expected_case_revision: number;
+  customer_name?: string;
   selected_lead?: { lead_model: GranotLeadModel; lead_id: string };
   out_of_scope_override_reason?: string;
   official_booking_details: {
@@ -477,6 +478,7 @@ export type BookingOwnerCommandResult = {
 
 export type CreateReferralBookingBody = {
   expected_case_revision: number;
+  customer_name?: string;
   official_booking_details: ConfirmGranotBookingBody["official_booking_details"];
 };
 
