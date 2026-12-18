@@ -14,8 +14,8 @@ needs a second design round. Server behaviour stays in `vantage-main-server`; no
 | T4 | Deposits-today on the snapshot (the Bookings tile caption) | Daily Operations snapshot `metrics.bookings` | `pulse-view.tsx` Bookings tile caption (omitted today) | trivial |
 | T5 | ~~Doc 17 Granot check waiting for approval (fourth Waiting-for-you slot, Leads badge)~~ **Done 2026-10-06, admin-only**: the fourth slot and the Automations badge read the runs list (`GET /runs?limit=100`) shared by key with the Granot updates pages; no server work was needed | — | `pulse-view.tsx` (`granotWaiting`), `use-sidebar-badges.ts` (`automations`) | done |
 
-Already in place: `intakes.still_open` on the snapshot and `unassigned.count` on the Desk team read drive the Today and
-Bookings badges with no new polling.
+Already in place: `unassigned.count` on the Desk team read drives the Today badge. Superseded December 2026: the Bookings badge counts
+new jobs only (`useToFinishCount` / `newBookingCount` over Granot operations health), not the mixed `intakes.still_open`. See [lead-operations-code-map.md](../lead-operations-code-map.md).
 
 ## Leads workspace (doc 03)
 

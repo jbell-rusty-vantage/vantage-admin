@@ -14,6 +14,24 @@ Vantage Admin owns the Next.js pages, Admin users and sessions, and browser-faci
 
 For navigation and active section matching, see [`dashboard-nav.tsx`](../components/layout/dashboard-nav.tsx), [`setup-links.ts`](../lib/setup/setup-links.ts) and [`next.config.ts`](../next.config.ts) for permanent redirects. The route groups `(dashboard)`, `(desk)` and `(public)` organize layouts and are omitted from browser URLs.
 
+## Local mock mode
+
+Build and screenshot pages without the main API. With `OUTREACH_DESK_MOCK=desk` (or `m1`), [`server/outreach-desk-mock.ts`](../server/outreach-desk-mock.ts) answers matching proxy reads from fictional data, after the same session, role and path checks as a real call. It is refused on a Vercel production deployment.
+
+1. Start the local admin-user Mongo: Docker container `vantage-admin-preview-mongo` on `127.0.0.1:27189` (`tests/e2e/global-setup.ts` seeds the e2e users).
+2. Export every value of `E2E_ENV` from [`playwright.config.ts`](../playwright.config.ts) (all local placeholders, including `OUTREACH_DESK_MOCK=desk`), then run `pnpm exec next dev -p 3100`.
+3. Sign in from the page with a same-origin `fetch("/api/auth/login")` as the e2e Owner in [`tests/e2e/users.ts`](../tests/e2e/users.ts).
+
+| Mocked reads | Fictional data |
+| --- | --- |
+| Leads, Bookings, Cancellations lists and records (read-only) | [`lib/api/recordsMock.ts`](../lib/api/recordsMock.ts): ids like `mock-form-1`, `mock-call-1`, `mock-booking-1`, `mock-booking-2` (cancelled) |
+| Granot cases (To finish, reviews) and a small agent and merchant catalog | [`lib/api/granotCasesMock.ts`](../lib/api/granotCasesMock.ts) |
+| Bookings → Sheet queue | [`lib/api/sheetQueueMock.ts`](../lib/api/sheetQueueMock.ts) |
+| Outreach Desk, All Numbers, Systems | `lib/api/salesOutreachMock.ts`, `lib/api/allNumbersMock.ts`, `lib/api/systemsMock.ts` |
+| Today: Daily Operations snapshot, lead spend, lead cost by rep | `tests/outreach-desk/fixtures/synthetic-daily.ts`, `synthetic-insights.ts` |
+
+Writes are refused, so cover Review and Receipt steps with render tests. Any read without a mock still goes to `VANTAGE_API_BASE_URL` and fails: add a mock for each new read a page needs. Check layouts at 320, 736 and 1024 px with same-origin iframes and compare `scrollWidth` on `main.crm-scroll`.
+
 ## Session and API boundaries
 
 1. [`proxy.ts`](../proxy.ts) runs `applyAuthRouteGuard` and `applyRoleRouteGuard` from [`routeGuard.ts`](../server/auth/routeGuard.ts) for page requests. The [dashboard layout](<../app/(dashboard)/layout.tsx>) then resolves the current Mongo-backed session and mounts the dashboard shell and [query provider](../lib/query/client.tsx). The [Desk layout](<../app/(desk)/outreach-desk/layout.tsx>) owns that separate shell. Session creation, validation and refresh are in [`server/auth/session.ts`](../server/auth/session.ts); cookie handlers are under [`app/api/auth/`](../app/api/auth).
