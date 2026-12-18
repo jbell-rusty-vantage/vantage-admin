@@ -84,14 +84,6 @@ export function EmployeeBookingForm() {
           return;
         }
         setOptions(nextOptions);
-        setForm((current) => ({
-          ...current,
-          source_key:
-            current.source_key ||
-            (nextOptions.lead_sources[0]
-              ? `${nextOptions.lead_sources[0].company_id}::${nextOptions.lead_sources[0].granularity_key}`
-              : ""),
-        }));
       } catch (error) {
         if (cancelled) {
           return;
@@ -135,7 +127,7 @@ export function EmployeeBookingForm() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!options || !selectedSource) {
+    if (isSubmitting || !options || !selectedSource) {
       return;
     }
     if (splitAgentError) {
@@ -199,10 +191,7 @@ export function EmployeeBookingForm() {
       );
       setSubmitState({ kind: "success", response });
       setSubmissionId(newSubmissionId());
-      setForm((current) => ({
-        ...initialFormState,
-        source_key: current.source_key,
-      }));
+      setForm(initialFormState);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Booking could not be submitted.";
@@ -267,12 +256,11 @@ export function EmployeeBookingForm() {
       <CardHeader>
         <CardTitle>Employee Booking</CardTitle>
         <CardDescription>
-          Record a sale without Mongo IDs or lead-model choices. The source picker decides
-          whether the backend matches against form or call leads.
+          Choose the source and enter the exact Granot job number. If the lead cannot be matched, the booking is saved for owner review.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+        <form className="space-y-5" onSubmit={handleSubmit}>
           {submitState.kind === "error" ? (
             <FeedbackMessage tone="error">
               <div>
@@ -307,7 +295,7 @@ export function EmployeeBookingForm() {
                     key={`${option.company_id}:${option.granularity_key}`}
                     value={`${option.company_id}::${option.granularity_key}`}
                   >
-                    {option.granularity_label} ({option.channel === "form" ? "Form" : "Call"})
+                    {option.company_label} · {option.granularity_label} ({option.channel === "form" ? "Form" : "Call"})
                   </option>
                 ))}
               </select>

@@ -88,7 +88,7 @@ export const BOOK_LEAD_COPY = {
   editDetails: "← Edit details",
   file: "File booking",
   filing: "Filing…",
-  retryHint: "Filing again is safe: if the first attempt was saved, Vantage returns that booking instead of a second one.",
+  retryHint: "Keep the same details if you retry this booking.",
   failed: "The booking could not be filed.",
   refusedOpen: "Open that booking",
   // Receipt
@@ -96,7 +96,7 @@ export const BOOK_LEAD_COPY = {
   replayedTitle: "Booking already filed",
   replayedBody: "An earlier attempt had already saved this booking. Below is that booking.",
   pendingTitle: "Booking filed · reconciliation pending",
-  pendingBody: "The booking is saved. The pending case is retained for follow-up.",
+  pendingBody: "The booking is saved without a linked lead. An owner can connect it later. Do not submit it again.",
   openBooking: "Open the booking",
   openLead: "Back to the lead",
   another: "Book another",

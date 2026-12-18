@@ -5,7 +5,6 @@ import test from "node:test";
 import { getBookingQuery } from "../components/operational/operational-actions";
 import {
   BOOKING_FORM_COPY,
-  preciseBookingReconciliationHref,
 } from "../components/forms/booking-form-copy";
 import {
   getPreciseBookingFormMissingFields,
@@ -22,16 +21,15 @@ const ownerVisibleCopy = [
   BOOKING_FORM_COPY.successLinked,
   BOOKING_FORM_COPY.successReferral,
   BOOKING_FORM_COPY.successPending,
-  BOOKING_FORM_COPY.openReconciliation,
 ].join(" ");
 
 test("Precise Booking Form copy never prints internal field names", () => {
   for (const word of forbiddenOwnerWords) {
     assert.equal(ownerVisibleCopy.includes(word), false, word);
   }
-  assert.match(BOOKING_FORM_COPY.successPending, /Booking Reconciliation/);
-  assert.match(BOOKING_FORM_COPY.successPending, /keep the booking without a lead/);
-  assert.match(BOOKING_FORM_COPY.callPhoneHint, /Booking Reconciliation/);
+  assert.match(BOOKING_FORM_COPY.successPending, /without a linked lead/);
+  assert.match(BOOKING_FORM_COPY.successPending, /Do not submit again/);
+  assert.match(BOOKING_FORM_COPY.callPhoneHint, /different lead/);
 });
 
 test("Call Lead submit without phone is allowed when job is present", () => {
@@ -68,7 +66,7 @@ test("Call Lead still requires job number", () => {
   assert.deepEqual(missing, ["job number"]);
 });
 
-test("pending success href uses the unwrapped reconciliation_case_id", () => {
+test("pending success uses the unwrapped reconciliation_case_id", () => {
   assert.equal(
     readOwnerCreateReconciliationCaseId({
       booking: { job_no: "JOB-1" },
@@ -82,10 +80,6 @@ test("pending success href uses the unwrapped reconciliation_case_id", () => {
       data: { reconciliation_case_id: "nested" },
     }),
     undefined,
-  );
-  assert.equal(
-    preciseBookingReconciliationHref("case-abc"),
-    "/bookings/reconciliation?case=case-abc",
   );
 });
 
@@ -115,6 +109,7 @@ test("Precise Booking Form keeps Call phone optional in the markup", () => {
   );
   assert.match(form, /BOOKING_FORM_COPY\.callPhoneHint/);
   assert.match(form, /readOwnerCreateReconciliationCaseId/);
-  assert.match(form, /preciseBookingReconciliationHref/);
+  assert.match(form, /require_unbooked_lead: true/);
+  assert.match(form, /withSubmissionId\(/);
   assert.doesNotMatch(form, /call lead phone number/);
 });

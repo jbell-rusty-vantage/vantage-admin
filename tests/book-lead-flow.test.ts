@@ -109,6 +109,10 @@ test("replay key: one per intent, reused for a retry of the same body, new when 
   const replay = readBookingFileResponse(201, "Created", { ok: true, data: { booking: { _id: "64c0f47e4d8b0e4444444444" }, replayed: true } });
   assert.deepEqual(replay, { bookingId: "64c0f47e4d8b0e4444444444", reconciliationCaseId: null, replayed: true });
   assert.throws(
+    () => readBookingFileResponse(500, "Server Error", { ok: false, error: 'Unknown employee auto-match rule "form_lid_exact" in EMPLOYEE_BOOKING_AUTO_MATCH_RULES' }),
+    (error: unknown) => error instanceof Error && /Check Bookings/.test(error.message) && !/form_lid_exact|EMPLOYEE_BOOKING/.test(error.message),
+  );
+  assert.throws(
     () => readBookingFileResponse(409, "Conflict", { ok: false, error: "This lead already has a booking", reason: "lead_already_booked", existing_booking_id: "64c0f47e4d8b0e4444444444" }),
     (error: unknown) => error instanceof BookingRefusedError && error.reason === "lead_already_booked" && error.existingBookingId === "64c0f47e4d8b0e4444444444",
   );

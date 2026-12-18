@@ -234,6 +234,9 @@ function proxyUrl(path: string, filters?: SerializableFilters): string {
 /** HTML error pages (e.g. a 404 from a stale deployment) are not user-facing messages. */
 function cleanErrorMessage(message: string | undefined, status: number, statusText: string): string {
   const trimmed = message?.trim() ?? "";
+  if (trimmed.includes("EMPLOYEE_BOOKING_AUTO_MATCH_RULES")) {
+    return "Automatic lead matching is unavailable. Check Bookings for this job number before retrying. If it is missing, contact an administrator.";
+  }
   if (!trimmed || trimmed.startsWith("<!DOCTYPE") || trimmed.startsWith("<html")) {
     return `Request failed (${status}${statusText ? ` ${statusText}` : ""}).`;
   }

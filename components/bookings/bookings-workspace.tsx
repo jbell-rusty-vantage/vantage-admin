@@ -120,6 +120,8 @@ export function BookingsWorkspace() {
           <>
             {role === "admin" && <Link href="/bookings/sheet-queue" className="crm-link">Sheet queue</Link>}
             {isOwner ? <VerifyToggleButton verify={verify} /> : null}
+            <Link href="/bookings/precise" className="crm-link">Precise Booking Form</Link>
+            <Link href="/employee-booking" className="crm-link" prefetch={false}>Employee Booking Form</Link>
             <Link href="/bookings/new" className="crm-button crm-button--primary">
               <Plus aria-hidden="true" width={16} height={16} />
               {copy.newBooking}

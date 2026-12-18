@@ -4,20 +4,12 @@ export const BOOKING_FORM_COPY = {
     "Book from a selected Form Lead, a Call Lead Job Number, a Referral, or as a Leadless Booking.",
   leadSourceHint:
     "Book from a Form Lead, Call Lead, Referral, or Leadless Booking. A Leadless Booking does not need a stored Lead.",
-  callPhoneHint: "Optional. Helps Booking Reconciliation later.",
-  successLinked: "Booking created. The backend handled booking rules and sheet sync side effects.",
+  callPhoneHint: "Optional. A phone tied to a different lead can prevent automatic matching.",
+  successLinked: "Booking saved and linked to the lead.",
   successReferral:
     "Referral booking created. The backend will sync it to the Master Booked Sheet.",
   successPending:
-    "Booking saved. Connect a lead from Booking Reconciliation, or keep the booking without a lead.",
-  openReconciliation: "Open Booking Reconciliation",
+    "Booking saved without a linked lead. An owner can connect it later. Do not submit again.",
   missingFieldsPrefix: "Please enter the required",
   missingFieldsSuffix: "before creating the booking.",
 } as const;
-
-export function preciseBookingReconciliationHref(caseId?: string): string {
-  if (!caseId) {
-    return "/bookings/reconciliation";
-  }
-  return `/bookings/reconciliation?case=${encodeURIComponent(caseId)}`;
-}

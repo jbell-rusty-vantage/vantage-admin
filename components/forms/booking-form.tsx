@@ -1,15 +1,18 @@
 "use client";
 
+import { ChangeLeadPanel } from "@/components/bookings/book-lead-flow";
+import { createAttemptKeys, withSubmissionId, leadJobNo } from "@/components/bookings/book-lead-model";
+import { leadName } from "@/components/leads/lead-card-model";
+import { getRecordId, type AdminRecord } from "@/lib/api/admin";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { FeedbackMessage } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/input";
 import { FilterField } from "@/components/filters/filter-field";
 import { SelectFilter } from "@/components/filters/select-filter";
-import { BOOKING_FORM_COPY, preciseBookingReconciliationHref } from "@/components/forms/booking-form-copy";
+import { BOOKING_FORM_COPY } from "@/components/forms/booking-form-copy";
 import {
   getPreciseBookingFormMissingFields,
   readOwnerCreateReconciliationCaseId,
@@ -35,8 +38,6 @@ type BookingMode = "source" | "referral" | "leadless";
 type FormMessage = {
   tone: "success" | "error" | "info";
   text: string;
-  href?: string;
-  hrefLabel?: string;
 };
 
 function today() {
@@ -77,6 +78,9 @@ async function submitBooking(payload: Record<string, unknown>, mode: BookingMode
 
 export function BookingForm() {
   const searchParams = useSearchParams();
+  const [attempt] = useState(() => createAttemptKeys());
+  const [picker, setPicker] = useState(false);
+  const [selected, setSelected] = useState<AdminRecord | null>(null);
   const queryClient = useQueryClient();
   const [leadType, setLeadType] = useState<LeadType>(
     searchParams.get("lead_type") === "CallLead" ? "CallLead" : "FormLead",
@@ -115,8 +119,6 @@ export function BookingForm() {
         setMessage({
           tone: "success",
           text: BOOKING_FORM_COPY.successPending,
-          href: preciseBookingReconciliationHref(caseId),
-          hrefLabel: BOOKING_FORM_COPY.openReconciliation,
         });
         return;
       }
@@ -152,10 +154,11 @@ export function BookingForm() {
           : value === "Leadless"
             ? "Leadless"
             : "FormLead";
+    setSelected(null);
     setLeadType(nextLeadType);
     if (nextLeadType === "Referral") {
       setSourceCompany(REFERRAL_SOURCE_COMPANY);
-    } else if (isReferralSourceCompany(sourceCompany)) {
+    } else {
       setSourceCompany("");
     }
     setMessage(null);
@@ -164,6 +167,7 @@ export function BookingForm() {
   function handleSourceCompanyChange(value: string) {
     setSourceCompany(value);
     if (isReferralSourceCompany(value)) {
+      setSelected(null);
       setLeadType("Referral");
     } else if (leadType === "Referral") {
       setLeadType("FormLead");
@@ -171,12 +175,31 @@ export function BookingForm() {
     setMessage(null);
   }
 
+  if (message?.tone === "success") {
+    return <div role="status" className="space-y-4">
+      <p>{message.text}</p>
+      <Link className="crm-link" href="/bookings">View bookings</Link>
+      <Button type="button" onClick={() => {
+        attempt.clear();
+        handleLeadTypeChange("FormLead");
+      }}>Record another booking</Button>
+    </div>;
+  }
+
   return (
+    <>
+    {picker && <ChangeLeadPanel current={null} onCancel={() => setPicker(false)} onChoose={(kind, lead) => {
+      handleLeadTypeChange(kind);
+      setSelected(lead);
+      setSourceCompany(kind === "CallLead" && typeof lead.source_company === "string" ? lead.source_company : "");
+      setPicker(false);
+    }} />}
     <form
       className="space-y-5"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
+        if (mutation.isPending) return;
         const formData = new FormData(event.currentTarget);
         const bookDate = getString(formData, "book_date");
         const agent = getString(formData, "agent");
@@ -227,6 +250,10 @@ export function BookingForm() {
         }
 
         const splitAgent = getString(formData, "split_agent");
+        if (splitAgent && splitAgent === agent) {
+          setMessage({ tone: "error", text: "Choose a different split agent." });
+          return;
+        }
         const sharedBookingFields = {
           book_date: bookDate,
           agent,
@@ -260,6 +287,7 @@ export function BookingForm() {
         } else {
           const base = {
             lead_type: leadType,
+            require_unbooked_lead: true,
             ...sharedBookingFields,
             binder_amount: binder,
             source_company: sourceCompanyOverride || undefined,
@@ -271,6 +299,7 @@ export function BookingForm() {
               ? {
                   ...base,
                   form_lead_id: formLeadId,
+                  job_no_override_reason: getString(formData, "job_no_override_reason") || undefined,
                   job_no: jobNo,
                 }
               : {
@@ -281,28 +310,19 @@ export function BookingForm() {
         }
 
         setMessage(null);
-        mutation.mutate({ payload, bookingMode: submissionMode });
+        mutation.mutate({ payload: withSubmissionId({ mode: submissionMode, payload }, attempt.keyFor), bookingMode: submissionMode });
       }}
     >
-      {message ? (
-        <FeedbackMessage tone={message.tone}>
-          {message.text}
-          {message.href ? (
-            <>
-              {" "}
-              <Link href={message.href} className="font-medium underline underline-offset-4">
-                {message.hrefLabel ?? BOOKING_FORM_COPY.openReconciliation}
-              </Link>
-            </>
-          ) : null}
-        </FeedbackMessage>
-      ) : null}
 
       <section className="rounded-lg border bg-background p-4">
         <h2 className="text-sm font-semibold">1. Lead Source</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {BOOKING_FORM_COPY.leadSourceHint}
         </p>
+        {!referralMode && !leadlessMode && <div className="mt-3 flex items-center gap-3">
+          <Button type="button" variant="outline" onClick={() => setPicker(true)}>Find a lead</Button>
+          {selected && <span>{leadName(selected)} · {leadJobNo(selected) || "No job number"}</span>}
+        </div>}
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <FilterField label="Lead type">
             <SelectFilter
@@ -332,6 +352,7 @@ export function BookingForm() {
               ))}
             </select>
           </FilterField>
+          <div className="contents" key={leadType + (selected ? getRecordId(selected) : "")}>
           {referralMode || leadlessMode ? (
             <FilterField label="Job number">
               <Input name="job_no" required />
@@ -339,23 +360,27 @@ export function BookingForm() {
           ) : leadType === "FormLead" ? (
             <>
               <FilterField label="Form lead Mongo ID">
-                <Input name="form_lead_id" defaultValue={initial.form_lead_id} required />
+                <Input name="form_lead_id" readOnly={!!selected} defaultValue={selected ? getRecordId(selected) : initial.form_lead_id} required />
               </FilterField>
               <FilterField label="Job number">
-                <Input name="job_no" required />
+                <Input name="job_no" defaultValue={leadJobNo(selected)} required />
+              </FilterField>
+              <FilterField label="Reason if job number differs (10–500 characters)">
+                <Input name="job_no_override_reason" maxLength={500} />
               </FilterField>
             </>
           ) : (
             <>
               <FilterField label="Call job number">
-                <Input name="call_job_no" defaultValue={initial.call_job_no} required />
+                <Input name="call_job_no" readOnly={!!leadJobNo(selected)} defaultValue={selected ? leadJobNo(selected) : initial.call_job_no} required />
               </FilterField>
               <FilterField label="Call phone number">
-                <Input name="call_phone_number" defaultValue={initial.call_phone_number} />
+                <Input name="call_phone_number" defaultValue={selected ? String(selected.phone_number ?? "") : initial.call_phone_number} />
                 <p className="text-xs text-muted-foreground">{BOOKING_FORM_COPY.callPhoneHint}</p>
               </FilterField>
             </>
           )}
+          </div>
         </div>
       </section>
 
@@ -441,11 +466,10 @@ export function BookingForm() {
       </section>
 
       <section className="rounded-lg border bg-muted/40 p-4 text-sm">
-        Review before submitting: the booking will be created through `vantage-main-server`, preserving existing
-        validation and Google Sheets sync. Referral and leadless bookings write to the Master Booked Sheet without a
-        linked lead.
+        Check the job number and amounts before submitting. Call leads match by exact job number and compatible source. Unmatched bookings are saved for review.
       </section>
 
+      {message && <p role="alert">{message.text}</p>}
       <Button type="submit" disabled={mutation.isPending}>
         {mutation.isPending
           ? referralMode
@@ -460,6 +484,7 @@ export function BookingForm() {
               : "Create booking"}
       </Button>
     </form>
+    </>
   );
 }
 
