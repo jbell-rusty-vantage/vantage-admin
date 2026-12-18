@@ -7,6 +7,12 @@ import { SYNTHETIC_AGENTS } from "../outreach-desk/fixtures/synthetic";
  * role routing of A1 (redirects, Manager pages, generic Admin refused).
  */
 
+// Wait for the live refresh stub to finish before the browser context closes.
+test.afterEach(async ({ page }) => {
+  await page.waitForLoadState("networkidle");
+  await page.unrouteAll({ behavior: "wait" });
+});
+
 const selectedLead = (page: Page) => new URL(page.url()).searchParams.get("lead");
 /** A visible-page refresh: the desk's live hook refetches every read (the same path as a reconnect frame). */
 const refreshDesk = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
@@ -117,7 +123,8 @@ test("routing: Rep and Manager homes, old Sales Intelligence links, and no desk 
 test("scroll: the desk scrolls when reached from the Admin dashboard, not only from a deep link", async ({ page }) => {
   await page.setViewportSize({ width: 1186, height: 600 });
   await signIn(page, "owner");
-  await page.goto("/?tab=operations");
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
   // Client-side navigation unmounts the dashboard shell, whose document lock once stripped <body>'s own height.
   await page.locator('a[href="/outreach-desk"]').first().click();
   await page.waitForURL(/\/outreach-desk/);

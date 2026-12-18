@@ -10,7 +10,7 @@ import { SYNTHETIC_ADMITTED_ROW, syntheticEnrollmentCandidates, syntheticSubject
  * the lead panel. Server codes never show.
  */
 
-const EVIDENCE = path.join(process.cwd(), "docs", "sales-outreach-desk", "workspace", "evidence", "screenshots");
+const EVIDENCE = path.join(process.cwd(), "test-results", "desk-screenshots");
 const SNAKE = /\b[a-z]+_[a-z_]+\b/;
 
 async function openSettings(page: Page) {

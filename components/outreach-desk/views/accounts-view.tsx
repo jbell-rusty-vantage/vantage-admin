@@ -5,14 +5,16 @@
  * Disconnect (confirmed), a one-click "Connect {name}" for the server's suggestion, "Suggest matches", and Message (the
  * existing nudge flow). A change takes effect on the server immediately; there is no review step here.
  */
-import { useEffect, useId, useState, type ReactNode } from "react";
-import { Link2, Link2Off, MessageSquare, RefreshCw, Sparkles, UserCheck, UserX } from "lucide-react";
+import { Surface } from "./workspace";
+import { useId, useState, type ReactNode } from "react";
+import { DeskIcon } from "../desk-icons";
+import { Link2, Link2Off, RefreshCw, Sparkles } from "lucide-react";
 import { ACCOUNT_ROLES, type Account, type AccountRole, type AgentRef } from "@/lib/api/allNumbers";
 import { isSalesOutreachApiError } from "@/lib/api/salesOutreach";
 import { isRevisionConflict, useAccounts, useConnectAgentCommand, useSuggestMatchesCommand } from "../data/use-numbers";
 import { absoluteTime, relativeDay } from "../lib/format";
 import { deskCopy } from "../outreach-desk-copy";
-import { Avatar, DeskHeader, Notice, Pill, SkeletonLine, SummaryCard } from "../primitives";
+import { Avatar, DeskHeader, ReadFailure, SearchBox, Notice, Pill, SkeletonLine, SummaryCard } from "../primitives";
 import { MessagePanel } from "./message-panel";
 
 const c = deskCopy.accounts;
@@ -183,7 +185,7 @@ function AccountRow({
             ) : null}
             {account.can_message ? (
               <button type="button" className="od-button od-button--quiet od-button--icon" onClick={onMessage} aria-label={`${c.message}: ${name}`} title={c.message}>
-                <MessageSquare aria-hidden="true" />
+                <DeskIcon name="text" />
               </button>
             ) : null}
           </div>
@@ -200,25 +202,18 @@ function AccountRow({
 
 export function AccountsView() {
   const accounts = useAccounts();
+  const [search, setSearch] = useState<string | null>(null);
   const connect = useConnectAgentCommand();
   const suggest = useSuggestMatchesCommand();
   const [editing, setEditing] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [messaging, setMessaging] = useState<string | null>(null);
   const [flash, setFlash] = useState<Flash>(null);
-  const data = accounts.data?.data ?? null;
+  const data = isSalesOutreachApiError(accounts.error) && accounts.error.revokesAccess ? null : accounts.data?.data ?? null;
   const asOf = accounts.data?.as_of ?? null;
   const rows = data?.accounts ?? [];
   const messageAccount = messaging ? (rows.find((row) => row.extension_id === messaging) ?? null) : null;
 
-  useEffect(() => {
-    if (!messaging) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMessaging(null);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [messaging]);
 
   const run = (account: Account, agentId: string | null, role?: AccountRole) => {
     setFlash(null);
@@ -252,6 +247,8 @@ export function AccountsView() {
     });
   };
 
+  const filtered = search ? rows.filter((row) => [row.name, row.extension_id, row.agent?.name, row.suggestion?.agent_name]
+    .some((part) => part?.toLowerCase().includes(search.toLowerCase()))) : rows;
   const inDirectory = rows.filter((row) => row.in_directory);
   const connectedCount = inDirectory.filter((row) => row.agent).length;
   const notConnected = inDirectory.length - connectedCount;
@@ -279,29 +276,30 @@ export function AccountsView() {
           <div className="od-summary-row od-summary-row--3">
             <SummaryCard
               testId="card-connected"
-              icon={UserCheck}
+              icon="tick"
               tone="green"
               title={c.cards.connected}
-              value={data ? String(connectedCount) : <SkeletonLine width={40} height={22} />}
+              value={data ? String(connectedCount) : accounts.isError ? "Unavailable" : <SkeletonLine width={40} height={22} />}
               caption={data ? c.cards.connectedCaption(inDirectory.length) : null}
             />
             <SummaryCard
               testId="card-not-connected"
-              icon={UserX}
+              icon="users"
               tone={notConnected ? "amber" : "gray"}
               title={c.cards.notConnected}
-              value={data ? String(notConnected) : <SkeletonLine width={40} height={22} />}
+              value={data ? String(notConnected) : accounts.isError ? "Unavailable" : <SkeletonLine width={40} height={22} />}
               caption={data ? c.cards.notConnectedCaption : null}
             />
             <SummaryCard
               testId="card-suggestions"
-              icon={Sparkles}
+              icon="assign"
               tone="blue"
               title={c.cards.suggestions}
-              value={data ? String(suggestions) : <SkeletonLine width={40} height={22} />}
+              value={data ? String(suggestions) : accounts.isError ? "Unavailable" : <SkeletonLine width={40} height={22} />}
               caption={data ? c.cards.suggestionsCaption : null}
             />
           </div>
+          {accounts.isError && data && <ReadFailure what={c.error} error={accounts.error} staleAsOf={asOf} onRetry={() => void accounts.refetch()} />}
           {flash ? (
             <p className={flash.tone === "red" ? "od-flash od-flash--red" : "od-flash"} role={flash.tone === "red" ? "alert" : "status"}>
               {flash.text}
@@ -319,6 +317,7 @@ export function AccountsView() {
                 <h2 id="od-accounts-title" className="od-card__title">
                   {c.listTitle}
                 </h2>
+                <SearchBox value={search} onSearch={setSearch} placeholder="Search name or extension ID" />
               </div>
               <div className="od-table-wrap">
                 <table className="od-table od-table--accounts od-table--cards" aria-busy={accounts.isFetching}>
@@ -342,14 +341,14 @@ export function AccountsView() {
                           </td>
                         </tr>
                       ))
-                    ) : rows.length === 0 ? (
+                    ) : filtered.length === 0 ? (
                       <tr>
                         <td colSpan={5} className="od-empty">
-                          {c.empty}
+                          {search ? "No accounts match this search." : c.empty}
                         </td>
                       </tr>
                     ) : (
-                      rows.map((account) => (
+                      filtered.map((account) => (
                         <AccountRow
                           key={account.extension_id}
                           account={account}
@@ -398,9 +397,9 @@ export function AccountsView() {
         </div>
       </div>
       {messageAccount ? (
-        <div className="od-drawer od-drawer--wide" role="dialog" aria-modal="false" aria-label={deskCopy.message.region}>
+        <Surface label={deskCopy.message.region} close={() => setMessaging(null)}>
           <MessagePanel key={messageAccount.extension_id} account={messageAccount} onClose={() => setMessaging(null)} />
-        </div>
+        </Surface>
       ) : null}
     </>
   );

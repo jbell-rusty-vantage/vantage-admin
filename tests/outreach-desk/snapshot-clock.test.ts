@@ -26,14 +26,14 @@ test("My row's ticking move/interaction labels cross midnight without advancing 
   const before = renderToStaticMarkup(createElement(QueueRow, { ...props, relativeNow: snapshot }));
   const after = renderToStaticMarkup(createElement(QueueRow, { ...props, relativeNow: afterMidnight }));
   assert.ok(before.includes("in 1 day"));
-  assert.ok(after.includes(">Today</td>"));
+  assert.ok(after.includes("· Today</span>"));
   assert.ok(before.includes("1 min ago"));
   assert.ok(after.includes("3 min ago"));
   for (const html of [before, after]) {
-    assert.ok(html.includes(">Day 1</td>"));
+    assert.ok(html.includes("· Day 1</span>"));
     assert.ok(html.includes("Due tomorrow"));
-    assert.ok(html.includes("30 minutes overdue"));
-    assert.ok(!html.includes("32 minutes overdue"));
+    assert.ok(html.includes("Call overdue by 30 minutes"));
+    assert.ok(!html.includes("Call overdue by 32 minutes"));
   }
 });
 

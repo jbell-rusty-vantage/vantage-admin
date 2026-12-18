@@ -9,7 +9,7 @@ import { signIn, waitForDesk } from "./helpers";
  * assertions guard the bubbly token set: pale blue page, white 12 px+ rounded cards, circular icon badges, pill
  * tracks, the selected nav pill and the selected-row tint — and that the flat Admin dashboard chrome is absent.
  */
-const EVIDENCE = path.join(process.cwd(), "docs/sales-outreach-desk/workspace/evidence/screenshots");
+const EVIDENCE = path.join(process.cwd(), "test-results", "desk-screenshots");
 const REFERENCES = path.join(process.cwd(), "docs/sales-outreach-desk/references");
 
 async function sideBySide(page: Page, reference: string, shot: string, out: string, title: string) {
@@ -28,14 +28,14 @@ async function sideBySide(page: Page, reference: string, shot: string, out: stri
 
 async function expectBubblyTokens(page: Page) {
   const root = page.locator(".od-root");
-  await expect(root).toHaveCSS("background-color", "rgb(244, 247, 252)");
-  const card = page.locator(".od-card").first();
+  await expect(root).toHaveCSS("background-color", "rgb(244, 247, 250)");
+  const card = page.locator(".od-strip, .od-goal").first();
   const radius = await card.evaluate((node) => Number.parseFloat(getComputedStyle(node).borderTopLeftRadius));
   expect(radius).toBeGreaterThanOrEqual(12);
   await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
   const navPill = page.locator('.od-nav__item[aria-current="page"]');
   // The teal Desk variation (Harbor Blue, 2026-12-16): a deep teal rail with a lighter teal active row.
-  await expect(navPill).toHaveCSS("background-color", "rgb(32, 96, 104)");
+  await expect(navPill).toHaveCSS("background-color", "rgb(33, 88, 80)");
   const pillRadius = await navPill.evaluate((node) => Number.parseFloat(getComputedStyle(node).borderTopLeftRadius));
   expect(pillRadius).toBeGreaterThanOrEqual(8);
   // The flat Admin dashboard chrome (its sidebar nav and header) is not on the desk.
@@ -48,14 +48,14 @@ test("Team desk (Owner) matches the manager reference composition", async ({ pag
   await signIn(page, "owner");
   await page.goto("/outreach-desk?view=team");
   await waitForDesk(page);
-  await expect(page.getByRole("heading", { name: "Team outreach" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Team overview" })).toBeVisible();
   await expect(page.getByText("Thursday, Oct 1")).toBeVisible();
-  // Four summary cards with circular badges and pill tracks.
+  // Four summary cards with rounded badges and pill tracks.
   for (const id of ["card-outbound", "card-reps-at-goal", "card-overdue", "card-quoted"]) await expect(page.getByTestId(id)).toBeVisible();
   await expect(page.getByTestId("card-outbound")).toContainText("277 / 400");
   await expect(page.getByTestId("card-reps-at-goal")).toContainText("1 / 4");
   const badge = page.locator(".od-summary .od-badge").first();
-  await expect(badge).toHaveCSS("border-top-left-radius", "50%");
+  await expect(badge).toHaveCSS("border-top-left-radius", "13px");
   // Daily call goals: 108/100 capped with Goal reached and 0 remaining; a zero-goal rep says so.
   const goals = page.getByTestId("daily-call-goals");
   await expect(goals.getByRole("row", { name: /Jamie Park/ })).toContainText("108 / 100");
@@ -66,7 +66,7 @@ test("Team desk (Owner) matches the manager reference composition", async ({ pag
   await expectBubblyTokens(page);
   const shot = path.join(EVIDENCE, "team-owner-1186x742.png");
   await page.screenshot({ path: shot });
-  await sideBySide(page, "manager-desk.webp", shot, path.join(EVIDENCE, "compare-team-owner.png"), "Team outreach (Owner)");
+  await sideBySide(page, "manager-desk.webp", shot, path.join(EVIDENCE, "compare-team-owner.png"), "Team overview (Owner)");
 });
 
 test("Team desk (Manager) is the same desk without Owner-only options (V02)", async ({ page }) => {
@@ -74,14 +74,14 @@ test("Team desk (Manager) is the same desk without Owner-only options (V02)", as
   await page.goto("/outreach-desk");
   await expect(page).toHaveURL(/view=team/);
   await waitForDesk(page);
-  await expect(page.getByRole("heading", { name: "Team outreach" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Team overview" })).toBeVisible();
   await expect(page.locator('.od-nav__item[data-view="numbers"]')).toHaveCount(0);
   await expect(page.locator('.od-nav__item[data-view="accounts"]')).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Admin dashboard" })).toHaveCount(0);
   await expectBubblyTokens(page);
   const shot = path.join(EVIDENCE, "team-manager-1186x742.png");
   await page.screenshot({ path: shot });
-  await sideBySide(page, "manager-desk.webp", shot, path.join(EVIDENCE, "compare-team-manager.png"), "Team outreach (Manager)");
+  await sideBySide(page, "manager-desk.webp", shot, path.join(EVIDENCE, "compare-team-manager.png"), "Team overview (Manager)");
 });
 
 test("My desk (Rep) matches the sales-rep reference composition", async ({ page }) => {
@@ -89,15 +89,15 @@ test("My desk (Rep) matches the sales-rep reference composition", async ({ page 
   await page.goto("/outreach-desk");
   await expect(page).toHaveURL(/view=my/);
   await waitForDesk(page);
-  await expect(page.getByRole("heading", { name: "My outreach" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My work" })).toBeVisible();
   await expect(page.getByTestId("goal-card")).toContainText("64");
   await expect(page.getByTestId("goal-card")).toContainText("/ 100");
-  await expect(page.getByRole("tab", { name: "New leads" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("button", { name: "Needs contact" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("tab", { name: "New" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByLabel("Work filter")).toHaveValue("needs_contact");
   // The first row is selected (tinted) and its panel is open.
   const selected = page.locator('.od-table--queue tr[aria-selected="true"]');
   await expect(selected).toHaveCount(1);
-  await expect(selected.locator("td").first()).toHaveCSS("background-color", "rgb(238, 249, 246)");
+  await expect(selected.locator("td").first()).toHaveCSS("background-color", "rgb(233, 247, 243)");
   await expect(page.locator(".od-lead__job")).toBeVisible();
   await expect(page.getByRole("button", { name: /Copy job #/ }).first()).toBeVisible();
   // A Rep has no team frame, no rep filter and no Unassigned.
@@ -105,10 +105,10 @@ test("My desk (Rep) matches the sales-rep reference composition", async ({ page 
   await expectBubblyTokens(page);
   const shot = path.join(EVIDENCE, "my-rep-1186x742.png");
   await page.screenshot({ path: shot });
-  await sideBySide(page, "sales-rep-desk.webp", shot, path.join(EVIDENCE, "compare-my-rep.png"), "My outreach (Rep)");
+  await sideBySide(page, "sales-rep-desk.webp", shot, path.join(EVIDENCE, "compare-my-rep.png"), "My work (Rep)");
 });
 
-test("narrow layout keeps the goal above the queue and stacks the lead panel", async ({ page }) => {
+test("narrow layout keeps the goal above the queue until a lead is opened", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 900 });
   await signIn(page, "rep");
   await page.goto("/outreach-desk?view=my");

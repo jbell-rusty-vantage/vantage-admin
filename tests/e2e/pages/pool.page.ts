@@ -9,7 +9,7 @@ export class PoolPage {
     this.detail = page.getByRole("complementary", { name: "Selected lead" });
     this.workload = page.getByTestId("pool-workload");
   }
-  tab(name: string) { return this.page.getByRole("tab", { name, exact: true }); }
+  tab(name: string) { return this.page.getByRole("tab", { name: name === "Pool" ? "Shared pool" : name, exact: true }); }
   async open() {
     await this.page.goto("/outreach-desk?view=my&workflow=pool&state=all_active");
     await this.tab("Pool").waitFor({ state: "visible" });

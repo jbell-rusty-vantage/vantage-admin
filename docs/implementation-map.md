@@ -7,7 +7,7 @@ Vantage Admin owns the Next.js pages, Admin users and sessions, and browser-faci
 | Start from | Implementation and proof |
 | --- | --- |
 | Leads, Bookings, Cancellations, To finish, Reconciliation, Granot lifecycle, or Verify in Master Sheet | [Lead and Booking operations](lead-operations-code-map.md) |
-| Today, Daily Operations, Outreach Desk, Priority Pool, or Insights | [Outreach and reporting](outreach-and-reporting-code-map.md) |
+| Today, Daily Operations, Outreach Desk, Priority Pool, or Insights | [Outreach and reporting](outreach-and-reporting-code-map.md) · [Desk v2 roles, scrolling and browser checks](outreach-and-reporting-code-map.md#desk-v2--december-18-2026) |
 | Automations and scheduled Granot freshness | [`EstimatesFreshnessCard`](../components/automations/estimates-freshness.tsx) calls [`fetchEstimatesFreshness`](../lib/api/estimatesFreshness.ts) through the main-server proxy's Owner-only `GET /api/v1/admin/granot-automation/runs/freshness`. The main server schedules and applies work. [Freshness tests](../tests/estimates-freshness.test.ts) |
 | Systems, Setup, Admin users, pricing, or website previews | [Systems and Setup](#systems-and-setup) |
 | Login, unexpected redirect, 401 or 403 from a dashboard request | [Session and API boundaries](#session-and-api-boundaries) |

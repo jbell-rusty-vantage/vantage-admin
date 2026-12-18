@@ -72,9 +72,8 @@ export function useNumbers(view: NumberView, q: string | null) {
     getNextPageParam: (last) => last.data.cursor ?? undefined,
     retry: retryDeskRead,
     refetchInterval: poll,
-    placeholderData: (previous) => previous,
   });
-  const pages = query.data?.pages ?? [];
+  const pages = isSalesOutreachApiError(query.error) && query.error.revokesAccess ? [] : query.data?.pages ?? [];
   return { query, first: pages[0] ?? null, rows: pages.flatMap((page) => page.data.items) };
 }
 
@@ -98,7 +97,6 @@ export function useLeadSearch(q: string) {
     enabled: term.length >= 2,
     retry: retryDeskRead,
     staleTime: 30_000,
-    placeholderData: (previous) => previous,
   });
 }
 
@@ -127,7 +125,6 @@ export function useAccounts() {
     queryFn: ({ signal }) => allNumbersRead(allNumbersPaths.accounts(), accountsSchema, signal),
     retry: retryDeskRead,
     refetchInterval: poll,
-    placeholderData: (previous) => previous,
   });
 }
 

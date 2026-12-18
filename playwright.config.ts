@@ -44,7 +44,7 @@ export default defineConfig({
     locale: "en-US",
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1186, height: 742 }, deviceScaleFactor: 1 } }],
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], ...(process.env.E2E_CHROME === "1" ? { channel: "chrome" } : {}), viewport: { width: 1186, height: 742 }, deviceScaleFactor: 1 } }],
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {

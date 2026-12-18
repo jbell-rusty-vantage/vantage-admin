@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CircleOff, Link2Off, RefreshCw } from "lucide-react";
 import { isSalesOutreachApiError } from "@/lib/api/salesOutreach";
 import { clearOutreachDesk } from "@/lib/query/salesOutreach";
+import { useDeskUrl } from "../data/use-desk-url";
 import { useDeskLive } from "../data/use-desk-live";
 import { useCapabilities } from "../data/use-desk-reads";
 import { deskViewHref, type DeskView } from "../data/desk-url";
@@ -52,7 +53,12 @@ export function DeskFrame({ viewer, view }: { viewer: DeskViewer; view: DeskView
   const capabilities = useCapabilities();
   const data = capabilities.data;
   const error = capabilities.error;
-  const scopeLost = isSalesOutreachApiError(error) && error.status === 403;
+  const { update, get } = useDeskUrl(viewer.role);
+  const scopeLost = (isSalesOutreachApiError(error) && error.revokesAccess) || Boolean(data && (data.scope.role !== viewer.role || (viewer.role === "rep" && data.scope.agent_id !== viewer.agentId)));
+  const selected = get("lead");
+  useEffect(() => {
+    if (selected && (scopeLost || (data && !data.permitted_views.includes(view)))) update({ lead: null }, { replace: true });
+  }, [selected, data, scopeLost, update, view]);
   useEffect(() => {
     if (scopeLost) clearOutreachDesk(queryClient);
   }, [scopeLost, queryClient]);
@@ -60,7 +66,7 @@ export function DeskFrame({ viewer, view }: { viewer: DeskViewer; view: DeskView
 
   // A refusal outranks cached data: a refetch that answers 403 keeps the old `data` in the query, but the scope is gone.
   if (!data || scopeLost) {
-    if (!error) return <FrameSkeleton view={view} />;
+    if (!error && !scopeLost) return <FrameSkeleton view={view} />;
     const notLinked = isSalesOutreachApiError(error) && error.code === "REP_NOT_LINKED";
     return (
       <div className="od-scroll">

@@ -312,7 +312,7 @@ export function NumberPanel({ numberId, onClose }: { numberId: string; onClose: 
   const query = useNumberDetail(numberId);
   const error = query.error;
   const gone = isSalesOutreachApiError(error) && error.status === 404;
-  const data = query.data;
+  const data = isSalesOutreachApiError(error) && error.revokesAccess ? undefined : query.data;
   return (
     <aside className="od-card od-lead od-numpanel" aria-label={c.region} aria-busy={query.isFetching} data-testid="number-panel">
       <button type="button" className="od-lead__close od-button od-button--quiet" onClick={onClose} aria-label={c.close}>

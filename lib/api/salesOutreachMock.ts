@@ -8,6 +8,7 @@
  * override, configuration, restrictions and enrollment by role. Queue filtering/sorting here stands in for the
  * server; the browser never does it.
  */
+import { syntheticPerformance } from "@/tests/outreach-desk/fixtures/synthetic-performance";
 import {
   SALES_OUTREACH_QUEUE_DEFAULT_LIMIT,
   type SalesOutreachAssignmentResponse,
@@ -99,7 +100,8 @@ function queue(role: SalesOutreachRole, agentId: string | null, params: URLSearc
     if (state === "needs_contact" && !row.status_flags.needs_contact) return false;
     if (state === "blocked" && !row.status_flags.blocked) return false;
     if (state === "pending" && !row.status_flags.pending) return false;
-    if (workflow !== "all" && row.workflow !== workflow) return false;
+    if (params.get("queue_scope") === "pool" && !row.pool) return false;
+    if (workflow === "other" ? row.pool || row.workflow === "new" || row.workflow === "quoted" : workflow !== "all" && row.workflow !== workflow) return false;
     if (priority === "unknown" && row.priority_raw !== null) return false;
     if (priority !== "all" && priority !== "unknown" && row.priority_raw !== priority) return false;
     const from = params.get("move_date_from");
@@ -201,7 +203,7 @@ export function mockSalesOutreachResponse(input: MockSalesOutreachInput): MockSa
   const route = (verb: string, pattern: string) => method === verb && new RegExp(`^${pattern}$`).exec(rawPath);
   let match: RegExpExecArray | null | false;
 
-  if (route("GET", "capabilities")) return ok(syntheticCapabilities(role, variant));
+  if (route("GET", "capabilities")) return ok({ ...syntheticCapabilities(role, variant), scope: { role, agent_id: agentId } });
 
   if (route("GET", "rep-metrics")) {
     const named = params.get("agent_id");
@@ -215,12 +217,21 @@ export function mockSalesOutreachResponse(input: MockSalesOutreachInput): MockSa
   if (route("GET", "rep-days")) {
     const named = params.get("agent_id");
     if (role === "rep" && named && named !== agentId) return refuse(403, "FORBIDDEN", [{ path: "agent_id", code: "foreign_agent" }]);
-    return ok(syntheticRepDays({ role, agentId: role === "rep" ? agentId : named, variant }));
+    const day = params.get("business_day") ?? SYNTHETIC_BUSINESS_DAY;
+    return ok({ ...syntheticRepDays({ role, agentId: role === "rep" ? agentId : named, variant }), business_day: day, is_today: day === SYNTHETIC_BUSINESS_DAY });
   }
 
   if (route("GET", "team")) {
     if (!coordinator) return refuse(403, "FORBIDDEN");
-    return ok(syntheticTeam({ role: role as "owner" | "manager", variant }));
+    const day = params.get("business_day") ?? SYNTHETIC_BUSINESS_DAY;
+    return ok({ ...syntheticTeam({ role, variant }), business_day: day, is_today: day === SYNTHETIC_BUSINESS_DAY });
+  }
+
+  if (route("GET", "performance")) {
+    if (!coordinator) return refuse(403, "FORBIDDEN");
+    const start = params.get("week_start");
+    if (!start || !/^\d{4}-\d{2}-\d{2}$/.test(start) || !Number.isFinite(Date.parse(start))) return refuse(400, "INVALID_INPUT");
+    return ok(syntheticPerformance(start));
   }
 
   if (route("GET", "queue")) return queue(role, agentId, params, variant);

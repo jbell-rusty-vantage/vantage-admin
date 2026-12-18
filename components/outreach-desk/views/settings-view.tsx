@@ -44,7 +44,8 @@ import {
   type ConfigurationSwitchKey,
 } from "../lib/configuration-patch";
 import { deskCopy } from "../outreach-desk-copy";
-import { DeskHeader, IconBadge, SkeletonLine } from "../primitives";
+import { DeskRules } from "./desk-rules";
+import { DeskHeader, ReadFailure, IconBadge, SkeletonLine } from "../primitives";
 import {
   ConfigurationWriteError,
   GoalCountsEditor,
@@ -381,7 +382,9 @@ function AttendancePanel({ capabilities, reps, today }: { capabilities: SalesOut
   const owner = capabilities.scope.role === "owner";
   const revision = capabilities.configuration_revision ?? 0;
   const goalNumber = reason === "absence" ? 0 : Number(goal);
-  const valid = Boolean(agent) && Boolean(date) && Number.isInteger(goalNumber) && goalNumber >= 0 && revision >= 1;
+  const dateValid = Boolean(date) && (owner || date >= today) && date <= addDays(today, 60);
+  const goalValid = reason === "absence" || (goal.trim() !== "" && Number.isInteger(goalNumber) && goalNumber >= 0 && goalNumber <= 10000);
+  const valid = Boolean(agent) && dateValid && goalValid && revision >= 1;
   return (
     <>
       <div className="od-inline-form od-inline-form--wrap">
@@ -422,7 +425,9 @@ function AttendancePanel({ capabilities, reps, today }: { capabilities: SalesOut
           {s.save}
         </button>
       </div>
-      {command.data ? <p className="od-text-green" role="status">{s.saved}</p> : null}
+      {!dateValid && <p role="alert" className="od-lead__error">Choose a date in the permitted range.</p>}
+      {!goalValid && <p role="alert" className="od-lead__error">Enter a whole number from 0 to 10,000.</p>}
+      {command.data ? <p className="od-text-green" role="status">{s.saved} · {command.data.business_date} · {command.data.override.goal} calls</p> : null}
       {command.error ? <p className="od-lead__error" role="alert">{errorText(command.error)}</p> : null}
     </>
   );
@@ -486,6 +491,8 @@ export function SettingsView({ viewer, capabilities }: { viewer: DeskViewer; cap
     <div className="od-scroll">
       <div className="od-page">
         <DeskHeader title={s.title} subtitle={subtitle} />
+        {coordinator && <DeskRules cadence={owner && !config.error ? config.data?.value?.cadence : undefined} summary={capabilities.cadence_summary} />}
+        {Boolean(team.error) && <ReadFailure what={deskCopy.readErrors.reps} error={team.error} onRetry={() => void team.refetch()} />}
         {!coordinator ? (
           <section className="od-card od-notice">
             <IconBadge icon={UserCheck} />
@@ -495,7 +502,7 @@ export function SettingsView({ viewer, capabilities }: { viewer: DeskViewer; cap
         {owner ? (
           config.isPending ? (
             <SkeletonLine height={80} />
-          ) : config.data ? (
+          ) : config.data && !config.error ? (
             <>
               <Panel icon={SlidersHorizontal} title={s.controls} testId="settings-controls">
                 <ControlsPanel config={config.data} />
@@ -509,7 +516,7 @@ export function SettingsView({ viewer, capabilities }: { viewer: DeskViewer; cap
               {config.data.value ? <ConfigurationEditor key={config.data.revision} config={config.data} today={today} /> : null}
             </>
           ) : (
-            <p className="od-lead__error">{errorText(config.error)}</p>
+            <ReadFailure what="Desk configuration" error={config.error} onRetry={() => void config.refetch()} />
           )
         ) : null}
         {coordinator && capabilities.permitted_commands.includes("day_override") ? (

@@ -9,7 +9,7 @@ import { signIn, waitForDesk } from "./helpers";
  * (deep link and client-side navigation), and the narrow layout. The mock keeps state, so each test resets it first.
  * Screenshots go next to the other desk evidence.
  */
-const EVIDENCE = path.join(process.cwd(), "docs/sales-outreach-desk/workspace/evidence/screenshots");
+const EVIDENCE = path.join(process.cwd(), "test-results", "desk-screenshots");
 const NUMBERS_API = "**/api/proxy/api/v1/admin/sales-intelligence";
 
 async function resetMock(page: Page) {
@@ -197,7 +197,8 @@ for (const view of [
     await expect.poll(() => scroller.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
 
     // Client-side navigation from the dashboard into the view (the path that once left <body> without a height).
-    await page.goto("/?tab=operations");
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
     await page.locator('a[href="/outreach-desk"]').first().click();
     await page.waitForURL(/\/outreach-desk/);
     await waitForDesk(page);

@@ -6,8 +6,9 @@
  * the number's side panel. The segment (`show`), the search (`q`) and the open number (`number`) live in the URL.
  * Nothing here computes waiting or the Lead link: those are the server's.
  */
-import { useEffect, useRef, type KeyboardEvent } from "react";
-import { ArrowUpDown, Hash, Pin, PhoneIncoming, PhoneMissed, PhoneOutgoing, RefreshCw } from "lucide-react";
+import { Surface } from "./workspace";
+import { useRef, type KeyboardEvent } from "react";
+import { ArrowUpDown, Pin, PhoneIncoming, PhoneMissed, PhoneOutgoing, RefreshCw } from "lucide-react";
 import type { NumberRow, NumberView } from "@/lib/api/allNumbers";
 import { useNumbers } from "../data/use-numbers";
 import { useDeskUrl } from "../data/use-desk-url";
@@ -15,7 +16,7 @@ import type { DeskViewer } from "../shell/desk-shell";
 import { absoluteTime, relativeDay } from "../lib/format";
 import { callResultPill, leadName, waitingText } from "../lib/numbers-format";
 import { deskCopy } from "../outreach-desk-copy";
-import { DeskHeader, Notice, Pill, SearchBox, Segmented, SkeletonLine, SummaryCard } from "../primitives";
+import { DeskHeader, ReadFailure, Notice, Pill, SearchBox, Segmented, SkeletonLine, SummaryCard } from "../primitives";
 import { NumberPanel } from "./number-panel";
 
 const c = deskCopy.numbers;
@@ -122,15 +123,6 @@ export function NumbersView({ viewer }: { viewer: DeskViewer }) {
     rows[rows.indexOf(from) + step]?.focus();
   };
 
-  const { update } = url;
-  useEffect(() => {
-    if (!selected) return;
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") update({ number: null });
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [selected, update]);
 
   const total = show === "waiting" ? counts?.waiting : counts?.all;
   const emptyText = q ? c.emptySearch : show === "waiting" ? c.emptyWaiting : c.empty;
@@ -143,10 +135,10 @@ export function NumbersView({ viewer }: { viewer: DeskViewer }) {
           <div className="od-summary-row od-summary-row--2">
             <SummaryCard
               testId="card-waiting"
-              icon={PhoneMissed}
+              icon="call"
               tone={counts?.waiting ? "red" : "green"}
               title={c.cards.waiting}
-              value={counts ? String(counts.waiting) : <SkeletonLine width={40} height={22} />}
+              value={counts ? String(counts.waiting) : failed ? "Unavailable" : <SkeletonLine width={40} height={22} />}
               caption={
                 counts ? (
                   counts.waiting && show !== "waiting" ? (
@@ -161,10 +153,10 @@ export function NumbersView({ viewer }: { viewer: DeskViewer }) {
             />
             <SummaryCard
               testId="card-all-numbers"
-              icon={Hash}
+              icon="numbers"
               tone="blue"
               title={c.cards.all}
-              value={counts ? String(counts.all) : <SkeletonLine width={40} height={22} />}
+              value={counts ? String(counts.all) : failed ? "Unavailable" : <SkeletonLine width={40} height={22} />}
               caption={counts ? c.cards.allCaption : null}
             />
           </div>
@@ -182,6 +174,7 @@ export function NumbersView({ viewer }: { viewer: DeskViewer }) {
             <SearchBox value={q} placeholder={c.search} onSearch={(value) => url.update({ q: value, number: null })} />
           </div>
 
+          {list.query.isError && first && <ReadFailure what={c.error} error={list.query.error} staleAsOf={asOf} onRetry={() => void list.query.refetch()} />}
           {failed ? (
             <Notice icon={RefreshCw} title={c.error}>
               <button type="button" className="od-button" onClick={() => void list.query.refetch()}>
@@ -253,9 +246,9 @@ export function NumbersView({ viewer }: { viewer: DeskViewer }) {
         </div>
       </div>
       {selected ? (
-        <div className="od-drawer od-drawer--wide" role="dialog" aria-modal="false" aria-label={deskCopy.numberPanel.region}>
+        <Surface label={deskCopy.numberPanel.region} close={() => url.update({ number: null })}>
           <NumberPanel numberId={selected} onClose={() => url.update({ number: null })} />
-        </div>
+        </Surface>
       ) : null}
     </>
   );

@@ -13,24 +13,20 @@ import { GRANOT_SESSION_PILOT_AGENT, GRANOT_TEST_MESSAGE, isSearchableGranotJob,
 import { outreachKeys } from "../../lib/query/salesOutreach";
 import { SYNTHETIC_AS_OF, syntheticDetail, syntheticQueueRows } from "./fixtures/synthetic";
 
-test("rep and owner/team rows retain Copy job # alongside Open in Granot", () => {
+test("rep and owner/team rows retain Copy job # without Open in Granot", () => {
   const row = { ...syntheticQueueRows()[0]!, job_pending: false, job_no: "P5550001" };
   for (const candidate of [row, { ...row, job_pending: true, job_no: null }]) {
     const common = { row: candidate, asOf: SYNTHETIC_AS_OF, relativeNow: SYNTHETIC_AS_OF, selected: false, onSelect() {} };
     for (const element of [createElement(QueueRow, { ...common, onMove() {} }), createElement(AttentionRow, common)]) {
       const html = renderToStaticMarkup(element);
       assert.match(html, /Copy job #/);
-      if (candidate.job_pending) assert.doesNotMatch(html, /Open in Granot/);
-      else {
-        assert.match(html, /Open in Granot/);
-        assert.match(html, /Attempting auth fix\./);
-        assert.match(html, /disabled="" aria-disabled="true" title="Attempting auth fix\."/);
-      }
+      assert.doesNotMatch(html, /Open in Granot|Attempting auth fix/);
+      assert.equal(html.includes('disabled=""'), candidate.job_pending);
     }
   }
 });
 
-test("the side panel retains Copy job # and the paused Granot control for every Desk role", () => {
+test("the side panel retains Copy job # and hides Granot for every Desk role", () => {
   for (const role of ["rep", "owner", "manager"] as const) {
     for (const available of [true, false]) {
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -38,9 +34,8 @@ test("the side panel retains Copy job # and the paused Granot control for every 
       client.setQueryData(outreachKeys.detail(detail.subject.subject_id), { ...detail, granot_link_available: available });
       const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(LeadPanel, { subjectId: detail.subject.subject_id, commands: [], reps: null, onRevoked() {} })));
       assert.match(html, /Copy job #/);
-      assert.match(html, /Open in Granot/);
-      assert.match(html, /Attempting auth fix\./);
-      assert.match(html, /disabled="" aria-disabled="true" title="Attempting auth fix\."/);
+      assert.doesNotMatch(html, /Open in Granot|Attempting auth fix/);
+      assert.match(html, /Copy phone/);
       client.clear();
     }
   }
@@ -71,18 +66,19 @@ test("session parsing accepts only the Granot job/menu forms, without extra para
 
 test("the pilot belongs only to Josh's signed-in Rep identity", () => {
   assert.equal(isGranotSessionPilot({ role: "rep", agentId: GRANOT_SESSION_PILOT_AGENT }), true);
+  const pilot = (props: Parameters<typeof GranotSessionPilot>[0]) => createElement(GranotSessionPilot, props);
   for (const viewer of [{ role: "owner", agentId: GRANOT_SESSION_PILOT_AGENT }, { role: "manager", agentId: GRANOT_SESSION_PILOT_AGENT }, { role: "rep", agentId: "another-agent" }]) {
     assert.equal(isGranotSessionPilot(viewer), false);
-    const html = renderToStaticMarkup(createElement(GranotSessionPilot, { viewer, children: createElement(GranotLinkButton, { subjectId: "subject", jobNo: "P5550001" }) }));
+    const html = renderToStaticMarkup(pilot({ viewer, children: createElement(GranotLinkButton, { subjectId: "subject", jobNo: "P5550001" }) }));
     assert.doesNotMatch(html, /Granot account test|Use my Granot session|<form/);
     assert.match(html, /Attempting auth fix\./);
   }
-  const html = renderToStaticMarkup(createElement(GranotSessionPilot, { viewer: { role: "rep", agentId: GRANOT_SESSION_PILOT_AGENT }, children: createElement("span", null, "desk") }));
+  const html = renderToStaticMarkup(pilot({ viewer: { role: "rep", agentId: GRANOT_SESSION_PILOT_AGENT }, children: createElement("span", null, "desk") }));
   assert.match(html, /Use my Granot session/);
   assert.ok(html.includes(GRANOT_TEST_MESSAGE));
 });
 
-test("Josh's row and side panel enable a verified lookup without exposing his session in markup", () => {
+test("the former pilot's row and side panel hide Granot without exposing his session in markup", () => {
   const row = { ...syntheticQueueRows()[0]!, job_pending: false, job_no: "P5550001" };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const detail = syntheticDetail({ subjectId: row.subject_id, role: "rep" })!;
@@ -91,8 +87,7 @@ test("Josh's row and side panel enable a verified lookup without exposing his se
   for (const element of elements) {
     const html = renderToStaticMarkup(createElement(GranotSessionContext, { value: { context } }, element));
     assert.match(html, /Copy job #/);
-    assert.match(html, /Open in Granot · test/);
-    assert.match(html, /Your Granot username will be verified before opening/);
+    assert.doesNotMatch(html, /Open in Granot|Your Granot username/);
     assert.doesNotMatch(html, /<form/);
     assert.equal(html.includes(context), false);
     assert.doesNotMatch(html, /Attempting auth fix|disabled=""/);

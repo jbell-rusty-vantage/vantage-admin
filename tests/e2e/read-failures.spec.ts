@@ -8,6 +8,12 @@ import { DESK_API, signIn } from "./helpers";
 
 const SERVER_ERROR = { status: 500, contentType: "application/json", body: JSON.stringify({ ok: false, code: "INTERNAL", error: "Internal", request_id: "e2e" }) };
 
+// Live resnapshots may start one more intercepted read during the last assertion.
+test.afterEach(async ({ page }) => {
+  await page.waitForLoadState("networkidle");
+  await page.unrouteAll({ behavior: "wait" });
+});
+
 /** Rewrites the mock's JSON answer for a read before the desk sees it. */
 const rewrite = (edit: (data: Record<string, unknown>) => void) => async (route: Route) => {
   const response = await route.fetch();

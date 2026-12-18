@@ -11,15 +11,15 @@
  * skeletons (ADM-0).
  */
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Calendar, CircleAlert, Clock3, Info, NotebookText, Phone, Users } from "lucide-react";
+import { ArrowRight, Calendar, CircleAlert, Clock3, Info, Users } from "lucide-react";
 import { fetchDailyOperationsSnapshot, normalizeDailyOperationsSnapshot } from "@/lib/api/dailyOperations";
 import { queryKeys } from "@/lib/query/keys";
 import type { SalesOutreachCapabilitiesDto, SalesOutreachDailyCallGoalRow, SalesOutreachQueueRowDto, SalesOutreachTeamDto } from "@/lib/api/salesOutreach";
 import { useQueue, useTeam } from "../data/use-desk-reads";
 import { useDeskUrl } from "../data/use-desk-url";
-import { SortGuide } from "./sort-guide";
+import { QueueFilters, SortControl } from "./sort-guide";
 import { deskViewHref } from "../data/desk-url";
 import type { DeskViewer } from "../shell/desk-shell";
 import {
@@ -34,7 +34,6 @@ import {
   ownerText,
   percentText,
   priorityPill,
-  readFailureText,
   interactionText,
   moveDateRange,
   moveDateText,
@@ -48,12 +47,13 @@ import {
 import type { MovePreset } from "../data/desk-url";
 import { useDeskNow } from "../data/use-desk-now";
 import { deskCopy } from "../outreach-desk-copy";
-import { CopyJobButton, DeskHeader, DeskSelect, FreshnessChips, Pill, ReadFailure, SearchBox, Segmented, SkeletonLine, SummaryCard, Track } from "../primitives";
+import { CopyJobButton, DeskHeader, DeskSelect, FreshnessChips, Pill, ReadFailure, SearchBox, Avatar, SkeletonLine, SummaryCard, Track } from "../primitives";
 import { RepPerformance } from "./rep-performance";
 import { DeskCount, useChangeFlash } from "../live-motion";
 import { LeadCostCard } from "./lead-cost-card";
 import { LeadPanel, type RepOption } from "./lead-panel";
-import { GranotLinkButton } from "./granot-link-button";
+import { DeskIcon } from "../desk-icons";
+import { Selection } from "./workspace";
 import { PoolStatus, PoolWorkload } from "./pool-status";
 
 const c = deskCopy.team;
@@ -77,9 +77,11 @@ function GoalRow({ row, workflow }: { row: SalesOutreachDailyCallGoalRow; workfl
   const coverage = hasGoal ? goalCoverageNote(row.coverage) : null;
   const flash = useChangeFlash(`${row.actual_confirmed}|${row.goal_reached}`);
   return (
-    <tr data-agent={row.agent_id} className={flash ? "od-flash" : undefined}>
+    <tr data-agent={row.agent_id} data-selectable="true" onClick={(e) => {
+      if (!(e.target as Element).closest("a,button,[popover]")) e.currentTarget.querySelector("a")?.click();
+    }} className={flash ? "od-flash" : undefined}>
       <th scope="row" className="od-strong">
-        {row.agent_name ?? t.unknownRep}
+        <div className="od-person"><Avatar name={row.agent_name ?? t.unknownRep} size="sm" />{row.agent_name ?? t.unknownRep}</div>
       </th>
       <td>
         <span className="od-nowrap" title={repZeroActivityTitle(row)}>
@@ -94,7 +96,12 @@ function GoalRow({ row, workflow }: { row: SalesOutreachDailyCallGoalRow; workfl
             {c.goals.awaiting(row.actual_awaiting_confirmation)}
           </span>
         ) : null}
-        {alternate ? (
+        <div className="od-small-progress">{hasGoal ? <Track progress={row.progress} label={progress.text} /> : row.goal_label}{coverage?.text}</div>
+        {(alternate || row.other_outbound.count) ? <>
+          <button className="od-goal-info" aria-label={`Call counts for ${row.agent_name ?? t.unknownRep}`} popoverTarget={`counts-${row.agent_id}`}><DeskIcon name="info" size={14} /></button>
+          <div className="od-pop" id={`counts-${row.agent_id}`} popover="auto">
+          <h3>{row.agent_name ?? t.unknownRep} · Call counts</h3>
+          {alternate ? (
           <span className="od-cell__sub od-nowrap" title={alternate.title} data-testid="goal-row-alternate">
             {alternate.text}
           </span>
@@ -104,6 +111,9 @@ function GoalRow({ row, workflow }: { row: SalesOutreachDailyCallGoalRow; workfl
             {c.cards.otherOutbound(String(row.other_outbound.count))}
           </span>
         ) : null}
+        {row.other_outbound.count ? <p style={{ whiteSpace: "pre-line" }}>{otherOutboundTitle(row.other_outbound, row.count_scope)}</p> : null}
+          </div>
+        </> : null}
       </td>
       <td className="od-goal-progress">
         {hasGoal ? (
@@ -134,11 +144,11 @@ function GoalRow({ row, workflow }: { row: SalesOutreachDailyCallGoalRow; workfl
       </td>
       <td>
         <Link
-          className="od-button"
+          className="od-go-link"
           href={`${deskViewHref("my", { agent: row.agent_id })}${workflow !== "all" ? `&workflow=${workflow}` : ""}`}
           aria-label={`${c.goals.viewQueue}: ${row.agent_name ?? t.unknownRep}`}
         >
-          {c.goals.viewQueue}
+          <DeskIcon name="right" />
         </Link>
       </td>
     </tr>
@@ -165,8 +175,9 @@ export function AttentionRow({ row, asOf, relativeNow, selected, onSelect }: { r
       }}
     >
       <td>
-        <span className="od-strong od-job">{jobLabel(row.job_no, row.subject_status !== "review")}</span>
+        {row.name && <strong>{row.name}<br /></strong>}<span className="od-strong od-job">{jobLabel(row.job_no, row.subject_status !== "review")}</span>
         {row.phone ? <span className="od-cell__sub">{row.phone}</span> : null}
+        <span className="od-mobile-meta">{ownerText(row)} · {row.pool ? "Pool" : pill.text}</span>
       </td>
       <td>{ownerText(row)}</td>
       <td>
@@ -177,13 +188,13 @@ export function AttentionRow({ row, asOf, relativeNow, selected, onSelect }: { r
           <IssueIcon aria-hidden="true" />
           {issue.text}
         </span>}
+        <span className="od-mobile-meta">{interactionText(row.last_interaction_at, relativeNow)}</span>
       </td>
       <td title={row.move_date ?? undefined}>{moveDateText(row.move_date, relativeNow)}</td>
       <td title={absoluteTime(row.last_interaction_at)}>{interactionText(row.last_interaction_at, relativeNow)}</td>
       <td>
         <div className="od-row-actions">
           <CopyJobButton jobNo={row.job_pending ? null : row.job_no} />
-          {!row.job_pending && row.job_no ? <GranotLinkButton subjectId={row.subject_id} jobNo={row.job_no} compact /> : null}
         </div>
       </td>
     </tr>
@@ -237,7 +248,10 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
   const url = useDeskUrl(viewer.role);
   const day = url.get("day");
   const agent = url.get("agent");
-  const unassigned = url.get("unassigned") === "true";
+  const performance = url.get("section") === "performance";
+  const assigned = url.get("assigned") ?? (url.get("unassigned") === "true" ? "unassigned" : agent ?? "all");
+  const unassigned = assigned === "unassigned";
+  const queueAgent = unassigned || assigned === "all" ? null : assigned;
   const workflow = (url.get("workflow") ?? "all") as WorkflowFilter;
   const q = url.get("q");
   const sort = (url.get("sort") ?? "lead_received") as SortValue;
@@ -254,11 +268,10 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
   const now = useDeskNow(asOf);
   const today = nyDate(asOf);
   const cadenceOn = capabilities.controls.cadence_shadow_enabled || capabilities.controls.cadence_enforcement_enabled;
-  const filtered = Boolean(agent || unassigned || workflow !== "all" || q || sort !== "urgency" || move || priority || url.get("move_from") || url.get("move_to") || url.get("move_unknown") || state !== "needs_contact");
   const attentionQueue = useQueue(
     {
-      agent_id: agent,
-      unassigned,
+      agent_id: queueAgent,
+      unassigned: workflow !== "pool" && unassigned,
       queue_scope: workflow === "pool" ? "pool" : null,
       workflow: workflow === "all" || workflow === "pool" ? null : workflow,
       search: q,
@@ -270,9 +283,13 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
       ...(!move ? { move_date_from: url.get("move_from"), move_date_to: url.get("move_to"), move_date_unknown: url.get("move_unknown") as "include" | "exclude" | "only" | null } : {}),
       limit: 10,
     },
-    filtered && cadenceOn,
+    !performance && cadenceOn,
   );
 
+  const { update } = url;
+  useEffect(() => {
+    if (attentionQueue.revoked && lead) update({ lead: null }, { replace: true });
+  }, [attentionQueue.revoked, lead, update]);
   const rows = data?.daily_call_goals ?? null;
   const reps: RepOption[] = useMemo(
     () => (rows ?? []).map((row) => ({ id: row.agent_id, name: row.agent_name ?? t.unknownRep })),
@@ -281,7 +298,7 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
   const selectedRep = agent ? (rows?.find((row) => row.agent_id === agent) ?? null) : null;
   const shownRows = rows ? (agent ? rows.filter((row) => row.agent_id === agent) : rows) : null;
 
-  const dayOptions = useMemo(() => {
+  const dayOptions = (() => {
     const options: { value: string; label: string }[] = [{ value: "", label: c.today }];
     for (let back = 1; back <= 6; back += 1) {
       const date = new Date(Date.parse(`${today}T12:00:00Z`) - back * 86_400_000).toISOString().slice(0, 10);
@@ -289,19 +306,19 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
     }
     if (day && !options.some((option) => option.value === day)) options.push({ value: day, label: shortDateLabel(day) });
     return options;
-  }, [today, day]);
+  })();
 
   const goals = data?.goals ?? null;
   const goalsOff = data ? !data.goal_metrics_enabled || goals === null : false;
   const outbound = selectedRep
-    ? { actual: selectedRep.actual_confirmed, goal: selectedRep.goal ?? 0, progress: selectedRep.progress, pending: selectedRep.actual_confirmed === null ? 1 : 0, done: selectedRep.goal_reached === true }
-    : goals
+    ? { actual: selectedRep.actual_confirmed, goal: selectedRep.goal, progress: selectedRep.progress, pending: selectedRep.actual_confirmed === null ? 1 : 0, done: selectedRep.goal_reached === true }
+    : !agent && goals
       ? { actual: goals.outbound_calls.actual, goal: goals.outbound_calls.goal, progress: goals.outbound_calls.progress, pending: goals.outbound_calls.pending_agent_ids.length, done: false }
       : null;
   // Card 1's secondary figure: the other scope's count for the team (or the selected rep), never the goal's.
   const outboundAlternate = selectedRep
     ? alternateCountText(selectedRep.count_scope, selectedRep.alternate_scope ? { count_scope: selectedRep.alternate_scope.count_scope, actual: selectedRep.alternate_scope.actual_confirmed } : null)
-    : goals
+    : !agent && goals
       ? alternateCountText(goals.count_scope, goals.outbound_calls.alternate)
       : null;
   const outboundCaption = outbound
@@ -312,68 +329,54 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
         : null
     : null;
   const otherFoot = goals ? otherOutboundFootnote(goals.count_scope, goals.other_outbound_total, goals.other_outbound_breakdown) : null;
-  const atGoal = selectedRep
-    ? { count: selectedRep.goal_reached ? 1 : 0, of: selectedRep.goal_state === "goal" ? 1 : 0, pending: selectedRep.goal_reached === null && selectedRep.goal_state === "goal" ? 1 : 0 }
-    : (goals?.reps_at_goal ?? null);
-  const overdueMetric = selectedRep ? selectedRep.overdue_leads : (data?.distinct_overdue_leads ?? null);
+  const atGoal = goals?.reps_at_goal ?? null;
+  const overdueMetric = agent ? selectedRep?.overdue_leads : data?.distinct_overdue_leads;
   const overdue = overdueMetric ? cadenceMetricText(overdueMetric) : null;
   const quoted = data ? cadenceMetricText(data.quoted_overdue_leads) : null;
   const unassignedText = data ? unassignedCaption(data.unassigned) : null;
 
-  const attentionRows = filtered ? (cadenceOn && attentionQueue.first ? attentionQueue.rows.slice(0, 10) : null) : (data?.leads_needing_attention.rows ?? null);
-  const attentionUnavailable = filtered ? !cadenceOn : data ? data.leads_needing_attention.rows === null : false;
-  const attentionError = filtered ? (attentionQueue.query.error ?? null) : failed ? team.error : null;
+  const attentionRows = attentionQueue.first ? attentionQueue.rows : null;
+  const attentionError = attentionQueue.query.error;
+  const pool = attentionQueue.first?.pool_summary;
+  const jump = (shared: boolean) => {
+    url.update({ assigned: shared ? null : "unassigned", unassigned: null, workflow: shared ? "pool" : null,
+      state: "all_active", move: null, move_from: null, move_to: null, move_unknown: null, priority: null, q: null, lead: null });
+    document.getElementById("od-attention")?.scrollIntoView();
+  };
   const loading = (width: number) => (failed ? t.unavailable : <SkeletonLine width={width} height={22} />);
-  const scopeLabel = goals?.count_scope_label ?? c.cards.outbound;
+  const scopeLabel = selectedRep ? (selectedRep.count_scope === "eligible_new_quoted" ? c.goals.scopeEligible : c.cards.outbound) : goals?.count_scope_label ?? c.cards.outbound;
 
   const ownerOptions = [
-    { value: "", label: c.allReps },
+    { value: "all", label: c.allReps },
     ...reps.map((rep) => ({ value: rep.id, label: rep.name })),
     { value: "unassigned", label: c.unassigned },
   ];
 
   return (
     <>
-      <div className="od-topbar">
-        <FreshnessChips freshness={data?.freshness} />
-      </div>
-      <div className="od-scroll">
-        <div className={`od-page${lead ? " od-page--with-drawer" : ""}`}>
-          <DeskHeader title={deskCopy.titles.team} subtitle={data ? businessDateLabel(data.business_day) : null} />
-          {team.error ? (
-            <ReadFailure what={deskCopy.readErrors.team} error={team.error} staleAsOf={data?.as_of ?? null} onRetry={() => void team.refetch()} testId="team-read-error" />
-          ) : null}
-          <div className="od-toolbar" role="toolbar" aria-label={c.toolbar}>
+      <div className="od-topbar">Outreach Desk <DeskIcon name="right" size={14} />Team overview<FreshnessChips freshness={data?.freshness} /></div>
+      <div className="od-scroll" key={performance ? "performance" : "team"}>
+        <div className="od-page">
+          <DeskHeader title={deskCopy.titles.team} right={!performance && <>
             <DeskSelect icon={Calendar} label={c.pickDay} value={day ?? ""} options={dayOptions} onChange={(value) => url.update({ day: value || null })} />
-            <DeskSelect
-              icon={Users}
-              label={c.allReps}
-              value={agent ?? ""}
+            <DeskSelect icon={Users} label={c.allReps} value={agent ?? ""}
               options={[{ value: "", label: c.allReps }, ...reps.map((rep) => ({ value: rep.id, label: rep.name }))]}
-              onChange={(value) => url.update({ agent: value || null, unassigned: null })}
-            />
-            <Segmented<WorkflowFilter>
-              label={c.leadFilter}
-              value={workflow}
-              options={[
-                { value: "all", label: c.allLeads },
-                { value: "new", label: c.new },
-                { value: "quoted", label: c.quoted },
-                { value: "other", label: "Other" },
-                { value: "pool", label: "Pool" },
-              ]}
-              onChange={(value) => url.update({ workflow: value === "all" ? null : value })}
-            />
-            <div className="od-toolbar__spacer" />
-            <SearchBox value={q} placeholder={c.search} onSearch={(value) => url.update({ q: value })} />
+              onChange={(value) => url.update({ agent: value || null, assigned: null, unassigned: null })} />
+          </>} />
+          <div className="od-tabs" role="group" aria-label="Team views">
+            <button className="od-tab" aria-pressed={!performance} onClick={() => url.update({ section: null })}>Overview</button>
+            <button className="od-tab" aria-pressed={performance} onClick={() => url.update({ section: "performance", lead: null })}>Performance</button>
           </div>
-
-          <PoolWorkload summary={attentionQueue.first?.pool_summary} assigned={Boolean(agent)} />
-          {workflow === "pool" ? <p className="od-queue__note">Shared Pool includes every eligible Lead regardless of assignment. Rep filters select the workload summary; the shared queue stays visible to everyone.</p> : null}
-          <div className="od-summary-row">
+          {Boolean(team.error) && <ReadFailure what={deskCopy.readErrors.team} error={team.error} staleAsOf={data?.as_of} onRetry={() => void team.refetch()} testId="team-read-error" />}
+          {performance ? <>
+            <RepPerformance asOf={now} />
+            {viewer.role === "owner" && <LeadCostCard />}
+          </> : <>
+          {data && !data.is_today && <p className="od-warning">Goals for {businessDateLabel(data.business_day)} · Overdue, shared pool, unassigned leads, operations and attention are live.</p>}
+          <div className="od-summary-row od-strip">
             <SummaryCard
               testId="card-outbound"
-              icon={Phone}
+              icon="call"
               tone="blue"
               title={scopeLabel}
               value={
@@ -381,10 +384,10 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
                   t.unavailable
                 ) : outbound ? (
                   <>
-                    <DeskCount value={outbound.actual} /> / {outbound.goal}
+                    <DeskCount value={outbound.actual} />{outbound.goal !== null ? ` / ${outbound.goal}` : ` · ${selectedRep?.goal_label ?? "No goal"}`}
                   </>
                 ) : (
-                  loading(90)
+                  data ? t.unavailable : loading(90)
                 )
               }
               flashKey={outbound?.actual}
@@ -406,9 +409,9 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
             />
             <SummaryCard
               testId="card-reps-at-goal"
-              icon={Users}
+              icon="goal"
               tone="green"
-              title={c.cards.repsAtGoal}
+              title={agent ? c.cards.repsAtGoal + " · Team" : c.cards.repsAtGoal}
               value={
                 goalsOff ? (
                   t.unavailable
@@ -434,26 +437,17 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
             />
             <SummaryCard
               testId="card-overdue"
-              icon={CircleAlert}
+              icon="overdue"
               tone="red"
               title={c.cards.overdue}
-              value={overdue ? (overdue.available ? overdue.text : t.unavailable) : loading(40)}
-              caption={
-                <>
-                  {overdue && !overdue.available ? <span>{overdue.reason}</span> : null}
-                  {unassignedText ? (
-                    <button type="button" className="od-linkbutton" data-testid="card-overdue-unassigned" onClick={() => url.update({ unassigned: "true", agent: null })}>
-                      {unassignedText}
-                    </button>
-                  ) : null}
-                </>
-              }
+              value={overdue ? (overdue.available ? overdue.text : t.unavailable) : data ? t.unavailable : loading(40)}
+              caption={overdue && !overdue.available ? overdue.reason : null}
             />
             <SummaryCard
               testId="card-quoted"
-              icon={NotebookText}
+              icon="quoted"
               tone="amber"
-              title={c.cards.quotedGaps}
+              title={agent ? c.cards.quotedGaps + " · Team" : c.cards.quotedGaps}
               value={quoted ? (quoted.available ? quoted.text : t.unavailable) : loading(40)}
               caption={quoted && !quoted.available ? quoted.reason : null}
             />
@@ -465,7 +459,7 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
                 <h2 id="od-goals-title" className="od-card__title">
                   {c.goals.title}
                 </h2>
-                <p className="od-card__subtitle">{data ? scopeSubtitle(data) : " "}</p>
+                <p className="od-card__subtitle">{data && (businessDateLabel(data.business_day) + " · " + scopeSubtitle(data))}</p>
               </div>
             </div>
             {goalsOff ? (
@@ -476,11 +470,11 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
                   <thead>
                     <tr>
                       <th scope="col">{c.goals.columns.rep}</th>
-                      <th scope="col">{c.goals.columns.calls}</th>
+                      <th scope="col">Calls</th>
                       <th scope="col">{c.goals.columns.progress}</th>
                       <th scope="col">{c.goals.columns.remaining}</th>
-                      <th scope="col">{c.goals.columns.overdue}</th>
-                      <th scope="col">{c.goals.columns.action}</th>
+                      <th scope="col">Overdue</th>
+                      <th scope="col"><span className="od-sr-only">{c.goals.columns.action}</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -511,77 +505,61 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
                 </table>
               </div>
             )}
-            <p className="od-card__foot">
+            <details className="od-card__foot"><summary>How calls count</summary>
               {c.goals.footnote}
-              {otherFoot ? <span data-testid="goals-other-footnote">{` ${otherFoot}`}</span> : null}
-              {goals?.other_callers && goals.other_callers.agents > 0 && !selectedRep ? (
+              {otherFoot && !agent ? <span data-testid="goals-other-footnote">{` ${otherFoot}`}</span> : null}
+              {goals?.other_callers && goals.other_callers.agents > 0 && !agent ? (
                 <span data-testid="goals-other-callers">{` ${c.goals.otherCallers(goals.other_callers.confirmed + goals.other_callers.awaiting_confirmation, goals.other_callers.agents)}`}</span>
               ) : null}
-            </p>
+            </details>
           </section>
-
-          {capabilities.role_capabilities.includes("daily_operations_access") ? <OperationsStrip /> : null}
-
-          <RepPerformance asOf={now} />
-
-          {viewer.role === "owner" ? <LeadCostCard /> : null}
-
-          <SortGuide />
-
-          <section className="od-card" aria-labelledby="od-attention-title" data-testid="leads-needing-attention">
+          <div className="od-jumps">
+            <button className="od-card" onClick={() => jump(true)}><DeskIcon name="pool" />Shared pool
+              <span>{pool ? `${pool.team_due ?? "—"} due · ${pool.team_completed ?? "—"} completed` : "Team"}</span><DeskIcon name="right" /></button>
+            <button className="od-card" onClick={() => jump(false)}><DeskIcon name="assign" />Unassigned
+              <span data-testid="card-overdue-unassigned">{unassignedText ?? "—"}</span>Assign <DeskIcon name="arrow" /></button>
+          </div>
+          {capabilities.role_capabilities.includes("daily_operations_access") && <OperationsStrip />}
+          <section className="od-card" id="od-attention" aria-labelledby="od-attention-title" data-testid="leads-needing-attention">
             <div className="od-card__head">
-              <h2 id="od-attention-title" className="od-card__title">
-                {c.attention.title}
-              </h2>
-              <div className="od-card__tools">
-                <DeskSelect
-                  icon={Users}
-                  label={c.allReps}
-                  value={unassigned ? "unassigned" : (agent ?? "")}
-                  options={ownerOptions}
-                  onChange={(value) => url.update(value === "unassigned" ? { unassigned: "true", agent: null } : { agent: value || null, unassigned: null })}
-                />
-                <DeskSelect<MovePreset | "">
-                  label={deskCopy.my.moveDate}
-                  value={move ?? ""}
-                  options={[{ value: "", label: deskCopy.my.moveDates.anyShort }, ...(["upcoming", "today", "next7", "past", "unknown"] as const).map((value) => ({ value, label: deskCopy.my.moveDates[value] }))]}
-                  onChange={(value) => url.update({ move: value || null, move_from: null, move_to: null, move_unknown: null })}
-                />
-                <DeskSelect<SortValue>
-                  label={c.attention.sort}
-                  value={sort}
-                  options={[
-                    { value: "urgency", label: deskCopy.my.sorts.urgency },
-                    { value: "lead_received", label: deskCopy.my.sorts.lead_received },
-                    { value: "last_interaction", label: deskCopy.my.sorts.last_interaction },
-                    { value: "move_date", label: deskCopy.my.sorts.move_date },
-                  ]}
-                  onChange={(value) => url.update({ sort: value === "lead_received" ? null : value, direction: null })}
-                />
-              </div>
+              <h2 id="od-attention-title" className="od-card__title">{c.attention.title}</h2>
+              <Link className="od-linkbutton" href={url.hrefWith({ view: "my", agent: queueAgent, unassigned: unassigned ? "true" : null, workflow, day: null })}>Work queue <DeskIcon name="arrow" /></Link>
             </div>
-            {attentionUnavailable ? (
+            <div className="od-filterbar">
+              <SearchBox value={q} placeholder={c.search} onSearch={(value) => url.update({ q: value })} />
+              <DeskSelect label={c.leadFilter} value={workflow}
+                options={Object.entries(deskCopy.my.tabs).map(([value, label]) => ({ value, label: value === "pool" ? "Shared pool" : label }))}
+                onChange={(value) => url.update({ workflow: value === "all" ? null : value, assigned: value === "pool" && unassigned ? "all" : url.get("assigned"), unassigned: value === "pool" ? null : url.get("unassigned") })} />
+              <DeskSelect label="Assignment" value={assigned} options={workflow === "pool" ? ownerOptions.slice(0, -1) : ownerOptions}
+                onChange={(value) => url.update({ assigned: value, unassigned: null })} />
+              <QueueFilters url={url} />
+              <SortControl url={url} />
+            </div>
+            {workflow === "pool" && <><PoolWorkload summary={pool} assigned={Boolean(queueAgent)} />
+              <p className="od-queue__note">Rep selection changes assigned counts. Everyone sees the shared leads.</p></>}
+            {Boolean(attentionError) && <ReadFailure inset what={deskCopy.readErrors.queue} error={attentionError} staleAsOf={attentionQueue.first?.as_of} onRetry={() => void attentionQueue.query.refetch()} />}
+            {!!attentionQueue.first?.counts.projection_pending && <p className="od-queue__note">{deskCopy.my.pendingCount(attentionQueue.first.counts.projection_pending)}</p>}
+            {!!attentionQueue.first?.counts.excluded_unknown_move_date && <p className="od-queue__note">{deskCopy.my.excludedUnknown(attentionQueue.first.counts.excluded_unknown_move_date)}</p>}
+            {!cadenceOn ? (
               <p className="od-empty">{c.attention.unavailable}</p>
             ) : (
               <div className="od-table-wrap">
                 <table className="od-table od-table--attention">
                   <thead>
                     <tr>
-                      <th scope="col">{c.attention.columns.job}</th>
+                      <th scope="col">Lead</th>
                       <th scope="col">{c.attention.columns.owner}</th>
                       <th scope="col">{c.attention.columns.priority}</th>
-                      <th scope="col">{c.attention.columns.issue}</th>
+                      <th scope="col">Next action</th>
                       <th scope="col">{c.attention.columns.move}</th>
                       <th scope="col">{c.attention.columns.last}</th>
-                      <th scope="col">{c.attention.columns.action}</th>
+                      <th scope="col"><span className="od-sr-only">{c.attention.columns.action}</span></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {attentionError && !attentionRows?.length ? (
+                    {Boolean(attentionError) && !attentionRows?.length ? (
                       <tr>
-                        <td colSpan={7} className="od-empty" role={filtered ? "alert" : undefined}>
-                          {filtered ? `${deskCopy.readErrors.queue} ${readFailureText(attentionError)}` : t.unavailable}
-                        </td>
+                        <td colSpan={7} className="od-empty">{t.unavailable}</td>
                       </tr>
                     ) : attentionRows === null ? (
                       [0, 1, 2].map((index) => (
@@ -599,28 +577,30 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
                       </tr>
                     ) : (
                       attentionRows.map((row) => (
-                        <AttentionRow key={row.subject_id} row={row} asOf={filtered ? (attentionQueue.first?.as_of ?? asOf) : asOf} relativeNow={now} selected={row.subject_id === lead} onSelect={(id) => url.update({ lead: id })} />
+                        <AttentionRow key={row.subject_id} row={row} asOf={attentionQueue.first?.as_of ?? asOf} relativeNow={now} selected={row.subject_id === lead} onSelect={(id) => url.update({ lead: id })} />
                       ))
                     )}
                   </tbody>
                 </table>
               </div>
             )}
-            <p className="od-card__foot">{c.attention.footnote}</p>
+            {attentionQueue.query.hasNextPage && <div className="od-queue__more">
+              <button className="od-button" disabled={attentionQueue.query.isFetchingNextPage} onClick={() => void attentionQueue.query.fetchNextPage()}>Load more</button>
+            </div>}
           </section>
+          </>}
         </div>
       </div>
-      {lead ? (
-        <div className="od-drawer" role="dialog" aria-modal="false" aria-label={deskCopy.lead.region}>
+      {lead && !attentionQueue.revoked && !performance ? (
+        <Selection drawer queue={attentionQueue} url={url}>
           <LeadPanel
             subjectId={lead}
             commands={capabilities.permitted_commands}
             cadenceSummary={capabilities.cadence_summary}
             reps={reps}
             onRevoked={() => url.update({ lead: null }, { replace: true })}
-            onClose={() => url.update({ lead: null })}
           />
-        </div>
+        </Selection>
       ) : null}
     </>
   );

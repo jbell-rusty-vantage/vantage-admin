@@ -6,53 +6,22 @@
  * Owner one back to the Admin dashboard. Which frames exist for a role is a URL rule (`deskViewsFor`); the sidebar
  * narrows it to the server's `permitted_views`, and the capabilities still decide what each frame may load.
  */
-import { icons } from "@/components/ui/crm/icons";
+import { DeskIcon, type Glyph } from "../desk-icons";
+import { DeskViewport } from "./viewport";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import {
-  CalendarDays,
-  ChevronDown,
-  Clock3,
-  Contact,
-  FileText,
-  Hash,
-  House,
-  LayoutDashboard,
-  Menu,
-  User,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { DailyOperationsReadProvider } from "@/components/daily/daily-read-provider";
 import { MilestoneToastHost } from "@/components/daily/milestone-toast";
 import type { OutreachDeskRole } from "@/server/models/adminRoles";
 import { DESK_PATH, deskNavViews, deskViewHref, type DeskView } from "../data/desk-url";
 import { useCapabilities } from "../data/use-desk-reads";
 import { deskCopy } from "../outreach-desk-copy";
-import { GranotSessionPilot } from "../views/granot-session-pilot";
 import "../styles/outreach-desk.css";
 
 const c = deskCopy;
-const DeskIcon = icons["outreach-desk"];
-
-/** The reference Rep desk uses a house and a clock; the team desk a person and a document. */
-function viewIcon(view: DeskView, role: OutreachDeskRole): LucideIcon {
-  switch (view) {
-    case "team":
-      return Users;
-    case "my":
-      return role === "rep" ? House : User;
-    case "activity":
-      return role === "rep" ? Clock3 : FileText;
-    case "settings":
-      return icons.setup;
-    case "numbers":
-      return Hash;
-    case "accounts":
-      return Contact;
-  }
-}
+const viewIcons: Record<DeskView, Glyph> = { team: "team", my: "queue", activity: "activity", settings: "settings", numbers: "numbers", accounts: "accounts" };
 
 export function initialsFor(name: string | null, email: string): string {
   const source = name?.trim() || (email.split("@")[0] ?? "");
@@ -86,7 +55,6 @@ export function DeskNav({ role, view, onNavigate }: { role: OutreachDeskRole; vi
     <nav aria-label={c.nav.label}>
       <div className="od-nav">
         {deskNavViews(role, permitted).map((item) => {
-          const Icon = viewIcon(item, role);
           return (
             <Link
               key={item}
@@ -96,8 +64,8 @@ export function DeskNav({ role, view, onNavigate }: { role: OutreachDeskRole; vi
               onClick={onNavigate}
               data-view={item}
             >
-              <Icon aria-hidden="true" />
-              <span>{c.nav.views[item]}</span>
+              <DeskIcon name={viewIcons[item]} />
+              <span>{item === "my" && coordinator ? "Work queue" : c.nav.views[item]}</span>
             </Link>
           );
         })}
@@ -106,12 +74,12 @@ export function DeskNav({ role, view, onNavigate }: { role: OutreachDeskRole; vi
         <div className="od-nav od-nav__group">
           <p className="od-nav__grouplabel">{c.nav.more}</p>
           <Link href="/daily" className="od-nav__item od-nav__item--minor" onClick={onNavigate}>
-            <CalendarDays aria-hidden="true" />
+            <DeskIcon name="calendar" />
             <span>{c.nav.dailyOperations}</span>
           </Link>
           {role === "owner" ? (
             <Link href="/" className="od-nav__item od-nav__item--minor" onClick={onNavigate}>
-              <LayoutDashboard aria-hidden="true" />
+              <DeskIcon name="team" />
               <span>{c.nav.adminDashboard}</span>
             </Link>
           ) : null}
@@ -202,30 +170,44 @@ export function DeskShell({
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const opener = document.activeElement;
+    const wide = matchMedia("(min-width: 921px)");
+    const close = () => setMenuOpen(false);
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
+    document.querySelector<HTMLElement>(".od-sidebar .od-brand")?.focus();
+    document.addEventListener("keydown", escape);
+    wide.addEventListener("change", close);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      wide.removeEventListener("change", close);
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
+  }, [menuOpen]);
   return (
     <DailyOperationsReadProvider enabled={viewer.role !== "rep"}>
-    <div className="od-root" data-role={viewer.role} data-view={view}>
+    <DeskViewport><div className="od-root" data-role={viewer.role} data-view={view}>
       <div className="od-mobilebar">
         <button type="button" className="od-button od-button--quiet" aria-label={c.nav.openMenu} onClick={() => setMenuOpen(true)}>
-          <Menu aria-hidden="true" />
+          <DeskIcon name="menu" />
         </button>
         <span className="od-brand" style={{ padding: 0 }}>
-          <DeskIcon aria-hidden="true" />
-          {c.brand}
+          <DeskIcon name="desk" /> Outreach Desk
         </span>
       </div>
       {menuOpen ? <button type="button" className="od-scrim" aria-label={c.nav.closeMenu} onClick={() => setMenuOpen(false)} /> : null}
       <aside className="od-sidebar" data-open={menuOpen ? "true" : undefined}>
         <Link href={DESK_PATH} className="od-brand">
-          <DeskIcon aria-hidden="true" />
-          <span>{c.brand}</span>
+          <svg aria-hidden="true" width="32" height="31" viewBox="0 0 42 38"><path fill="#a8f5dc" d="M1 3h11l10 21-7 10Z"/><path fill="#ffca45" d="M29 3h12l-6 13c-5 .3-10 2.1-14 5zM33 20 24 36h-6c3-6 8-12 15-16Z"/></svg> Vantage
         </Link>
+        <div className="od-desk-label"><DeskIcon name="desk" />Outreach Desk</div>
         <DeskNav role={viewer.role} view={view} onNavigate={() => setMenuOpen(false)} />
         <IdentityMenu viewer={viewer} name={name} />
       </aside>
-      <div className="od-main"><GranotSessionPilot viewer={viewer}>{children}</GranotSessionPilot></div>
+      <div className="od-main" inert={menuOpen}>{children}</div>
       {viewer.role !== "rep" ? <MilestoneToastHost /> : null}
     </div>
-    </DailyOperationsReadProvider>
+    </DeskViewport></DailyOperationsReadProvider>
   );
 }

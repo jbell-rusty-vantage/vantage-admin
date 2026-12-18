@@ -43,21 +43,25 @@ export function useCapabilities() {
   });
 }
 
+/** Query retains the previous success on a failed refresh. Never display it after a refusal. */
+function readable<T extends { error: unknown; data: unknown }>(query: T) {
+  return isSalesOutreachApiError(query.error) && query.error.revokesAccess ? { ...query, data: undefined } : query;
+}
+
 export function useTeam(businessDay: string | null, enabled: boolean) {
   const poll = useDeskPollInterval();
-  return useQuery({
+  return readable(useQuery({
     queryKey: outreachKeys.team(businessDay),
     queryFn: ({ signal }) => salesOutreachRead(salesOutreachPaths.team(businessDay ? { business_day: businessDay } : {}), salesOutreachTeamSchema, signal),
     enabled,
     retry: retryDeskRead,
     refetchInterval: poll,
-    placeholderData: (previous) => previous,
-  });
+  }));
 }
 
 export function useRepDays(businessDay: string | null, agentId: string | null, enabled: boolean) {
   const poll = useDeskPollInterval();
-  return useQuery({
+  return readable(useQuery({
     queryKey: outreachKeys.repDays(businessDay, agentId),
     queryFn: ({ signal }) =>
       salesOutreachRead(
@@ -68,8 +72,7 @@ export function useRepDays(businessDay: string | null, agentId: string | null, e
     enabled,
     retry: retryDeskRead,
     refetchInterval: poll,
-    placeholderData: (previous) => previous,
-  });
+  }));
 }
 
 /**
@@ -100,9 +103,10 @@ export function useQueue(request: Omit<SalesOutreachQueueRequest, "cursor">, ena
     refetchInterval: poll,
   });
   const revoked = isSalesOutreachApiError(query.error) && query.error.revokesAccess;
-  const pages = revoked ? [] : query.data?.pages ?? [];
+  const pages = revoked || !enabled ? [] : query.data?.pages ?? [];
   return {
     query,
+    revoked,
     first: pages[0] ?? null,
     rows: pages.flatMap((page) => page.rows),
   };
@@ -123,19 +127,19 @@ export function useDetail(subjectId: string | null) {
 /** Always current money, independent of the historical goal day or queue filters. Never reuse another rep's data. */
 export function useRepMetrics(agentId: string | null, enabled: boolean) {
   const poll = useDeskPollInterval();
-  return useQuery({
+  return readable(useQuery({
     queryKey: outreachKeys.repMetrics(agentId),
     queryFn: ({ signal }) => salesOutreachRead(salesOutreachPaths.repMetrics(agentId ? { agent_id: agentId } : {}), salesOutreachRepMetricsSchema, signal),
     enabled, retry: retryDeskRead, refetchInterval: poll,
-  });
+  }));
 }
 
 /** Each calendar week has its own entry; never display a previous week's rows while another loads. */
 export function usePerformance(weekStart: string) {
   const poll = useDeskPollInterval();
-  return useQuery({
+  return readable(useQuery({
     queryKey: outreachKeys.performance(weekStart),
     queryFn: ({ signal }) => salesOutreachRead(salesOutreachPaths.performance(weekStart), salesOutreachPerformanceSchema, signal),
     retry: retryDeskRead, refetchInterval: poll,
-  });
+  }));
 }

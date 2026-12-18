@@ -16,7 +16,8 @@ import { useDeskUrl } from "../data/use-desk-url";
 import type { DeskViewer } from "../shell/desk-shell";
 import { absoluteTime, jobLabel, ownerText, priorityPill, relativeDay, shortDateLabel } from "../lib/format";
 import { deskCopy } from "../outreach-desk-copy";
-import { DeskHeader, DeskSelect, Pill, SearchBox, SkeletonLine } from "../primitives";
+import { Workspace } from "./workspace";
+import { DeskHeader, FreshnessChips, ReadFailure, DeskSelect, Pill, SearchBox, SkeletonLine } from "../primitives";
 
 const c = deskCopy.activity;
 const l = deskCopy.lead;
@@ -28,14 +29,14 @@ function agentText(agentId: string | null, name: string | null): string {
   return name ?? t.unknownRep;
 }
 
-function History({ detail }: { detail: SalesOutreachDetailDto }) {
+export function History({ detail, embedded = false }: { detail: SalesOutreachDetailDto; embedded?: boolean }) {
   const events = [...detail.history.contact_events].sort((a, b) => Date.parse(b.event_at) - Date.parse(a.event_at));
   return (
     <div className="od-history">
-      <header>
+      {!embedded && <header>
         <h2 className="od-lead__job">{jobLabel(detail.subject.job_no, detail.subject.lead_model === "FormLead")}</h2>
         <p className="od-lead__phone">{[detail.subject.phone, detail.subject.name].filter(Boolean).join(" · ")}</p>
-      </header>
+      </header>}
       <section>
         <h3 className="od-lead__section">{c.detailTitle}</h3>
         {events.length === 0 ? (
@@ -45,7 +46,7 @@ function History({ detail }: { detail: SalesOutreachDetailDto }) {
             {events.map((event) => (
               <li key={event.event_id} className="od-timeline__item">
                 <span className="od-timeline__dot" aria-hidden="true" />
-                <span title={absoluteTime(event.event_at)}>{relativeDay(event.event_at, detail.as_of)}</span>
+                <span title={absoluteTime(event.event_at)}>{absoluteTime(event.event_at)}</span>
                 <span aria-hidden="true"> · </span>
                 <span>{l.events[event.kind] ?? l.events.other}</span>
                 {event.actor_agent_name ? <span className="od-lead__muted"> · {event.actor_agent_name}</span> : null}
@@ -54,7 +55,7 @@ function History({ detail }: { detail: SalesOutreachDetailDto }) {
             ))}
           </ol>
         )}
-        {detail.history.contact_events_truncated ? <p className="od-lead__muted">…</p> : null}
+        {detail.history.contact_events_truncated ? <p className="od-lead__muted">Showing the most recent events only.</p> : null}
       </section>
       {detail.history.assignment_changes.length ? (
         <section>
@@ -122,7 +123,10 @@ function HistoryPanel({ subjectId, onRevoked }: { subjectId: string; onRevoked: 
   }, [revoked, queryClient, subjectId, onRevoked]);
   return (
     <aside className="od-card od-lead" aria-label={c.detailTitle}>
-      {query.data ? <History detail={query.data} /> : revoked ? <p className="od-lead__muted">{l.revoked}</p> : <SkeletonLine width="70%" height={20} />}
+      {revoked ? <p role="alert">{l.revoked}</p> : <>
+        {query.error && <ReadFailure what="Lead history" error={query.error} staleAsOf={query.data?.as_of} onRetry={() => void query.refetch()} />}
+        {query.data ? <History detail={query.data} /> : query.isPending && <SkeletonLine width="70%" height={20} />}
+      </>}
     </aside>
   );
 }
@@ -140,9 +144,9 @@ export function ActivityView({ viewer, capabilities }: { viewer: DeskViewer; cap
   const queue = useQueue({ agent_id: agent, unassigned, search: q, state: "all_active", sort: "last_interaction", direction: "desc" }, cadenceOn);
   const asOf = queue.first?.as_of ?? capabilities.as_of;
   return (
-    <div className="od-scroll">
-      <div className="od-page">
-        <DeskHeader title={c.title} subtitle={c.subtitle} />
+    <Workspace queue={queue} url={url} detail={lead && <HistoryPanel subjectId={lead} onRevoked={() => url.update({ lead: null }, { replace: true })} />} intro={<>
+        <DeskHeader title={c.title} subtitle="Contact history · Read only" right={<FreshnessChips freshness={queue.first?.freshness} />} />
+        {Boolean(team.error) && <ReadFailure what={deskCopy.readErrors.reps} error={team.error} onRetry={() => void team.refetch()} />}
         <div className="od-toolbar">
           {coordinator ? (
             <DeskSelect
@@ -156,8 +160,8 @@ export function ActivityView({ viewer, capabilities }: { viewer: DeskViewer; cap
           <div className="od-toolbar__spacer" />
           <SearchBox value={q} placeholder={deskCopy.my.search} onSearch={(value) => url.update({ q: value })} />
         </div>
-        <div className="od-workspace">
-          <div className="od-workspace__main">
+      </>}>
+            {Boolean(queue.query.error) && <ReadFailure what="Activity" error={queue.query.error} staleAsOf={queue.first?.as_of} onRetry={() => void queue.query.refetch()} />}
             <section className="od-card" aria-labelledby="od-activity-title">
               <div className="od-card__head">
                 <h2 id="od-activity-title" className="od-card__title">
@@ -187,7 +191,7 @@ export function ActivityView({ viewer, capabilities }: { viewer: DeskViewer; cap
                       ) : queue.rows.length === 0 ? (
                         <tr>
                           <td colSpan={4} className="od-empty">
-                            {c.empty}
+                            {queue.query.error ? t.unavailable : c.empty}
                           </td>
                         </tr>
                       ) : (
@@ -196,6 +200,7 @@ export function ActivityView({ viewer, capabilities }: { viewer: DeskViewer; cap
                           return (
                             <tr
                               key={row.subject_id}
+                              data-subject={row.subject_id}
                               data-selectable="true"
                               tabIndex={0}
                               aria-selected={row.subject_id === lead}
@@ -208,7 +213,7 @@ export function ActivityView({ viewer, capabilities }: { viewer: DeskViewer; cap
                               }}
                             >
                               <td>
-                                <span className="od-strong od-job">{jobLabel(row.job_no, row.subject_status !== "review")}</span>
+                                {row.name && <b>{row.name}<br /></b>}<span className="od-strong od-job">{jobLabel(row.job_no, row.subject_status !== "review")}</span>
                                 {row.phone ? <span className="od-cell__sub">{row.phone}</span> : null}
                               </td>
                               {coordinator ? <td>{ownerText(row)}</td> : null}
@@ -232,16 +237,6 @@ export function ActivityView({ viewer, capabilities }: { viewer: DeskViewer; cap
                 </div>
               ) : null}
             </section>
-          </div>
-          <div className="od-workspace__side">
-            {lead ? <HistoryPanel subjectId={lead} onRevoked={() => url.update({ lead: null }, { replace: true })} /> : (
-              <aside className="od-card od-lead od-lead--empty">
-                <p className="od-lead__muted">{deskCopy.my.selectHint}</p>
-              </aside>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+    </Workspace>
   );
 }

@@ -94,3 +94,14 @@ test("the Admin nav: a Manager sees only Today (Daily Operations) and the Outrea
 test("daily workflow filter is retained in the desk URL", () => {
   assert.equal(canonicalDeskQuery(new URLSearchParams("view=my&workflow=daily"), "rep").toString(), "view=my&workflow=daily");
 });
+
+test("attention assignment is separate from the team and cannot cross into Rep URLs", () => {
+  for (const role of ["owner", "manager", "rep"] as const) {
+    const team = canonicalDeskQuery(new URLSearchParams(`view=team&agent=${AGENT}&assigned=unassigned&section=performance`), role);
+    assert.equal(team.get("assigned"), role === "rep" ? null : "unassigned");
+    assert.equal(team.get("agent"), role === "rep" ? null : AGENT);
+    assert.equal(team.get("section"), role === "rep" ? null : "performance");
+    const queue = canonicalDeskQuery(new URLSearchParams("view=my&assigned=all&unassigned=true&section=performance"), role);
+    assert.equal(queue.toString(), role === "rep" ? "view=my" : "view=my&unassigned=true");
+  }
+});

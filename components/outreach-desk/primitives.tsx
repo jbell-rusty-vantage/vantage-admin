@@ -4,11 +4,13 @@
  * paired with text or an icon; progress bars cap at 100% and expose their value to assistive technology.
  */
 import { RepPortrait } from "@/components/ui/crm/rep-portrait";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, CircleAlert, ClipboardCopy, RefreshCw, Search, type LucideIcon } from "lucide-react";
+import { useId, useEffect, useRef, useState, type ReactNode } from "react";
+import { DeskIcon, type Glyph } from "./desk-icons";
+import { ChevronDown, CircleAlert, RefreshCw, type LucideIcon } from "lucide-react";
 import type { SalesOutreachFreshness } from "@/lib/api/salesOutreach";
-import { absoluteTime, fillPercent, freshnessChips, readFailureText } from "./lib/format";
+import { absoluteTime, fillPercent, freshnessChips, smsPendingText, readFailureText } from "./lib/format";
 import { deskCopy } from "./outreach-desk-copy";
+import { useDeskLiveStatus } from "./data/use-desk-live";
 import { useChangeFlash } from "./live-motion";
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
@@ -65,7 +67,7 @@ export function Avatar({ name, size = "md" }: { name: string; size?: "md" | "sm"
 }
 
 /** Copy job # — the desk's main action. Disabled (never fabricated) while the Job Number is pending. */
-export function CopyJobButton({ jobNo, block = false }: { jobNo: string | null; block?: boolean }) {
+export function CopyJobButton({ jobNo, block = false, phone = false }: { jobNo: string | null; block?: boolean; phone?: boolean }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -82,18 +84,18 @@ export function CopyJobButton({ jobNo, block = false }: { jobNo: string | null; 
     timer.current = setTimeout(() => setState("idle"), 1600);
   };
   const c = deskCopy.lead;
-  const text = state === "copied" ? c.copied : state === "failed" ? c.copyFailed : c.copy;
+  const text = state === "copied" ? c.copied : state === "failed" ? c.copyFailed : phone ? "Copy phone" : c.copy;
   return (
     <button
       type="button"
-      className={cx("od-button", block && "od-button--block")}
+      className={cx("od-button", "od-copy", block && "od-button--block")}
       onClick={copy}
       onKeyDown={(event) => event.stopPropagation()}
       disabled={!jobNo}
-      aria-label={jobNo ? `${c.copy} ${jobNo}` : c.copyDisabled}
+      aria-label={jobNo ? `${phone ? "Copy phone" : c.copy} ${jobNo}` : c.copyDisabled}
       title={jobNo ? undefined : c.jobPending}
     >
-      {state === "copied" ? <Check aria-hidden="true" /> : <ClipboardCopy aria-hidden="true" />}
+      <DeskIcon name={state === "copied" ? "check" : "copy"} size={15} />
       <span aria-live="polite">{text}</span>
     </button>
   );
@@ -103,22 +105,27 @@ const DOT_CLASS = { green: "od-dot--green", amber: "od-dot--amber", gray: "od-do
 
 /** Header freshness chips: Moving software, RingCentral calls, RingCentral SMS — each its own capture state. */
 export function FreshnessChips({ freshness }: { freshness: SalesOutreachFreshness | null | undefined }) {
+  const id = useId();
+  const live = useDeskLiveStatus();
   if (!freshness) return null;
   const chips = freshnessChips(freshness);
-  return (
-    <div className="od-freshness" aria-label={deskCopy.freshness.label} role="group">
-      {chips.map((chip, index) => (
-        <span key={chip.key} style={{ display: "contents" }}>
-          {index > 0 ? <span className="od-freshness__sep" aria-hidden="true" /> : null}
-          <span className="od-freshness__chip" title={chip.title} data-freshness={chip.key} data-state={chip.tone}>
-            <span className="od-freshness__source">{chip.source}</span>
-            <span className={cx("od-dot", DOT_CLASS[chip.tone])} aria-hidden="true" />
-            <span>{chip.label}</span>
-          </span>
-        </span>
-      ))}
+  const alerts = chips.filter((item) => item.tone !== "green").map((item) => item.source + " · " + item.label);
+  if (live === "offline") alerts.push("Live updates reconnecting");
+  if (smsPendingText(freshness.sms.pending)) alerts.push("Texts pending");
+  const times = [freshness.granot.last_observed_at, freshness.calls.last_updated_at, freshness.sms.last_updated_at];
+  return <>
+    <button className="od-sync" popoverTarget={id} aria-label={deskCopy.freshness.label}>
+      <span className={cx("od-dot", alerts.length ? "od-dot--amber" : "od-dot--green")} />
+      {alerts.length ? alerts.join(" · ") : "Synced"}
+    </button>
+    <div className="od-pop" popover="auto" id={id}>
+      <h3>Capture status</h3>
+      {chips.map((chip, i) => <p className="od-freshness__chip" key={chip.key} data-freshness={chip.key} data-state={chip.tone} title={chip.title}>
+        <span className={cx("od-dot", DOT_CLASS[chip.tone])} /> <b>{chip.source}</b> · {chip.label}<br />
+        {absoluteTime(times[i] ?? null)}<br />{chip.title}
+      </p>)}
     </div>
-  );
+  </>;
 }
 
 export function Segmented<T extends string>({
@@ -190,7 +197,7 @@ export function SearchBox({ value, onSearch, placeholder }: { value: string | nu
         onSearch(draft.trim() || null);
       }}
     >
-      <Search aria-hidden="true" width={16} height={16} />
+      <DeskIcon name="search" size={16} />
       <input
         type="search"
         value={draft}
@@ -292,7 +299,7 @@ export function SummaryCard({
   testId,
   flashKey,
 }: {
-  icon: LucideIcon;
+  icon: LucideIcon | Glyph;
   tone: "blue" | "green" | "red" | "amber" | "gray";
   title: string;
   value: ReactNode;
@@ -305,7 +312,7 @@ export function SummaryCard({
   const flash = useChangeFlash(flashKey);
   return (
     <section className={cx("od-card od-summary", flash && "od-flash")} data-testid={testId}>
-      <IconBadge icon={icon} tone={tone} />
+      {typeof icon === "string" ? <span className={`od-badge od-badge--${tone}`}><DeskIcon name={icon} size={22} /></span> : <IconBadge icon={icon} tone={tone} />}
       <div className="od-summary__body">
         <h2 className="od-summary__title">{title}</h2>
         <p className={typeof value === "string" && /^D/.test(value) ? "od-summary__value od-summary__value--word" : "od-summary__value"}>{value}</p>

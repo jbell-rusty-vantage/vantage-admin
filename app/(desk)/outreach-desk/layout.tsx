@@ -25,8 +25,7 @@ export default async function OutreachDeskLayout({ children }: { children: React
   if (!user) redirect("/login?next=/outreach-desk");
   if (!isOutreachDeskRole(user.role)) redirect("/");
   return (
-    // Viewport-tall on its own (`h-dvh`), so the desk's inner scroller never depends on what <body> currently carries.
-    <div className={`${deskFont.variable} flex h-dvh min-h-0 flex-col overflow-hidden`}>
+    <div className={`${deskFont.variable} od-route`}>
       <QueryProvider>{children}</QueryProvider>
     </div>
   );

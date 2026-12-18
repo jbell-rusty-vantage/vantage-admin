@@ -78,13 +78,15 @@ const QUEUE_KEYS: KeySpec[] = [
 
 const VIEW_KEYS: Record<DeskView, KeySpec[]> = {
   team: [
+    { key: "section", read: oneOf(["performance"]) },
+    { key: "assigned", read: (value) => value === "all" || value === "unassigned" ? value : objectId(value) },
     { key: "day", read: day },
     { key: "agent", read: objectId },
     { key: "unassigned", read: (value) => (value === "true" ? value : null) },
     ...QUEUE_KEYS,
     { key: "lead", read: objectId },
   ],
-  my: [{ key: "agent", read: coordinatorOnly(objectId) }, { key: "day", read: day }, ...QUEUE_KEYS, { key: "lead", read: objectId }],
+  my: [{ key: "agent", read: coordinatorOnly(objectId) }, { key: "unassigned", read: coordinatorOnly(oneOf(["true"])) }, { key: "day", read: day }, ...QUEUE_KEYS, { key: "lead", read: objectId }],
   activity: [
     { key: "agent", read: coordinatorOnly(objectId) },
     { key: "unassigned", read: coordinatorOnly((value) => (value === "true" ? value : null)) },

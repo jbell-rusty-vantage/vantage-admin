@@ -11,7 +11,7 @@
  */
 import { useEffect, useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { BarChart3, CalendarDays, CircleAlert, CircleCheck, Clock3, UserRound, X } from "lucide-react";
+import { CircleAlert, CircleCheck, Clock3, X } from "lucide-react";
 import {
   isSalesOutreachApiError,
   type SalesOutreachCadenceSummaryDto,
@@ -36,7 +36,6 @@ import {
   isVerifiedOverdue,
   knownThroughTime,
   nyDate,
-  relativeDay,
   interactionText,
   moveDateText,
   reviewReasonText,
@@ -46,9 +45,10 @@ import {
 import { reportUnknownDeskCode } from "../lib/unknown-codes";
 import { useDeskNow } from "../data/use-desk-now";
 import { deskCopy } from "../outreach-desk-copy";
-import { CopyJobButton, SkeletonLine } from "../primitives";
+import { CopyJobButton, ReadFailure, SkeletonLine } from "../primitives";
 import { PoolStatus } from "./pool-status";
-import { GranotLinkButton } from "./granot-link-button";
+import { History } from "./activity-view";
+import { DeskIcon } from "../desk-icons";
 
 const c = deskCopy.lead;
 const t = deskCopy.text;
@@ -102,12 +102,14 @@ export function nextAction(detail: Pick<SalesOutreachDetailDto, "requirements" |
       : { text: c.nextCallDue, sub: cooldown, tone: "red", icon: Clock3 };
   }
   if (sms.status === "due") return { text: c.smsDue, sub: cooldown, tone: "amber", icon: Clock3 };
-  if (call.status === "completed" || sms.status === "completed") return { text: c.allDone, sub: null, tone: "green", icon: CircleCheck };
   const reasons = reviewReasonsOf(detail);
   if (detail.subject?.status === "review" || reasons.length) {
     const more = reasons.length > 1 ? c.moreReviewReasons(reasons.length - 1) : null;
     return { text: reviewReasonText(reasons[0] ?? null), sub: more, tone: "amber", icon: CircleAlert };
   }
+  if (call.status === "pending" || sms.status === "pending") return { text: t.recordsPending, sub: null, tone: "amber", icon: Clock3 };
+  if (call.status === "blocked" || sms.status === "blocked") return { text: t.contactBlocked, sub: null, tone: "amber", icon: CircleAlert };
+  if (call.status === "completed" || sms.status === "completed") return { text: c.allDone, sub: null, tone: "green", icon: CircleCheck };
   const status = projectionStateText(detail.policy.projection_state);
   if (status) return { text: status, sub: null, tone: "muted", icon: Clock3 };
   return { text: t.noIssue, sub: null, tone: "muted", icon: CircleCheck };
@@ -177,29 +179,6 @@ export function explanationLines(detail: Pick<SalesOutreachDetailDto, "policy" |
   return [...new Set(lines)];
 }
 
-function ActivityList({ detail }: { detail: SalesOutreachDetailDto }) {
-  const events = [...detail.history.contact_events].sort((a, b) => Date.parse(b.event_at) - Date.parse(a.event_at)).slice(0, 5);
-  if (events.length === 0) return <p className="od-lead__muted">{c.noActivity}</p>;
-  return (
-    <ol className="od-timeline">
-      {events.map((event, index) => {
-        const verification = c.verification[event.verification] ?? "";
-        const red = event.kind === "sms_failed" || event.kind === "inbound_missed";
-        return (
-          <li key={event.event_id} className="od-timeline__item" data-first={index === 0 ? "true" : undefined}>
-            <span className={`od-timeline__dot${red ? " od-timeline__dot--red" : ""}`} aria-hidden="true" />
-            <span title={absoluteTime(event.event_at)}>{relativeDay(event.event_at, detail.as_of)}</span>
-            <span aria-hidden="true"> · </span>
-            <span>{c.events[event.kind] ?? c.events.other}</span>
-            {event.actor_agent_name ? <span className="od-lead__muted"> · {event.actor_agent_name}</span> : null}
-            {verification ? <span className={red ? "od-text-red" : "od-text-amber"}> · {verification}</span> : null}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 function AssignmentControl({ detail, reps }: { detail: SalesOutreachDetailDto; reps: RepOption[] }) {
   const id = useId();
   const [value, setValue] = useState(detail.assignment.assigned_agent_id ?? "");
@@ -229,6 +208,7 @@ function AssignmentControl({ detail, reps }: { detail: SalesOutreachDetailDto; r
           {c.saveAssign}
         </button>
       </div>
+      {command.data && <p role="status" className="od-text-green">{command.data.changed ? "Assignment saved" : "Assignment unchanged"} · {command.data.assigned_agent_id ? options.find((opt) => opt.id === command.data?.assigned_agent_id)?.name ?? t.unknownRep : t.unassigned}</p>}
       <CommandError error={command.error} />
     </div>
   );
@@ -252,7 +232,7 @@ function QuotedDateControl({ detail }: { detail: SalesOutreachDetailDto }) {
         <button
           type="button"
           className="od-button"
-          disabled={!value || value === detail.policy.quoted?.selected_date || command.isPending}
+          disabled={!value || value < nyDate(detail.as_of) || value === detail.policy.quoted?.selected_date || command.isPending}
           onClick={() =>
             command.mutate({ expected_revision: detail.plan.plan_revision, period_id: period.period_id, selected_date: value, ...(replace ? { replace_active_plan: true } : {}) })
           }
@@ -260,6 +240,8 @@ function QuotedDateControl({ detail }: { detail: SalesOutreachDetailDto }) {
           {c.setQuoted}
         </button>
       </div>
+      {replace && <p className="od-text-amber">Saving replaces the active callback.</p>}
+      {command.data && <p role="status" className="od-text-green">Follow-up {command.data.changed ? "saved" : "unchanged"} · {command.data.plan?.selected_date}</p>}
       <CommandError error={command.error} />
     </div>
   );
@@ -272,25 +254,26 @@ function CallbackControl({ detail }: { detail: SalesOutreachDetailDto }) {
   const command = useCallbackCommand(detail.subject.subject_id);
   const [open, setOpen] = useState(false);
   const iso = newYorkLocalToIso(value);
+  const valid = Boolean(iso && isoToNewYorkLocal(iso) === value);
   const replace = Boolean(detail.plan.active && detail.plan.active.kind !== "callback");
-  if (!active && !open) {
+  if (!active && !open && !command.data) {
     return (
-      <button type="button" className="od-linkbutton od-lead__toggle" onClick={() => setOpen(true)}>
-        {c.scheduleCallback}
+      <button type="button" className="od-button od-lead__toggle" onClick={() => setOpen(true)}>
+        <DeskIcon name="calendar" />{c.scheduleCallback}
       </button>
     );
   }
   return (
     <div className="od-lead__control">
       <label htmlFor={id} className="od-lead__label">
-        {active?.appointment_at ? c.callbackAt(absoluteTime(active.appointment_at)) : c.callback}
+        {active?.appointment_at ? c.callbackAt(absoluteTime(active.appointment_at)) : c.callback} · New York time
       </label>
       <div className="od-lead__row">
         <input id={id} type="datetime-local" className="od-input" value={value} onChange={(event) => setValue(event.target.value)} />
         <button
           type="button"
           className="od-button"
-          disabled={!iso || command.isPending}
+          disabled={!valid || command.isPending}
           onClick={() =>
             iso &&
             command.mutate(
@@ -308,6 +291,9 @@ function CallbackControl({ detail }: { detail: SalesOutreachDetailDto }) {
           </button>
         ) : null}
       </div>
+      {!!value && !valid && <p role="alert">Choose a valid New York time.</p>}
+      {replace && <p className="od-text-amber">Saving replaces the quoted date.</p>}
+      {command.data && <p role="status" className="od-text-green">{command.data.plan ? "Callback saved · " + absoluteTime(command.data.plan.appointment_at) : "Callback cancelled"}</p>}
       <CommandError error={command.error} />
     </div>
   );
@@ -371,9 +357,7 @@ export function LeadPanel({
         </p>
       ) : !detail ? (
         error ? (
-          <p className="od-lead__error" role="alert">
-            {deskCopy.errors.failed(null)}
-          </p>
+          <ReadFailure what="Lead details" error={error} onRetry={() => void query.refetch()} />
         ) : (
           <div className="od-lead__loading" aria-label={c.loading}>
             <SkeletonLine width="60%" height={22} />
@@ -383,7 +367,10 @@ export function LeadPanel({
           </div>
         )
       ) : (
-        <LeadPanelBody detail={detail} commands={commands} cadenceSummary={cadenceSummary} reps={reps} />
+        <>
+          {error && <ReadFailure what="Lead details" error={error} staleAsOf={detail.as_of} onRetry={() => void query.refetch()} />}
+          <LeadPanelBody key={subjectId} detail={detail} commands={commands} cadenceSummary={cadenceSummary} reps={reps} />
+        </>
       )}
     </aside>
   );
@@ -400,6 +387,7 @@ function LeadPanelBody({
   cadenceSummary: SalesOutreachCadenceSummaryDto | null;
   reps: RepOption[] | null;
 }) {
+  const [tab, setTab] = useState("Overview");
   const s = detail.subject;
   const now = useDeskNow(detail.as_of);
   const next = detail.pool ? null : nextAction(detail);
@@ -421,76 +409,69 @@ function LeadPanelBody({
   const canAssign = commands.includes("assignment") && reps !== null;
   return (
     <div className="od-lead__body" key={detail.subject.subject_id}>
-      <div>
-        <h2 className="od-lead__job">{jobLabel(s.job_no, s.lead_model === "FormLead")}</h2>
-        {s.phone ? <p className="od-lead__phone">{s.phone}</p> : null}
-        {s.name ? <p className="od-lead__name">{s.name}</p> : null}
-        <p className="od-lead__meta" title={s.move_date ?? undefined} data-testid="lead-move-date">{deskCopy.my.moveDate}: {moveDateText(s.move_date, now)}</p>
-        <p className="od-lead__meta" title={absoluteTime(detail.last_interaction_at)} data-testid="lead-last-interaction">{deskCopy.presentation.lastInteraction}: {interactionText(detail.last_interaction_at, now)}</p>
-        {workflowLine ? <p className="od-lead__meta">{workflowLine}</p> : null}
-        {today ? <p className="od-lead__meta">{today}</p> : null}
-        <p className="od-lead__meta" data-testid="lead-enrollment">
-          {enrollmentSourceText(s.enrollment)}
-        </p>
-      </div>
-      <CopyJobButton jobNo={s.job_pending ? null : s.job_no} block />
-      {!s.job_pending && s.job_no ? <GranotLinkButton key={s.subject_id} subjectId={s.subject_id} jobNo={s.job_no} /> : null}
+      <header>
+        {s.name && <h2 className="od-lead__name">{s.name}</h2>}
+        <div className="od-contact">
+          <span className="od-lead__job">{jobLabel(s.job_no, s.lead_model === "FormLead")}</span>
+          <CopyJobButton jobNo={s.job_pending ? null : s.job_no} />
+          {s.phone && <><span className="od-lead__phone">{s.phone}</span><CopyJobButton jobNo={s.phone} phone /></>}
+        </div>
+        {workflowLine && <p className="od-lead__meta">{workflowLine}</p>}
+      </header>
+      {detail.restrictions.map((r, i) => <p key={i} className="od-warning" role="alert">
+        <DeskIcon name="shield" /> Contact restricted · {r.channels.join(" and ")} {r.until && "until " + absoluteTime(r.until)} {r.reason}
+      </p>)}
+      {!detail.pool && detail.policy.callback && (!detail.plan.active || detail.plan.active.plan_id === detail.policy.callback.plan_id) && <p className="od-lead__meta">
+        Callback · {absoluteTime(detail.policy.callback.appointment_at)} · {detail.policy.callback.outcome === "overdue" && !isVerifiedOverdue(call) ? "Awaiting confirmation" : detail.policy.callback.outcome.replaceAll("_", " ")}
+      </p>}
       <div className={`od-lead__next od-lead__next--${next?.tone ?? "muted"}`}>
         <NextIcon aria-hidden="true" />
         <div>
           {detail.pool ? <PoolStatus pool={detail.pool} asOf={detail.as_of} /> : <p className="od-lead__next-title">{next?.text}</p>}
           {next?.sub ? <p className="od-lead__muted">{next.sub}</p> : null}
-          {detail.pool ? <p className="od-lead__muted">One shared daily call. Make the call in your usual tools; verified capture updates everyone.</p> : null}
+          {detail.pool ? <p className="od-lead__muted">One verified call completes the shared duty.</p> : null}
         </div>
       </div>
-      {canAssign ? <AssignmentControl detail={detail} reps={reps ?? []} /> : detail.assignment.assigned_agent_name ? (
-        <p className="od-lead__meta">
-          <UserRound aria-hidden="true" width={14} height={14} /> {c.assignedTo} {detail.assignment.assigned_agent_name}
-        </p>
-      ) : detail.pool ? <p className="od-lead__meta">{c.assignedTo} {t.unassigned}</p> : null}
-      {canQuoted ? <QuotedDateControl detail={detail} /> : null}
-      {canCallback ? <CallbackControl detail={detail} /> : null}
-      {detail.pool && detail.restrictions.length ? <p className="od-lead__meta od-text-amber">Contact restrictions apply: {detail.restrictions.map((restriction) => `${restriction.channels.join(" and ")}${restriction.reason ? ` — ${restriction.reason}` : ""}`).join("; ")}</p> : null}
-      <section aria-labelledby={`${s.subject_id}-activity`}>
-        <h3 id={`${s.subject_id}-activity`} className="od-lead__section">
-          {c.recentActivity}
-        </h3>
-        <ActivityList detail={detail} />
-      </section>
-      <section className="od-infobox">
-        <BarChart3 aria-hidden="true" />
-        <div>
-          <h3>{c.automaticTitle}</h3>
-          <p>{c.automaticBody}</p>
+      {canCallback && <CallbackControl detail={detail} />}
+      {canQuoted && <QuotedDateControl detail={detail} />}
+      {canAssign && <AssignmentControl detail={detail} reps={reps} />}
+      <div className="od-tabs" role="group" aria-label="Lead sections">
+        {["Overview", "Activity", "Details"].map((name) =>
+          <button key={name} className="od-tab" aria-pressed={name === tab} onClick={() => setTab(name)}>{name}</button>)}
+      </div>
+      {tab === "Activity" && <History detail={detail} embedded />}
+      <div hidden={tab !== "Overview"}>
+        <div className="od-facts">
+          <p title={s.move_date ?? undefined} data-testid="lead-move-date">{deskCopy.my.moveDate}<b>{moveDateText(s.move_date, now)}</b></p>
+          <p title={absoluteTime(detail.last_interaction_at)} data-testid="lead-last-interaction">Last contact<b>{interactionText(detail.last_interaction_at, now)}</b></p>
+          {!detail.pool && <>
+            <p>Calls today<b>{call.verified_completed ?? "Pending"} / {call.required ?? "—"}</b></p>
+            <p>Texts today<b>{sms.verified_completed ?? "Pending"} / {sms.required ?? "—"}</b></p>
+          </>}
+          <p>{c.assignedTo}<b>{detail.assignment.assigned_agent_name ?? (detail.assignment.unassigned ? t.unassigned : t.unknownRep)}</b></p>
         </div>
-      </section>
-      {lines.length ? (
-        <section className="od-infobox">
-          <CalendarDays aria-hidden="true" />
-          <div>
-            <h3>{c.policyTitle}</h3>
-            <ul>
-              {lines.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      ) : null}
-      {schedule.length ? (
-        <section className="od-infobox" data-testid="lead-schedule">
-          <CalendarDays aria-hidden="true" />
-          <div>
-            <h3>{c.schedule.title}</h3>
-            <ul>
-              {schedule.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      ) : null}
-      <p className="od-lead__foot">{c.footnote}</p>
+        <details className="od-why" open={s.status === "review" || s.review_reasons.length > 0}>
+          <summary>Why this lead is here</summary>
+          {today && <p>{today}</p>}
+          {lines.map((line) => <p key={line}>{line}</p>)}
+          {schedule.length > 0 && <section data-testid="lead-schedule"><h3>{c.schedule.title}</h3>
+            {schedule.map((line) => <p key={line}>{line}</p>)}
+          </section>}
+        </details>
+      </div>
+      <div hidden={tab !== "Details"} className="od-facts">
+        <p>Received<b>{absoluteTime(s.received_at)}</b></p>
+        <p>Priority<b>{detail.priority.raw ?? "Unknown"}{detail.priority.uncertain && " · Unconfirmed"}</b></p>
+        <p>Workflow<b>{detail.policy.workflow ?? "Unknown"}</b></p>
+        {detail.policy.quoted?.first_required_date && <p>First required call<b>{shortDateLabel(detail.policy.quoted.first_required_date)}</b></p>}
+        {!detail.pool && call.due_at && <p>Call deadline<b>{absoluteTime(call.due_at)}</b></p>}
+        {!detail.pool && sms.due_at && <p>Text deadline<b>{absoluteTime(sms.due_at)}</b></p>}
+        <p>Policy<b>{detail.policy.policy_version ?? "Unavailable"}</b></p>
+        <p data-testid="lead-enrollment">{enrollmentSourceText(s.enrollment)}</p>
+        {!detail.assignment.in_sync && <p role="status">Assignment update pending</p>}
+        {detail.plan.active && <p>Active plan<b>{detail.plan.active.kind === "callback" ? "Callback" : "Quoted follow-up"} · {absoluteTime(detail.plan.active.due_at)}</b></p>}
+        {detail.computed_as_of && <p>Evaluated<b>{absoluteTime(detail.computed_as_of)}</b></p>}
+      </div>
     </div>
   );
 }

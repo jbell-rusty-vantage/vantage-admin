@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+import { DeskIcon } from "../desk-icons";
 import { useRepMetrics } from "../data/use-desk-reads";
 import { useDeskLiveStatus } from "../data/use-desk-live";
 import { absoluteTime } from "../lib/format";
@@ -21,12 +23,17 @@ function periodLabel(window: "today" | "week_to_date", official: SalesOutreachRe
 }
 
 export function BinderCard({ agentId, available = true }: { agentId: string | null; available?: boolean }) {
+  const id = useId();
   const query = useRepMetrics(agentId, available);
   const live = useDeskLiveStatus();
   const data = available ? query.data : undefined;
   const official = data?.official_binder;
   return (
-    <section className="od-card od-binder" aria-labelledby="od-binder-title" aria-busy={query.isFetching} data-testid="binder-card">
+    <>
+    <button className="od-button od-filter" popoverTarget={id}><DeskIcon name="cash" /> Binder · {query.error || !available ? "Unavailable" : official ? dollars.format(official.today) : "…"}
+      {official && (official.missing_amount_count || official.missing_book_date_count) ? " partial" : ""}<DeskIcon name="down" size={14} />
+    </button>
+    <section popover="auto" id={id} className="od-card od-pop od-binder" aria-labelledby="od-binder-title" aria-busy={query.isFetching} data-testid="binder-card">
       <h2 id="od-binder-title" className="od-card__title">{c.title}</h2>
       <p className="od-binder__note">{c.basis}</p>
       {!available ? <p className="od-binder__note">{c.unavailable}</p> : null}
@@ -44,5 +51,6 @@ export function BinderCard({ agentId, available = true }: { agentId: string | nu
       {official?.missing_book_date_count ? <p className="od-binder__note od-text-amber">{c.missingDates(official.missing_book_date_count)}</p> : null}
       {data ? <p className="od-binder__note" title={absoluteTime(data.as_of)}>{deskCopy.live.updated}: {absoluteTime(data.as_of)}{live !== "live" ? ` · ${c.stale}` : ""}</p> : null}
     </section>
+    </>
   );
 }

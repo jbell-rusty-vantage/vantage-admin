@@ -24,7 +24,7 @@ import {
   sortAllocationReps,
 } from "@/lib/insights/allocation";
 import { queryKeys } from "@/lib/query/keys";
-import { ReadFailure, Segmented, SkeletonLine } from "../primitives";
+import { ReadFailure, DeskSelect, SkeletonLine } from "../primitives";
 
 const COLUMNS = 9;
 const REFRESH_MS = 60_000;
@@ -89,6 +89,7 @@ function RepRow({
       {open ? (
         <tr className="od-lc-detail" id={panelId} data-testid={`lead-cost-feeds-${rowKey}`}>
           <td colSpan={COLUMNS}>
+            <p className="od-mobile-meta">Share {allocationShare(rep.share_of_spend)} · Average cost {rep.average_cpl === null ? "—" : allocationMoney(Math.round(rep.average_cpl))} · Booked {booked.booked} · Cost per booking {booked.perBooked} · Change {change.text}</p>
             {feeds.length === 0 ? (
               <p className="od-empty">No leads allocated in this period.</p>
             ) : (
@@ -158,10 +159,10 @@ export function LeadCostCard() {
           </h2>
           <p className="od-card__subtitle">
             {report ? `${report.period.label}${report.period.includes_today ? " · still counting today" : ""}. ` : ""}
-            Each lead is priced at its feed&apos;s current lead cost and counted for the rep it is assigned to.
+            Current feed prices · By assigned rep.
           </p>
         </div>
-        <Segmented<InsightsPeriodPreset>
+        <DeskSelect<InsightsPeriodPreset>
           label="Period"
           value={period}
           options={ALLOCATION_PERIODS}
@@ -245,9 +246,9 @@ export function LeadCostCard() {
               </div>
             </>
           )}
-          <p className="od-card__foot">
-            Duplicates are free. Booked counts leads booked as of now. The comparison is the previous period of the same length.
-          </p>
+          <details className="od-card__foot"><summary>Cost calculation</summary>
+            <p>Duplicates are free. Bookings reflect current status. Changes compare the previous period of equal length.</p>
+          </details>
         </>
       )}
     </section>
