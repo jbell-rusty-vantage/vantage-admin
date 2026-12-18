@@ -33,7 +33,7 @@ export const pulseCopy = {
     unassigned: "Unassigned",
     overdue: "Overdue",
     callbacks: "Callbacks due",
-    callbacksTitle: "Callbacks with an appointment in the last 30 days or later today that still need a call.",
+    callbacksTitle: "Callbacks still owed through the end of today, including all overdue appointments.",
     open: "Open Desk",
     href: "/outreach-desk?view=team",
     loadError: "The Outreach Desk counts could not load.",
