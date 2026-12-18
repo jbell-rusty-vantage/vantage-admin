@@ -40,12 +40,12 @@ import {
   moveDateText,
   reviewReasonText,
   shortDateLabel,
-  jobLabel,
 } from "../lib/format";
 import { reportUnknownDeskCode } from "../lib/unknown-codes";
 import { useDeskNow } from "../data/use-desk-now";
 import { deskCopy } from "../outreach-desk-copy";
-import { CopyJobButton, ReadFailure, SkeletonLine } from "../primitives";
+import { ReadFailure, SkeletonLine } from "../primitives";
+import { LeadIdentity } from "./lead-identity";
 import { PoolStatus } from "./pool-status";
 import { History } from "./activity-view";
 import { DeskIcon } from "../desk-icons";
@@ -410,12 +410,7 @@ function LeadPanelBody({
   return (
     <div className="od-lead__body" key={detail.subject.subject_id}>
       <header>
-        {s.name && <h2 className="od-lead__name">{s.name}</h2>}
-        <div className="od-contact">
-          <span className="od-lead__job">{jobLabel(s.job_no, s.lead_model === "FormLead")}</span>
-          <CopyJobButton jobNo={s.job_pending ? null : s.job_no} />
-          {s.phone && <span className="od-phone-copy"><span className="od-lead__phone">{s.phone}</span><CopyJobButton jobNo={s.phone} phone /></span>}
-        </div>
+        <LeadIdentity detail={detail} />
         {workflowLine && <p className="od-lead__meta">{workflowLine}</p>}
       </header>
       {detail.restrictions.map((r, i) => <p key={i} className="od-warning" role="alert">

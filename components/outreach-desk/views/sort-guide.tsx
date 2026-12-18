@@ -36,7 +36,7 @@ export function QueueFilters({ url }: { url: Url }) {
   const move = url.get("move") as MovePreset | null;
   const active = ["priority", "move", "move_from", "move_to", "move_unknown"].some((key) => url.get(key));
   return <>
-    <DeskSelect label={c.workLabel} value={url.get("state") ?? "needs_contact"}
+    <DeskSelect className="od-work-state" label={c.workLabel} value={url.get("state") ?? "needs_contact"}
       options={Object.entries(c.work).map(([value, label]) => ({ value, label }))}
       onChange={(value) => url.update({ state: value === "needs_contact" ? null : value })} />
     <button className="od-button od-filter" popoverTarget={id}><DeskIcon name="settings" />Filters{active && " •"}</button>

@@ -66,16 +66,16 @@ export function Avatar({ name, size = "md" }: { name: string; size?: "md" | "sm"
   );
 }
 
-/** Copy job # — the desk's main action. Disabled (never fabricated) while the Job Number is pending. */
-export function CopyJobButton({ jobNo, block = false, phone = false }: { jobNo: string | null; block?: boolean; phone?: boolean }) {
+/** Feedback belongs to this button and this value, independent of the other action or selected row. */
+export function CopyButton({ kind, value }: { kind: "job" | "phone"; value: string | null }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const copy = async (event: React.MouseEvent) => {
     event.stopPropagation();
-    if (!jobNo) return;
+    if (!value) return;
     try {
-      await navigator.clipboard.writeText(jobNo);
+      await navigator.clipboard.writeText(value);
       setState("copied");
     } catch {
       setState("failed");
@@ -84,18 +84,18 @@ export function CopyJobButton({ jobNo, block = false, phone = false }: { jobNo: 
     timer.current = setTimeout(() => setState("idle"), 1600);
   };
   const c = deskCopy.lead;
-  const text = state === "copied" ? c.copied : state === "failed" ? c.copyFailed : phone ? "Copy phone" : c.copy;
+  const label = kind === "phone" ? c.copyPhone : c.copy;
+  const text = state === "copied" ? c.copied : state === "failed" ? c.copyFailed : label;
   return (
     <button
       type="button"
-      data-copy={phone ? "phone" : "job"}
+      data-copy={kind}
       data-result={state}
-      className={cx("od-button", "od-copy", block && "od-button--block")}
+      className="od-button od-copy"
       onClick={copy}
-      onKeyDown={(event) => event.stopPropagation()}
-      disabled={!jobNo}
-      aria-label={jobNo ? `${phone ? "Copy phone" : c.copy} ${jobNo}` : c.copyDisabled}
-      title={jobNo ? (phone ? "Copy phone" : "Copy job number") : c.jobPending}
+      disabled={!value}
+      aria-label={value ? `${label} ${value}` : c.copyDisabled}
+      title={value ? label : c.jobPending}
     >
       <DeskIcon name={state === "copied" ? "check" : "copy"} size={15} />
       <span aria-live="polite">{text}</span>
@@ -159,15 +159,17 @@ export function DeskSelect<T extends string>({
   options,
   label,
   icon: Icon,
+  className,
 }: {
   value: T;
   onChange: (value: T) => void;
   options: readonly { value: T; label: string }[];
   label: string;
   icon?: LucideIcon;
+  className?: string;
 }) {
   return (
-    <label className="od-select od-select--native">
+    <label className={cx("od-select", "od-select--native", className)}>
       {Icon ? <Icon aria-hidden="true" width={16} height={16} /> : null}
       <span className="od-sr-only">{label}</span>
       <select value={value} onChange={(event) => onChange(event.target.value as T)} aria-label={label}>

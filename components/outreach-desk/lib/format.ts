@@ -451,13 +451,14 @@ export function cadenceSummaryLines(summary: SalesOutreachCadenceSummaryDto | nu
   return lines;
 }
 
-/** The priority pill for a row: New, Quoted, the raw code for other observed codes, or Unknown. */
-export function priorityPill(row: Pick<SalesOutreachQueueRowDto, "workflow" | "priority_raw">): { text: string; variant: "new" | "quoted" | "neutral" } {
+/** The workflow is independent of the priority beside the lead's name. Pool requires the server's shared-duty DTO. */
+export function workflowPill(row: Pick<SalesOutreachQueueRowDto, "workflow" | "pool">): { text: string; variant: "new" | "quoted" | "neutral" } {
+  if (row.pool) return { text: deskCopy.my.tabs.pool, variant: "neutral" };
   if (row.workflow === "new") return { text: deskCopy.workflows.new, variant: "new" };
   if (row.workflow === "quoted") return { text: deskCopy.workflows.quoted, variant: "quoted" };
   if (row.workflow === "daily") return { text: deskCopy.workflows.daily, variant: "neutral" };
-  if (row.workflow === "discretion") return { text: deskCopy.workflows.discretion(row.priority_raw), variant: "neutral" };
-  if (row.priority_raw) return { text: deskCopy.workflows.code(row.priority_raw), variant: "neutral" };
+  if (row.workflow === "discretion") return { text: deskCopy.workflows.discretion, variant: "neutral" };
+  if (row.workflow === "none") return { text: deskCopy.workflows.none, variant: "neutral" };
   return { text: t.unknown, variant: "neutral" };
 }
 

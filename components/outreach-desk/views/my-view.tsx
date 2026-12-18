@@ -37,13 +37,13 @@ import {
   moveDateText,
   repZeroActivityTitle,
   verificationNote,
-  jobLabel,
 } from "../lib/format";
 import { useDeskNow } from "../data/use-desk-now";
 import { deskCopy } from "../outreach-desk-copy";
 import { DeskCount, useChangeFlash, useOwnGoalReached } from "../live-motion";
 import { OwnGoalToast } from "../own-goal-toast";
-import { CopyJobButton, DeskHeader, DeskSelect, FreshnessChips, ReadFailure, SearchBox, SkeletonLine, Track } from "../primitives";
+import { DeskHeader, DeskSelect, FreshnessChips, ReadFailure, SearchBox, SkeletonLine, Track } from "../primitives";
+import { LeadIdentity } from "./lead-identity";
 import { BinderCard } from "./binder-card";
 import { LeadPanel, type RepOption } from "./lead-panel";
 import { PoolStatus, PoolWorkload } from "./pool-status";
@@ -56,7 +56,7 @@ type Tab = "all" | "new" | "quoted" | "other" | "pool";
 type WorkState = "needs_contact" | "all_active";
 type SortValue = "urgency" | "lead_received" | "last_interaction" | "move_date";
 
-function GoalCard({
+export function GoalCard({
   rep,
   loaded,
   failure,
@@ -98,7 +98,7 @@ function GoalCard({
   return (
     <>
     {celebrate && rep ? <OwnGoalToast actual={rep.actual_confirmed} goal={rep.goal} /> : null}
-        <section className={flash ? "od-card od-goal od-flash" : "od-card od-goal"} aria-labelledby="od-goal-title" data-testid="goal-card">
+    <section className={flash ? "od-card od-goal od-flash" : "od-card od-goal"} aria-labelledby="od-goal-title" data-testid="goal-card">
       <div className="od-goal__main">
         <h2 id="od-goal-title" className="od-goal__title"><DeskIcon name="call" />{isToday || !businessDay ? "Calls today" : c.goalTitleFor(businessDateLabel(businessDay))}
           {rep && goalMetricsEnabled && <button className="od-count-info" aria-label="Call counts" popoverTarget="od-count-details"><DeskIcon name="info" size={15} /></button>}
@@ -115,7 +115,6 @@ function GoalCard({
             {rep.other_outbound.count ? <p data-testid="goal-other-outbound" title={otherOutboundTitle(rep.other_outbound, rep.count_scope)}>{deskCopy.team.cards.otherOutbound(String(rep.other_outbound.count))}</p> : null}
           </div>
         </> : loaded ? c.noGoal : !failure && <SkeletonLine />}
-        {failure}
       </div>
       <div className="od-goal__metric">
         <span><DeskIcon name="goal" /> Remaining</span>
@@ -126,6 +125,7 @@ function GoalCard({
         {metric(rep?.calls_due_today ?? null, c.callsDue, "od-text-amber")}
         {metric(rep?.sms_due_today ?? null, c.smsDue, "od-text-green")}
       </div>
+      {failure}
     </section>
     </>
   );
@@ -169,15 +169,13 @@ export function QueueRow({
       }}
     >
       <td>
-        <div className="od-lead-cell">
-          <div>
-            <strong>{row.name}</strong>
-            <span className="od-cell__sub od-job">{jobLabel(row.job_no, row.subject_status !== "review")} · {moveDateText(row.move_date, relativeNow)}</span>
-            <span className="od-cell__sub od-extra" title={absoluteTime(row.received_at)}>{row.phone} · {leadAgeText(row, asOf)}</span>
-            {row.pool && <span className="od-cell__sub">{row.assigned_agent_name ? `Assigned to ${row.assigned_agent_name}` : "Unassigned"}</span>}
-          </div>
-          <CopyJobButton jobNo={row.job_pending ? null : row.job_no} />
-        </div>
+        <LeadIdentity row={row}>
+          <span className="od-cell__sub">
+            <span title={row.move_date ?? undefined}>{c.moveDate} · {moveDateText(row.move_date, relativeNow)}</span>
+            <span className="od-extra" title={absoluteTime(row.received_at)}> · {leadAgeText(row, asOf)}</span>
+          </span>
+        </LeadIdentity>
+        {row.pool && <span className="od-cell__sub">{row.assigned_agent_name ? `Assigned to ${row.assigned_agent_name}` : "Unassigned"}</span>}
       </td>
       <td>
         {row.pool ? <PoolStatus pool={row.pool} asOf={asOf} /> : <>
@@ -308,8 +306,8 @@ export function MyView({ viewer, capabilities }: { viewer: DeskViewer; capabilit
           />
         ) : null}
 
-        {tab === "pool" && <PoolWorkload summary={first?.pool_summary} assigned={!coordinator || Boolean(agent)} />}
-        <div className="od-tabs" role="tablist" aria-label={c.tabsLabel}>
+          <div className="od-queue-controls">
+            <div className="od-tabs" role="tablist" aria-label={c.tabsLabel}>
               {(["all", "new", "quoted", "other", "pool"] as const).map((value) => (
                 <button
                   key={value}
@@ -323,13 +321,15 @@ export function MyView({ viewer, capabilities }: { viewer: DeskViewer; capabilit
                 </button>
               ))}
             </div>
-            {tab === "pool" && <p className="od-queue__note">Shared across assignments, including unassigned leads. One verified call completes the duty for everyone.</p>}
             <div className="od-filterbar">
               <SearchBox value={q} placeholder={c.search} onSearch={(value) => url.update({ q: value })} />
               <QueueFilters url={url} />
             </div>
+          </div>
           </>}>
+            {tab === "pool" && <PoolWorkload summary={first?.pool_summary} assigned={!coordinator || Boolean(agent)} />}
             <section className="od-card od-queue" aria-labelledby="od-queue-title" data-testid="queue">
+              {tab === "pool" && <p className="od-queue__note">Shared across assignments, including unassigned leads. One verified call completes the duty for everyone.</p>}
               <div className="od-card__head">
                 <h2 id="od-queue-title" className="od-card__title">{c.queueTitle}</h2>
                 <SortControl url={url} />

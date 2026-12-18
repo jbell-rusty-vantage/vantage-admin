@@ -310,6 +310,15 @@ export function syntheticZeroActivityRepDay(variant: SyntheticVariant = "desk"):
   return repDay({ key: "casey", actual: 0, awaiting: 0, overdue: 0 }, variant);
 }
 
+/** Regression for the short-viewport goal strip. Never used as a default mock response. */
+export function reportedGoalDay(): SalesOutreachRepDayDto {
+  return {
+    ...repDay({ key: "alex", actual: 0, awaiting: 0, overdue: 147 }, "desk"),
+    calls_due_today: { value: 102, unknown_reason: null },
+    sms_due_today: { value: 28, unknown_reason: null },
+  };
+}
+
 export function syntheticRepDays(input: { role: SalesOutreachRole; agentId?: string | null; variant?: SyntheticVariant }): SalesOutreachRepDaysDto {
   const variant = input.variant ?? "desk";
   const scopeAgent = input.role === "rep" ? SYNTHETIC_REP_AGENT_ID : (input.agentId ?? null);

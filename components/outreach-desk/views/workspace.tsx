@@ -114,8 +114,11 @@ export function Workspace({ intro, children, detail, url, queue }: {
   }, [lead, queue.revoked, update]);
   useLayoutEffect(() => {
     const column = list.current!;
-    const frame = column.parentElement!;
-    const scroller = () => matchMedia("(max-width: 920px)").matches ? frame : column;
+    const lane = column.parentElement!;
+    const intro = lane.querySelector<HTMLElement>(".od-workspace__intro")!;
+    const frame = lane.parentElement!;
+    const narrow = matchMedia("(max-width: 920px)");
+    const scroller = () => narrow.matches ? frame : frame.hasAttribute("data-flow") ? lane : column;
     const rows = () => Array.from(column.querySelectorAll<HTMLElement>("tr[data-subject]"));
     const offset = (row: HTMLElement) => row.getBoundingClientRect().top - scroller().getBoundingClientRect().top;
     let lastWidth = column.clientWidth;
@@ -128,7 +131,16 @@ export function Workspace({ intro, children, detail, url, queue }: {
       const first = scroller().scrollTop > 0 && rows().find((row) => offset(row) + row.offsetHeight > 0);
       anchor.current = first ? { id: first.dataset.subject, offset: offset(first) } : null;
     };
+    const fitIntro = () => {
+      // Measure the full grid width even when the intro is currently in the narrower list.
+      // Otherwise wrapped controls can keep the list in that mode after a warning clears.
+      if (frame.hasAttribute("data-flow")) intro.style.inlineSize = "100cqi";
+      const flow = !narrow.matches && intro.offsetHeight > frame.clientHeight * .55;
+      intro.style.removeProperty("inline-size");
+      frame.toggleAttribute("data-flow", flow);
+    };
     const restore = () => {
+      fitIntro();
       const saved = anchor.current;
       const row = saved && rows().find((item) => item.dataset.subject === saved.id);
       lastWidth = column.clientWidth;
@@ -142,10 +154,13 @@ export function Workspace({ intro, children, detail, url, queue }: {
     const selected = lead && rows().find((row) => row.dataset.subject === lead);
     if (selected && previous.current !== lead) {
       const y = offset(selected);
-      if (y < 0) scroller().scrollTop += y;
-      else if (y + selected.offsetHeight > scroller().clientHeight) scroller().scrollTop += y + selected.offsetHeight - scroller().clientHeight;
+      // A click on a partly visible row, or initial desktop selection, must not push the list header away.
+      const area = scroller();
+      const firstAtTop = selected === rows()[0] && area.scrollTop === 0 && !previous.current;
+      const reveal = !firstAtTop && selected !== document.activeElement && (y < 0 || y + selected.offsetHeight > area.clientHeight);
       previous.current = lead;
-      if (y < 0 || y + selected.offsetHeight > scroller().clientHeight) {
+      if (reveal) {
+        area.scrollTop += y < 0 ? y : y + Math.min(0, selected.offsetHeight - area.clientHeight);
         restored.current = null;
         capture();
       }
@@ -153,18 +168,25 @@ export function Workspace({ intro, children, detail, url, queue }: {
     if (!lead) previous.current = null;
     if (!anchor.current) capture();
     const observer = new ResizeObserver(restore);
+    observer.observe(frame);
+    observer.observe(intro);
     observer.observe(column);
     const table = column.querySelector("table");
     if (table) observer.observe(table);
-    frame.addEventListener("scroll", capture);
-    column.addEventListener("scroll", capture);
-    return () => { observer.disconnect(); frame.removeEventListener("scroll", capture); column.removeEventListener("scroll", capture); };
+    const containers = [frame, lane, column];
+    for (const el of containers) el.addEventListener("scroll", capture);
+    return () => {
+      observer.disconnect();
+      for (const el of containers) el.removeEventListener("scroll", capture);
+    };
   }, [lead, queue.first, queue.rows.length]);
   return <div className="od-scroll od-split">
     <div className="od-page od-workspace" tabIndex={0}>
-      <div className="od-workspace__intro">{intro}</div>
-      <div ref={list} className="od-workspace__main" tabIndex={0} aria-label="Lead list">
-        {children}
+      <div className="od-workspace__lane" tabIndex={0}>
+        <div className="od-workspace__intro">{intro}</div>
+        <div ref={list} className="od-workspace__main" tabIndex={0} aria-label="Lead list">
+          {children}
+        </div>
       </div>
       {lead && !queue.revoked && <Selection url={url} queue={queue}>{detail}</Selection>}
     </div>

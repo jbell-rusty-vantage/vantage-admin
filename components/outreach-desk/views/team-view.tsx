@@ -33,7 +33,7 @@ import {
   otherOutboundTitle,
   ownerText,
   percentText,
-  priorityPill,
+  workflowPill,
   interactionText,
   moveDateRange,
   moveDateText,
@@ -42,12 +42,12 @@ import {
   rowIssue,
   shortDateLabel,
   unassignedCaption,
-  jobLabel,
 } from "../lib/format";
 import type { MovePreset } from "../data/desk-url";
 import { useDeskNow } from "../data/use-desk-now";
 import { deskCopy } from "../outreach-desk-copy";
-import { CopyJobButton, DeskHeader, DeskSelect, FreshnessChips, Pill, ReadFailure, SearchBox, Avatar, SkeletonLine, SummaryCard, Track } from "../primitives";
+import { DeskHeader, DeskSelect, FreshnessChips, Pill, ReadFailure, SearchBox, Avatar, SkeletonLine, SummaryCard, Track } from "../primitives";
+import { LeadIdentity } from "./lead-identity";
 import { RepPerformance } from "./rep-performance";
 import { DeskCount, useChangeFlash } from "../live-motion";
 import { LeadCostCard } from "./lead-cost-card";
@@ -157,7 +157,7 @@ function GoalRow({ row, workflow }: { row: SalesOutreachDailyCallGoalRow; workfl
 
 export function AttentionRow({ row, asOf, relativeNow, selected, onSelect }: { row: SalesOutreachQueueRowDto; asOf: string; relativeNow: string; selected: boolean; onSelect: (id: string) => void }) {
   const issue = rowIssue(row, asOf);
-  const pill = priorityPill(row);
+  const pill = workflowPill(row);
   const IssueIcon = issue.icon === "alert" ? CircleAlert : issue.icon === "clock" ? Clock3 : Info;
   return (
     <tr
@@ -175,18 +175,12 @@ export function AttentionRow({ row, asOf, relativeNow, selected, onSelect }: { r
       }}
     >
       <td>
-        <div className="od-lead-cell">
-          <div>
-            {row.name && <strong>{row.name}<br /></strong>}<span className="od-strong od-job">{jobLabel(row.job_no, row.subject_status !== "review")}</span>
-            {row.phone ? <span className="od-cell__sub">{row.phone}</span> : null}
-            <span className="od-mobile-meta">{ownerText(row)} · {row.pool ? "Pool" : pill.text}</span>
-          </div>
-          <CopyJobButton jobNo={row.job_pending ? null : row.job_no} />
-        </div>
+        <LeadIdentity row={row} />
+        <span className="od-mobile-meta">{ownerText(row)} · {pill.text}</span>
       </td>
       <td>{ownerText(row)}</td>
       <td>
-        <Pill variant={row.pool ? "neutral" : pill.variant}>{row.pool ? "Pool" : pill.text}</Pill>
+        <Pill variant={pill.variant}>{pill.text}</Pill>
       </td>
       <td>
         {row.pool ? <PoolStatus pool={row.pool} asOf={asOf} /> : <span className={`od-issue od-issue--${issue.tone}`} title={issue.title}>
@@ -549,7 +543,7 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
                     <tr>
                       <th scope="col">Lead</th>
                       <th scope="col">{c.attention.columns.owner}</th>
-                      <th scope="col">{c.attention.columns.priority}</th>
+                      <th scope="col">{c.attention.columns.workflow}</th>
                       <th scope="col">Next action</th>
                       <th scope="col">{c.attention.columns.move}</th>
                       <th scope="col">{c.attention.columns.last}</th>

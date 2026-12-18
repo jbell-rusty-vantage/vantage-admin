@@ -22,6 +22,9 @@ function render(data: SalesOutreachRepMetricsDto, agentId: string | null = null)
 
 test("binder card shows only booked binder calendar totals, without assigned potential", () => {
   const html = render(metrics());
+  const trigger = html.split("</button>")[0]!;
+  assert.match(trigger, /Booked binder.*Today · \$501\.01/);
+  assert.doesNotMatch(trigger, /This week|2,100/);
   for (const text of ["Today", "This week", "$501.01", "$2,100.50", "cancelled bookings excluded"]) assert.ok(html.includes(text), text);
   for (const period of ["01-10-2026", "28-09-2026 – 01-10-2026"]) assert.ok(html.includes(period), period);
   for (const text of ["Last Week", "Last Month", "All Time", "$3,200.50", "$11,200.00", "$48,123.45", "cancelled bookings included"]) assert.ok(!html.includes(text), text);
@@ -36,8 +39,10 @@ test("booked binder preserves known zero and missing allocation coverage", () =>
   data.official_binder.today = 0;
   assert.ok(render(data).includes("$0.00"));
   data.official_binder.missing_amount_count = 1;
-  assert.ok(render(data).includes("Known subtotal"));
+  assert.ok(render(data).split("</button>")[0]!.includes("Known subtotal"));
   assert.ok(render(data).includes("1 unknown binder amount"));
+  data.official_binder.missing_book_date_count = 2;
+  assert.ok(render(data).includes("2 Bookings with unknown booking dates"));
 });
 
 test("another selected rep never receives the previous rep's cached money as a placeholder", () => {
@@ -57,6 +62,8 @@ test("backend readiness stays unavailable rather than showing cached dollars or 
   client.setQueryData(outreachKeys.repMetrics(null), metrics());
   const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(BinderCard, { agentId: null, available: false })));
   assert.ok(html.includes("Binder metrics are not available yet."));
+  assert.match(html.split("</button>")[0]!, /Booked binder.*Today · Unavailable/);
+  assert.doesNotMatch(html, /\$0\.00/);
   assert.ok(!html.includes("$501.01"));
   client.clear();
 });

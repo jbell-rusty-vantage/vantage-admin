@@ -28,10 +28,16 @@ export function BinderCard({ agentId, available = true }: { agentId: string | nu
   const live = useDeskLiveStatus();
   const data = available ? query.data : undefined;
   const official = data?.official_binder;
+  const partial = official && (official.missing_amount_count > 0 || official.missing_book_date_count > 0);
+  const amount = query.error || !available ? deskCopy.text.unavailable : official ? dollars.format(official.today) : "…";
   return (
     <>
-    <button className="od-button od-filter" popoverTarget={id}><DeskIcon name="cash" /> Binder · {query.error || !available ? "Unavailable" : official ? dollars.format(official.today) : "…"}
-      {official && (official.missing_amount_count || official.missing_book_date_count) ? " partial" : ""}<DeskIcon name="down" size={14} />
+    <button type="button" className="od-button od-filter od-binder-trigger" popoverTarget={id}>
+      <DeskIcon name="cash" />
+      <span>{c.title}<span>{c.windows.today} · {amount}</span>
+        {partial && !query.error && <span className="od-text-amber">{c.knownSubtotal}</span>}
+      </span>
+      <DeskIcon name="down" size={14} />
     </button>
     <section popover="auto" id={id} className="od-card od-pop od-binder" aria-labelledby="od-binder-title" aria-busy={query.isFetching} data-testid="binder-card">
       <h2 id="od-binder-title" className="od-card__title">{c.title}</h2>
@@ -41,7 +47,7 @@ export function BinderCard({ agentId, available = true }: { agentId: string | nu
       <div className="od-binder__totals">
         {(["today", "week_to_date"] as const).map((window) => (
           <div key={window}>
-            <span className="od-binder__label">{c.windows[window]}{official && (official.missing_amount_count > 0 || official.missing_book_date_count > 0) ? ` · ${c.knownSubtotal}` : ""}</span>
+            <span className="od-binder__label">{c.windows[window]}{partial ? ` · ${c.knownSubtotal}` : ""}</span>
             <strong className="od-binder__value" data-testid={`binder-${window}`}>{official ? dollars.format(official[window]) : !available || query.error ? deskCopy.text.unavailable : <SkeletonLine width={90} />}</strong>
             {official ? <span className="od-binder__period">{periodLabel(window, official)}</span> : null}
           </div>

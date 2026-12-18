@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { GoalCard } from "../../components/outreach-desk/views/my-view";
 import {
   alternateCountText,
   freshnessChips,
@@ -24,7 +27,7 @@ import {
   type SalesOutreachRepDaysDto,
   type SalesOutreachTeamDto,
 } from "../../lib/api/salesOutreach";
-import { syntheticRepDays, syntheticTeam, syntheticZeroActivityRepDay } from "./fixtures/synthetic";
+import { reportedGoalDay, syntheticRepDays, syntheticTeam, syntheticZeroActivityRepDay } from "./fixtures/synthetic";
 
 /**
  * Lifecycle repair ADM-2: goal rows read both counts (C1b `alternate_scope` / `outbound_calls.alternate`), "Other
@@ -35,6 +38,27 @@ import { syntheticRepDays, syntheticTeam, syntheticZeroActivityRepDay } from "./
 const SERVER_FIXTURES = path.join(process.cwd(), "tests", "outreach-desk", "fixtures", "server");
 const SNAKE = /\b[a-z]+_[a-z_]+\b/;
 const g = deskCopy.team.goals;
+
+test("My work keeps actuals, targets, coverage and missing cadence values distinct", () => {
+  const base = reportedGoalDay();
+  const render = (rep: SalesOutreachRepDayDto | null, failure: string | null = null) =>
+    renderToStaticMarkup(createElement(GoalCard, { rep, loaded: !!rep, failure, goalMetricsEnabled: true, businessDay: null, isToday: true }));
+  const cases: [Partial<SalesOutreachRepDayDto>, string[]][] = [
+    [{}, ["0 / 100", "Remaining100", "147", "102", "28"]],
+    [{ actual_confirmed: 127, actual_basis: "projection", remaining: 0, goal_reached: true, progress: 1 }, ["127 / 100", "RemainingMet"]],
+    [{ goal: 0, goal_state: "no_goal_today", goal_label: "No goal today", progress: null }, ["No goal today"]],
+    [{ actual_confirmed: null, actual_basis: "pending", remaining: null, progress: null, goal_reached: null,
+      coverage: { ...base.coverage, state: "unknown" } }, ["Pending / 100", "RemainingPending", "Call capture not reported yet"]],
+    [{ actual_awaiting_confirmation: 3, coverage: { ...base.coverage, state: "partial" },
+      overdue_leads: { value: null, unknown_reason: "coverage_incomplete" } }, ["3 unconfirmed", "Call capture catching up", "—"]],
+  ];
+  for (const [patch, expected] of cases) {
+    const text = render({ ...base, ...patch }).replace(/<[^>]+>/g, "");
+    for (const value of expected) assert.ok(text.includes(value), value);
+  }
+  assert.match(render(base, "Refresh failed"), /Refresh failed/);
+  assert.doesNotMatch(render(null, "Read failed"), /od-skeleton|\/ 100/);
+});
 
 function serverData<T>(file: string, schema: typeof salesOutreachRepDaysSchema | typeof salesOutreachTeamSchema): T {
   return salesOutreachEnvelope(schema).parse(JSON.parse(readFileSync(path.join(SERVER_FIXTURES, file), "utf8"))).data as T;

@@ -14,10 +14,11 @@ import { clearSubject } from "@/lib/query/salesOutreach";
 import { useDetail, useQueue, useTeam } from "../data/use-desk-reads";
 import { useDeskUrl } from "../data/use-desk-url";
 import type { DeskViewer } from "../shell/desk-shell";
-import { absoluteTime, jobLabel, ownerText, priorityPill, relativeDay, shortDateLabel } from "../lib/format";
+import { absoluteTime, ownerText, workflowPill, relativeDay, shortDateLabel } from "../lib/format";
 import { deskCopy } from "../outreach-desk-copy";
 import { Workspace } from "./workspace";
-import { CopyJobButton, DeskHeader, FreshnessChips, ReadFailure, DeskSelect, Pill, SearchBox, SkeletonLine } from "../primitives";
+import { DeskHeader, FreshnessChips, ReadFailure, DeskSelect, Pill, SearchBox, SkeletonLine } from "../primitives";
+import { LeadIdentity } from "./lead-identity";
 
 const c = deskCopy.activity;
 const l = deskCopy.lead;
@@ -33,13 +34,7 @@ export function History({ detail, embedded = false }: { detail: SalesOutreachDet
   const events = [...detail.history.contact_events].sort((a, b) => Date.parse(b.event_at) - Date.parse(a.event_at));
   return (
     <div className="od-history">
-      {!embedded && <header>
-        <div className="od-contact">
-          <h2 className="od-lead__job">{jobLabel(detail.subject.job_no, detail.subject.lead_model === "FormLead")}</h2>
-          <CopyJobButton jobNo={detail.subject.job_pending ? null : detail.subject.job_no} />
-        </div>
-        <p className="od-lead__phone">{[detail.subject.phone, detail.subject.name].filter(Boolean).join(" · ")}</p>
-      </header>}
+      {!embedded && <header><LeadIdentity detail={detail} /></header>}
       <section>
         <h3 className="od-lead__section">{c.detailTitle}</h3>
         {events.length === 0 ? (
@@ -180,7 +175,7 @@ export function ActivityView({ viewer, capabilities }: { viewer: DeskViewer; cap
                       <tr>
                         <th scope="col">{deskCopy.team.attention.columns.job}</th>
                         {coordinator ? <th scope="col">{deskCopy.team.attention.columns.owner}</th> : null}
-                        <th scope="col">{deskCopy.team.attention.columns.priority}</th>
+                        <th scope="col">{deskCopy.team.attention.columns.workflow}</th>
                         <th scope="col">{deskCopy.team.attention.columns.last}</th>
                       </tr>
                     </thead>
@@ -199,7 +194,7 @@ export function ActivityView({ viewer, capabilities }: { viewer: DeskViewer; cap
                         </tr>
                       ) : (
                         queue.rows.map((row) => {
-                          const pill = priorityPill(row);
+                          const pill = workflowPill(row);
                           return (
                             <tr
                               key={row.subject_id}
@@ -209,17 +204,14 @@ export function ActivityView({ viewer, capabilities }: { viewer: DeskViewer; cap
                               aria-selected={row.subject_id === lead}
                               onClick={() => url.update({ lead: row.subject_id })}
                               onKeyDown={(event) => {
+                                if (event.target !== event.currentTarget) return;
                                 if (event.key === "Enter" || event.key === " ") {
                                   event.preventDefault();
                                   url.update({ lead: row.subject_id });
                                 }
                               }}
                             >
-                              <td>
-                                {row.name && <b>{row.name}<br /></b>}<span className="od-strong od-job">{jobLabel(row.job_no, row.subject_status !== "review")}</span>
-                                {row.phone ? <span className="od-cell__sub">{row.phone}</span> : null}
-                                <CopyJobButton jobNo={row.job_pending ? null : row.job_no} />
-                              </td>
+                              <td><LeadIdentity row={row} /></td>
                               {coordinator ? <td>{ownerText(row)}</td> : null}
                               <td>
                                 <Pill variant={pill.variant}>{pill.text}</Pill>

@@ -18,7 +18,7 @@ import {
   nyDate,
   overdueByText,
   percentText,
-  priorityPill,
+  workflowPill,
   relativeDay,
   repGoalText,
   repProgressLabel,
@@ -161,15 +161,16 @@ test("channel cells render the server status; overdue duration is display interp
   assert.equal(overdueByText(channel({ status: "due", oldest_actionable_due_at: "2026-09-29T16:00:00.000Z" }), AS_OF), null);
 });
 
-test("attention issues and priority pills come from server statuses and codes", () => {
+test("attention issues and workflow labels use server state independently of the priority code", () => {
   const rows = syntheticQueueRows("desk");
   const base = rows[0] as SalesOutreachQueueRowDto;
   assert.equal(rowIssue({ ...base, call: channel({ status: "overdue", oldest_actionable_due_at: "2026-10-01T14:00:00.000Z" }), sms: channel({ status: "due" }) }, AS_OF).text, "Call overdue by 2 hours");
   assert.equal(rowIssue({ ...base, call: channel({ status: "completed" }), sms: channel({ status: "overdue" }) }, AS_OF).text, "SMS overdue");
-  assert.deepEqual(priorityPill({ workflow: "new", priority_raw: "0" }), { text: "New", variant: "new" });
-  assert.deepEqual(priorityPill({ workflow: "quoted", priority_raw: "1" }), { text: "Quoted", variant: "quoted" });
-  assert.deepEqual(priorityPill({ workflow: "none", priority_raw: "9" }), { text: "Priority 9", variant: "neutral" });
-  assert.deepEqual(priorityPill({ workflow: null, priority_raw: null }), { text: "Unknown", variant: "neutral" });
+  assert.deepEqual(workflowPill({ workflow: "new" }), { text: "New", variant: "new" });
+  assert.deepEqual(workflowPill({ workflow: "quoted" }), { text: "Quoted", variant: "quoted" });
+  assert.deepEqual(workflowPill({ workflow: "none" }), { text: "No policy", variant: "neutral" });
+  assert.deepEqual(workflowPill({ workflow: "discretion" }), { text: "Rep discretion", variant: "neutral" });
+  assert.deepEqual(workflowPill({ workflow: null }), { text: "Unknown", variant: "neutral" });
 });
 
 test("move-date presets become server filters from the server's business date", () => {

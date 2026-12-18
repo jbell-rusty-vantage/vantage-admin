@@ -7,6 +7,7 @@ import { salesOutreachPoolSchema, salesOutreachQueueSchema, salesOutreachDetailS
 import { canonicalDeskQuery } from "../../components/outreach-desk/data/desk-url";
 import { PoolStatus, PoolWorkload } from "../../components/outreach-desk/views/pool-status";
 import { QueueRow } from "../../components/outreach-desk/views/my-view";
+import { workflowPill } from "../../components/outreach-desk/lib/format";
 import { LeadPanel } from "../../components/outreach-desk/views/lead-panel";
 import { clearSubject, outreachInvalidationKeys, outreachKeys } from "../../lib/query/salesOutreach";
 import { mockSalesOutreachResponse } from "../../lib/api/salesOutreachMock";
@@ -45,6 +46,7 @@ test("Pool duty contract rejects incomplete or invented completion and preserves
 
 test("shared completion displays the actual teammate while retaining the assigned Rep and unassigned badge", () => {
   const row = { ...syntheticQueueRows()[0]!, assigned_agent_id: SYNTHETIC_AGENTS.sam.id, assigned_agent_name: "Sam Taylor", pool };
+  assert.deepEqual(workflowPill(row), { text: "Pool", variant: "neutral" });
   const html = markup(createElement(QueueRow, { row, asOf: SYNTHETIC_AS_OF, relativeNow: SYNTHETIC_AS_OF, selected: false, onSelect() {}, onMove() {} }));
   assert.match(html, /Assigned to Sam Taylor/);
   assert.match(html, /Shared call completed/);
