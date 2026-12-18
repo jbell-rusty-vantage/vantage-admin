@@ -7,7 +7,7 @@ Vantage Admin owns the Next.js pages, Admin users and sessions, and browser-faci
 | Start from | Implementation and proof |
 | --- | --- |
 | Leads, Bookings, Cancellations, To finish, Reconciliation, Granot lifecycle, or Verify in Master Sheet | [Lead and Booking operations](lead-operations-code-map.md) |
-| Today, Daily Operations, Outreach Desk, Priority Pool, or Insights | [Outreach and reporting](outreach-and-reporting-code-map.md) · [Desk v2 roles, scrolling and browser checks](outreach-and-reporting-code-map.md#desk-v2--december-18-2026) |
+| Today, Daily Operations, Outreach Desk, Priority Pool, or Insights | [Outreach and reporting](outreach-and-reporting-code-map.md) · [Today role redirects and counts](outreach-and-reporting-code-map.md#today-routing-and-pulse) · [Desk role gates](outreach-and-reporting-code-map.md#desk-v2--december-18-2026) · [Short screens and work filters](outreach-and-reporting-code-map.md#queue-scrolling-and-work-filters) · [Binder and clipboard data](outreach-and-reporting-code-map.md#booked-binder-priority-and-copying) |
 | Automations and scheduled Granot freshness | [`EstimatesFreshnessCard`](../components/automations/estimates-freshness.tsx) calls [`fetchEstimatesFreshness`](../lib/api/estimatesFreshness.ts) through the main-server proxy's Owner-only `GET /api/v1/admin/granot-automation/runs/freshness`. The main server schedules and applies work. [Freshness tests](../tests/estimates-freshness.test.ts) |
 | Systems, Setup, Admin users, pricing, or website previews | [Systems and Setup](#systems-and-setup) |
 | Login, unexpected redirect, 401 or 403 from a dashboard request | [Session and API boundaries](#session-and-api-boundaries) |
@@ -16,9 +16,13 @@ For navigation and active section matching, see [`dashboard-nav.tsx`](../compone
 
 ## Sign-in and dashboard visuals
 
-[Login shell](../components/layout/login-shell.tsx) and [login form](../components/layout/login-form.tsx) use [login.css](../app/styles/login.css) and the local DM Sans family. Only an OK response with `ok: true` starts the exit. The router navigates immediately. Test failure, retry, deep links and all role landings in [login.spec.ts](../tests/e2e/login.spec.ts).
+[Login shell](../components/layout/login-shell.tsx) and [`LoginForm`](../components/layout/login-form.tsx) use [login.css](../app/styles/login.css) and local DM Sans. A locked submission requires both `response.ok` and `body.ok === true` to show success. `router.replace(destination(next))` starts immediately, then `router.refresh()`. `destination` accepts local slash-prefixed paths and falls back to `/` for double slashes, slash followed by backslash, tabs and line breaks. [Login browser checks](../tests/e2e/login.spec.ts) exercise failures, retries, deep links and all four role landings.
 
 [Brand mark](../components/brand/brand-logo.tsx) and [typed icons](../components/ui/crm/icons.ts) use the approved 7c SVG paths. The dashboard sidebar and mobile bar share [navigation](../components/layout/dashboard-nav.tsx). Only Bookings gets a navigation count. [Studio marks](studio-marks.md) are local and separate from operational lead source logos.
+
+For a new `public/` asset add the exact served path to `PUBLIC_ASSET_PATHS` in [routeGuard.ts](../server/auth/routeGuard.ts). The [guard inventory test](../server/auth/routeGuard.test.ts) checks the public folder. [Admin UI browser checks](../tests/e2e/admin-ui.spec.ts) cover navigation, brand assets, densities, filters and record stepping.
+
+**7c record filters.** [`CrmSelect`](../components/ui/crm/primitives.tsx) keeps a native select. [record-list.css](../app/styles/record-list.css) applies `@supports (appearance: base-select)` to `.record-controls select`, `.record-filters select` and `select.record-picker`. Supported browsers get a customized `::picker(select)` with scroll shadows. Others keep their platform menu. Desk uses a [separate select wrapper](outreach-and-reporting-code-map.md#queue-scrolling-and-work-filters).
 
 ## Lead and booking workspaces
 
@@ -26,7 +30,7 @@ For navigation and active section matching, see [`dashboard-nav.tsx`](../compone
 
 The [record frame](../components/records/record-page.tsx) preserves list stepping and return links. Both records use the [milestone view](../components/records/record-timeline.tsx) with the existing Job Number timeline response, including the full evidence view. No additional archive or outreach read runs here. Connect opens from eligible Owner cards with `connect=1` and the record checks eligibility again. See [record tests](../tests/record-pages.test.ts) and [card tests](../tests/bookings-card.test.ts).
 
-List sort, filter rows, expanded filters and reconciliation search filters use the record-list stylesheet. The browser owns option groups, keyboard navigation and touch selection. Browsers supporting `appearance: base-select` get the custom picker with scroll shadows. Other browsers retain their platform menu. [Admin UI browser checks](../tests/e2e/admin-ui.spec.ts) cover densities, filters, navigation and research notes.
+For exact preference keys, cross-page movement, Owner-only Connect checks and shared timeline evidence, see [Rows, Cards and record actions](lead-operations-code-map.md#rows-cards-and-record-actions).
 
 ## Local mock mode
 
@@ -34,7 +38,7 @@ Build and screenshot pages without the main API. With `OUTREACH_DESK_MOCK=desk` 
 
 1. Start the local admin-user Mongo: Docker container `vantage-admin-preview-mongo` on `127.0.0.1:27189` (`tests/e2e/global-setup.ts` seeds the e2e users).
 2. Export every value of `E2E_ENV` from [`playwright.config.ts`](../playwright.config.ts) (all local placeholders, including `OUTREACH_DESK_MOCK=desk`), then run `pnpm exec next dev -p 3100`.
-3. Sign in from the page with a same-origin `fetch("/api/auth/login")` as the e2e Owner in [`tests/e2e/users.ts`](../tests/e2e/users.ts).
+3. [Global setup](../tests/e2e/global-setup.ts) seeds the local e2e users. Use [`signIn`](../tests/e2e/helpers.ts) with a synthetic [test user](../tests/e2e/users.ts). Use `E2E_BASE_URL=http://localhost:3100` to reuse that server. `E2E_CHROME=1` selects installed Chrome. Set `E2E_DESK_PROOF` to a fresh evidence folder before running `pnpm exec playwright test tests/e2e/desk-v2.spec.ts`. With no base URL Playwright manages the mock server itself.
 
 | Mocked reads | Fictional data |
 | --- | --- |
@@ -45,7 +49,7 @@ Build and screenshot pages without the main API. With `OUTREACH_DESK_MOCK=desk` 
 | Today: Daily Operations snapshot, lead spend, lead cost by rep | `tests/outreach-desk/fixtures/synthetic-daily.ts`, `synthetic-insights.ts` |
 | Owner Today › Pulse summary and Granot operations health (Bookings to finish reads 3) | [`lib/api/todayMock.ts`](../lib/api/todayMock.ts) |
 
-Writes are refused, so cover Review and Receipt steps with render tests. Any read without a mock still goes to `VANTAGE_API_BASE_URL` and fails: add a mock for each new read a page needs. Check layouts at 320, 736 and 1024 px with same-origin iframes and compare `scrollWidth` on `main.crm-scroll`.
+The mock handles selected Desk commands with synthetic replies. Record reads and save receipts have different coverage. Use [the mock handler](../server/outreach-desk-mock.ts) to check a route and keep the upstream URL local, since unmatched calls can fall through. For Review and Receipt use render tests. Measure the dashboard inside `#dashboard-main` and the Desk in [its own viewport](outreach-and-reporting-code-map.md#queue-scrolling-and-work-filters).
 
 ## Session and API boundaries
 
