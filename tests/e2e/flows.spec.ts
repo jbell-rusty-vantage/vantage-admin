@@ -128,6 +128,9 @@ test("scroll: the desk scrolls when reached from the Admin dashboard, not only f
   // Client-side navigation unmounts the dashboard shell, whose document lock once stripped <body>'s own height.
   await page.locator('a[href="/outreach-desk"]').first().click();
   await page.waitForURL(/\/outreach-desk/);
+  // The URL can update before the dashboard is replaced. Wait for real rows,
+  // otherwise a wheel event can land on the short-lived capabilities skeleton.
+  await expect(page.locator(".od-table--goals tr[data-agent]").first()).toBeVisible();
   await waitForDesk(page);
   await expect(page.locator("body")).toHaveClass(/\bh-full\b/);
   const scroller = page.locator(".od-scroll").first();
