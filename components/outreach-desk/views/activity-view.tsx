@@ -17,7 +17,7 @@ import type { DeskViewer } from "../shell/desk-shell";
 import { absoluteTime, jobLabel, ownerText, priorityPill, relativeDay, shortDateLabel } from "../lib/format";
 import { deskCopy } from "../outreach-desk-copy";
 import { Workspace } from "./workspace";
-import { DeskHeader, FreshnessChips, ReadFailure, DeskSelect, Pill, SearchBox, SkeletonLine } from "../primitives";
+import { CopyJobButton, DeskHeader, FreshnessChips, ReadFailure, DeskSelect, Pill, SearchBox, SkeletonLine } from "../primitives";
 
 const c = deskCopy.activity;
 const l = deskCopy.lead;
@@ -34,7 +34,10 @@ export function History({ detail, embedded = false }: { detail: SalesOutreachDet
   return (
     <div className="od-history">
       {!embedded && <header>
-        <h2 className="od-lead__job">{jobLabel(detail.subject.job_no, detail.subject.lead_model === "FormLead")}</h2>
+        <div className="od-contact">
+          <h2 className="od-lead__job">{jobLabel(detail.subject.job_no, detail.subject.lead_model === "FormLead")}</h2>
+          <CopyJobButton jobNo={detail.subject.job_pending ? null : detail.subject.job_no} />
+        </div>
         <p className="od-lead__phone">{[detail.subject.phone, detail.subject.name].filter(Boolean).join(" · ")}</p>
       </header>}
       <section>
@@ -172,7 +175,7 @@ export function ActivityView({ viewer, capabilities }: { viewer: DeskViewer; cap
                 <p className="od-empty">{deskCopy.my.queueUnavailable}</p>
               ) : (
                 <div className="od-table-wrap">
-                  <table className="od-table">
+                  <table className="od-table od-table--activity">
                     <thead>
                       <tr>
                         <th scope="col">{deskCopy.team.attention.columns.job}</th>
@@ -215,6 +218,7 @@ export function ActivityView({ viewer, capabilities }: { viewer: DeskViewer; cap
                               <td>
                                 {row.name && <b>{row.name}<br /></b>}<span className="od-strong od-job">{jobLabel(row.job_no, row.subject_status !== "review")}</span>
                                 {row.phone ? <span className="od-cell__sub">{row.phone}</span> : null}
+                                <CopyJobButton jobNo={row.job_pending ? null : row.job_no} />
                               </td>
                               {coordinator ? <td>{ownerText(row)}</td> : null}
                               <td>

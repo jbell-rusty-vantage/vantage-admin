@@ -414,7 +414,7 @@ function LeadPanelBody({
         <div className="od-contact">
           <span className="od-lead__job">{jobLabel(s.job_no, s.lead_model === "FormLead")}</span>
           <CopyJobButton jobNo={s.job_pending ? null : s.job_no} />
-          {s.phone && <><span className="od-lead__phone">{s.phone}</span><CopyJobButton jobNo={s.phone} phone /></>}
+          {s.phone && <span className="od-phone-copy"><span className="od-lead__phone">{s.phone}</span><CopyJobButton jobNo={s.phone} phone /></span>}
         </div>
         {workflowLine && <p className="od-lead__meta">{workflowLine}</p>}
       </header>

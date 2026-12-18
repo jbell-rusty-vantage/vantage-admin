@@ -88,12 +88,14 @@ export function CopyJobButton({ jobNo, block = false, phone = false }: { jobNo: 
   return (
     <button
       type="button"
+      data-copy={phone ? "phone" : "job"}
+      data-result={state}
       className={cx("od-button", "od-copy", block && "od-button--block")}
       onClick={copy}
       onKeyDown={(event) => event.stopPropagation()}
       disabled={!jobNo}
       aria-label={jobNo ? `${phone ? "Copy phone" : c.copy} ${jobNo}` : c.copyDisabled}
-      title={jobNo ? undefined : c.jobPending}
+      title={jobNo ? (phone ? "Copy phone" : "Copy job number") : c.jobPending}
     >
       <DeskIcon name={state === "copied" ? "check" : "copy"} size={15} />
       <span aria-live="polite">{text}</span>

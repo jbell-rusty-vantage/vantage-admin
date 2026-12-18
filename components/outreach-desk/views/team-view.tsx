@@ -175,9 +175,14 @@ export function AttentionRow({ row, asOf, relativeNow, selected, onSelect }: { r
       }}
     >
       <td>
-        {row.name && <strong>{row.name}<br /></strong>}<span className="od-strong od-job">{jobLabel(row.job_no, row.subject_status !== "review")}</span>
-        {row.phone ? <span className="od-cell__sub">{row.phone}</span> : null}
-        <span className="od-mobile-meta">{ownerText(row)} · {row.pool ? "Pool" : pill.text}</span>
+        <div className="od-lead-cell">
+          <div>
+            {row.name && <strong>{row.name}<br /></strong>}<span className="od-strong od-job">{jobLabel(row.job_no, row.subject_status !== "review")}</span>
+            {row.phone ? <span className="od-cell__sub">{row.phone}</span> : null}
+            <span className="od-mobile-meta">{ownerText(row)} · {row.pool ? "Pool" : pill.text}</span>
+          </div>
+          <CopyJobButton jobNo={row.job_pending ? null : row.job_no} />
+        </div>
       </td>
       <td>{ownerText(row)}</td>
       <td>
@@ -192,11 +197,6 @@ export function AttentionRow({ row, asOf, relativeNow, selected, onSelect }: { r
       </td>
       <td title={row.move_date ?? undefined}>{moveDateText(row.move_date, relativeNow)}</td>
       <td title={absoluteTime(row.last_interaction_at)}>{interactionText(row.last_interaction_at, relativeNow)}</td>
-      <td>
-        <div className="od-row-actions">
-          <CopyJobButton jobNo={row.job_pending ? null : row.job_no} />
-        </div>
-      </td>
     </tr>
   );
 }
@@ -553,25 +553,24 @@ export function TeamView({ viewer, capabilities }: { viewer: DeskViewer; capabil
                       <th scope="col">Next action</th>
                       <th scope="col">{c.attention.columns.move}</th>
                       <th scope="col">{c.attention.columns.last}</th>
-                      <th scope="col"><span className="od-sr-only">{c.attention.columns.action}</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     {Boolean(attentionError) && !attentionRows?.length ? (
                       <tr>
-                        <td colSpan={7} className="od-empty">{t.unavailable}</td>
+                        <td colSpan={6} className="od-empty">{t.unavailable}</td>
                       </tr>
                     ) : attentionRows === null ? (
                       [0, 1, 2].map((index) => (
                         <tr key={index}>
-                          <td colSpan={7}>
+                          <td colSpan={6}>
                             <SkeletonLine />
                           </td>
                         </tr>
                       ))
                     ) : attentionRows.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="od-empty">
+                        <td colSpan={6} className="od-empty">
                           {c.attention.empty}
                         </td>
                       </tr>

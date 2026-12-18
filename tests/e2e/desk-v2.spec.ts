@@ -322,3 +322,45 @@ test("Rep reschedules and cancels the current callback with separate intent keys
   expect(keys.has("")).toBe(false);
   expect(keys.size).toBe(2);
 });
+
+test("Copy job # stays readable and copies the exact row or card without changing selection", async ({ page }) => {
+  // Capture writes in memory so the test never replaces the operator's clipboard.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (text: string) => { document.documentElement.dataset.copied = text; } },
+    });
+  });
+  for (const [role, view, width] of [
+    ["owner", "team", 320], ["manager", "my", 1024], ["rep", "my", 390], ["rep", "activity", 320],
+  ] as const) {
+    await signIn(page, role);
+    await page.setViewportSize({ width, height: 760 });
+    await page.goto("/outreach-desk?view=" + view);
+    await page.addStyleTag({ content: "nextjs-portal { display:none!important }" });
+    if (width > 920) await expect(page.locator(".od-panel-scroll .od-lead__job")).toBeVisible();
+    const row = page.locator(rows).filter({ has: page.locator('[data-copy="job"]:enabled') }).nth(1);
+    await expect(row).toBeVisible();
+    const number = (await row.locator(".od-job").innerText()).split(" · ")[0]!;
+    const check = async (scope: Locator) => {
+      const button = scope.getByRole("button", { name: "Copy job # " + number, exact: true });
+      await expect(button).toBeEnabled();
+      await expect(button.locator("span")).toHaveText("Copy job #");
+      expect(await button.locator("span").evaluate(el => el.clientWidth > 35 && getComputedStyle(el).clipPath === "none")).toBe(true);
+      await button.scrollIntoViewIfNeeded();
+      await expect(button).toBeInViewport();
+      const url = page.url();
+      await page.evaluate(() => { delete document.documentElement.dataset.copied; });
+      await button.click();
+      await expect(button).toHaveText("Copied");
+      await expect(page.locator("html")).toHaveAttribute("data-copied", number);
+      expect(page.url()).toBe(url);
+    };
+    await check(row);
+    await row.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(panel + " .od-lead__job")).toHaveText(number);
+    await check(page.locator(panel));
+    await expect(page.getByText(/Open in Granot/)).toHaveCount(0);
+    await page.context().clearCookies();
+  }
+});

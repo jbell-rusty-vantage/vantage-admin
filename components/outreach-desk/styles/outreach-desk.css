@@ -2753,7 +2753,6 @@
 .od-root .od-card.od-flash { animation: od-flash-card 1200ms ease-out; }
 .od-root .od-flash .od-track__fill--done { animation: od-goal-met 700ms ease-out; }
 
-.od-row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .od-granot-link--compact .od-button { white-space: nowrap; min-height: 32px; padding: 6px 10px; font-size: 12px; }
 .od-granot-link--compact .od-lead__error { max-width: 220px; white-space: normal; }
 
@@ -3050,7 +3049,7 @@ html:has(.od-route), body:has(.od-route) {
   box-shadow: none;
 }
 .od-sort .od-direction { font-size: 20px; }
-.od-root .od-copy span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; }
+.od-root .od-copy[data-copy=phone] span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; }
 .od-root .od-copy:hover, .od-panel-tools button:enabled:hover, .od-root .od-sort button:hover { background: var(--od-blue-50); color: var(--od-blue); }
 .od-root .od-tabs { display: flex; align-items: center; gap: clamp(8px, 1.8vw, 26px); border-bottom: 1px solid var(--od-border); flex-wrap: wrap; }
 .od-root .od-tab {
@@ -3154,7 +3153,6 @@ html:has(.od-route), body:has(.od-route) {
 .od-root .od-workspace__main:focus-visible, .od-panel-scroll:focus-visible { outline: 2px solid #137c70; outline-offset: -2px; }
 .od-workspace__main .od-card__head { justify-content: space-between; padding: 14px 18px; }
 .od-root .od-workspace__main .od-table { min-width: 0; width: 100%; table-layout: fixed; }
-.od-root .od-table--queue :is(th, td):last-child { width: 54px; }
 .od-root .od-table--queue :is(th, td):nth-child(3) { width: 23%; }
 .od-root .od-table--queue .od-job { color: var(--od-muted); font-size: 12px; }
 .od-root .od-issue { display: inline-flex; align-items: center; gap: 4px; border-radius: 7px; padding: 4px 8px; font-size: 12px; font-weight: 600; white-space: normal; }
@@ -3232,7 +3230,7 @@ footer.od-panel-tools { border-top: 1px solid var(--od-divider); }
 .od-panel-scroll { flex: 1; }
 .od-panel-scroll .od-lead { max-width: 900px; margin: auto; padding-top: 5px; }
 .od-panel-scroll .od-lead__name { font-size: 21px; font-weight: 700; }
-.od-contact { flex-wrap: wrap; gap: 2px; }
+.od-contact { flex-wrap: wrap; gap: 5px 10px; }
 .od-contact .od-lead__job, .od-contact .od-lead__phone { font-size: 14px; line-height: 1.5; font-weight: 600; }
 .od-root .od-lead__row { flex-wrap: wrap; }
 .od-root .od-lead__row :is(select,input) { flex: 1 1 135px; width: auto; min-width: 0; }
@@ -3258,7 +3256,6 @@ footer.od-panel-tools { border-top: 1px solid var(--od-divider); }
 @container (max-width: 540px) {
   .od-table--queue :is(th,td):nth-child(3), .od-table--queue .od-extra, .od-sort > svg { display: none; }
   .od-root .od-workspace__main .od-table :is(th,td) { padding: 10px 6px; }
-  .od-root .od-table--queue :is(th,td):last-child { width: 46px; }
   .od-root .od-workspace__main .od-card__head { padding: 10px; }
   .od-root .od-workspace__main .od-card__title { font-size: 15px; }
 }
@@ -3321,7 +3318,6 @@ footer.od-panel-tools { border-top: 1px solid var(--od-divider); }
 .od-root .od-strip .od-summary { border-radius: 0; }
 .od-panel-scroll .od-facts:not([hidden]) { display: block; padding: 0; background: none; }
 .od-panel-scroll .od-facts[hidden] { display: none; }
-.od-root .od-table--queue thead th:last-child { font-size: 0; }
 .od-root .od-settings { scroll-margin-block: 14px; }
 .od-root .od-settings__head { background: #f8fbfc; border-radius: 15px 15px 0 0; }
 .od-root .od-settings__body { min-width: 0; }
@@ -3384,7 +3380,6 @@ footer.od-panel-tools { border-top: 1px solid var(--od-divider); }
   .od-root .od-table--attention :is(td,th):is(:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(6)),
   .od-root .od-lc-table > thead th:nth-child(n+4), .od-root .od-lc-row > td:nth-child(n+4),
   .od-root .od-performance > .od-table-wrap > .od-table > :is(thead,tbody) > tr > :is(th,td):nth-child(5):not(:last-child) { display: none; }
-  .od-root .od-table--attention :is(td,th):nth-child(7) { width: 43px; }
   .od-mobile-meta { display: block; color: var(--od-muted); font-size: 12px; margin-top: 4px; }
   .od-root .od-table--attention .od-issue svg { display: none; }
   .od-root .od-performance > .od-table-wrap > .od-table > thead th:first-child { width: 43px; }
@@ -3397,4 +3392,46 @@ footer.od-panel-tools { border-top: 1px solid var(--od-divider); }
   .od-root .od-lc-feeds { width: 100%; table-layout: fixed; }
   .od-root .od-strip .od-summary { min-height: auto; }
   .od-root .od-table--goals :is(td,th):nth-child(5) { font-size: 12px; }
+}
+
+/* The job action always has a visible label. Keep it with the number when a column narrows. */
+.od-lead-cell, .od-phone-copy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.od-lead-cell > div { flex: 1 1 126px; min-width: 0; }
+.od-root .od-copy[data-copy=job] {
+  display: inline-flex;
+  background: #e6f6f2;
+  border: 1px solid #acdcd2;
+  color: #075e50;
+  font-size: 12px;
+  font-weight: 700;
+  width: 111px;
+  max-width: 100%;
+  min-height: 33px;
+  padding: 5px 7px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow: visible;
+}
+.od-root .od-copy[data-copy=job] svg { flex: none; }
+.od-root .od-contact .od-copy[data-copy=job] { background: #087663; color: white; border-color: #087663; min-height: 36px; }
+.od-root .od-copy[data-copy=job]:enabled:hover { background: #075e50; color: white; }
+.od-root .od-copy[data-copy=job]:disabled { background: #f4f7fa; color: #637282; border-color: var(--od-border); }
+.od-root .od-copy[data-copy=job][data-result=failed] { background: #ffeded; color: #a52327; border-color: #f2b7bb; }
+.od-root .od-copy[data-copy=job]:focus-visible { outline: 2px solid #087663; outline-offset: 2px; }
+.od-root .od-table--queue th:first-child { width: 44%; }
+.od-root .od-table--attention th:first-child { width: 28%; }
+.od-root .od-table--activity th:first-child { width: 36%; }
+.od-root .od-table--activity .od-copy { margin-top: 5px; }
+@container (max-width: 540px) {
+  .od-root .od-table--queue th:first-child { width: 51%; }
+  .od-root .od-table--activity th:first-child { width: 43%; }
+  .od-root .od-table--activity th, .od-root .od-table--activity td { font-size: 12px; }
+}
+@media (max-width: 780px) {
+  .od-root .od-table--attention th:first-child { width: 52%; }
 }

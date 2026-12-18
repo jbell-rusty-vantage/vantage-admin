@@ -169,10 +169,15 @@ export function QueueRow({
       }}
     >
       <td>
-        <strong>{row.name}</strong>
-        <span className="od-cell__sub od-job">{jobLabel(row.job_no, row.subject_status !== "review")} · {moveDateText(row.move_date, relativeNow)}</span>
-        <span className="od-cell__sub od-extra" title={absoluteTime(row.received_at)}>{row.phone} · {leadAgeText(row, asOf)}</span>
-        {row.pool && <span className="od-cell__sub">{row.assigned_agent_name ? `Assigned to ${row.assigned_agent_name}` : "Unassigned"}</span>}
+        <div className="od-lead-cell">
+          <div>
+            <strong>{row.name}</strong>
+            <span className="od-cell__sub od-job">{jobLabel(row.job_no, row.subject_status !== "review")} · {moveDateText(row.move_date, relativeNow)}</span>
+            <span className="od-cell__sub od-extra" title={absoluteTime(row.received_at)}>{row.phone} · {leadAgeText(row, asOf)}</span>
+            {row.pool && <span className="od-cell__sub">{row.assigned_agent_name ? `Assigned to ${row.assigned_agent_name}` : "Unassigned"}</span>}
+          </div>
+          <CopyJobButton jobNo={row.job_pending ? null : row.job_no} />
+        </div>
       </td>
       <td>
         {row.pool ? <PoolStatus pool={row.pool} asOf={asOf} /> : <>
@@ -182,11 +187,6 @@ export function QueueRow({
         </>}
       </td>
       <td className="od-text-muted" title={absoluteTime(row.last_interaction_at)}>{interactionText(row.last_interaction_at, relativeNow)}</td>
-      <td>
-        <div className="od-row-actions">
-          <CopyJobButton jobNo={row.job_pending ? null : row.job_no} />
-        </div>
-      </td>
     </tr>
   );
 }
@@ -364,21 +364,20 @@ export function MyView({ viewer, capabilities }: { viewer: DeskViewer; capabilit
                         <th scope="col">Lead</th>
                         <th scope="col">Next action</th>
                         <th scope="col">Last contact</th>
-                        <th scope="col">{c.columns.copy}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {queue.query.isPending ? (
                         [0, 1, 2, 3].map((index) => (
                           <tr key={index}>
-                            <td colSpan={4}>
+                            <td colSpan={3}>
                               <SkeletonLine />
                             </td>
                           </tr>
                         ))
                       ) : rows.length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="od-empty">
+                          <td colSpan={3} className="od-empty">
                             {queueFailed ? t.unavailable : work === "needs_contact" && !q && !url.get("priority") && !move && !url.get("move_from") && !url.get("move_to") && !url.get("move_unknown") ? c.emptyNeeds : c.empty}
                           </td>
                         </tr>
