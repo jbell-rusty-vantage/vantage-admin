@@ -5,18 +5,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MoneyFallback, MoneyLive } from "../components/today/money-tab";
 import { PulseView, type PulseViewProps } from "../components/today/pulse-view";
-import { TeamSummaryView } from "../components/today/team-tab";
-import { TodayChrome, todaySubtitle } from "../components/today/today-page";
+import { pulseDelta } from "../components/today/pulse-model";
+import { InterimTab, TodayChrome, todaySubtitle, todayWindow } from "../components/today/today-page";
 import { LeadSpendCounts } from "../components/daily/lead-spend-panel";
 import { SECONDARY_SCORECARDS } from "../lib/insights/scorecards";
 import type { OverviewReportResponse } from "../lib/api/admin";
-import type { DailyOperationsSnapshot } from "../lib/api/dailyOperations";
-import type { DailyOperationsEventItem } from "../lib/api/dailyOperationsLive";
-import type { GranotLifecycleCaseListItem } from "../lib/api/granotLifecycle";
 import type { MoneySpendResponse } from "../lib/api/money";
 import type { SalesOutreachTeamDto } from "../lib/api/salesOutreach";
-import { emptySnapshot } from "./today-fixtures";
+import type { TodaySummary } from "../lib/api/todaySummary";
 
+// 2:41 PM New York, Monday Oct 5, 2026.
 const NOW = Date.parse("2026-10-05T18:41:00.000Z");
 
 test("server-owned bad-call counts are visible separately from billable leads and free duplicates", () => {
@@ -28,242 +26,6 @@ test("server-owned bad-call counts are visible separately from billable leads an
   assert.equal(badCalls?.label, "Bad Call Leads");
   assert.equal(badCalls?.definitionKey, "bad_calls");
   assert.match(badCalls?.fallback ?? "", /classified as bad by the server/);
-});
-
-const snapshot: DailyOperationsSnapshot = {
-  ...emptySnapshot,
-  metrics: {
-    ...emptySnapshot.metrics,
-    leads: { today: 41, yesterday: 50, yesterday_by_now: 36, form: 29, call: 12, duplicate_form: 0, duplicate_call: 0 },
-    bookings: { today: 4, yesterday: 3, yesterday_by_now: 2 },
-    cancellations: { today: 0, yesterday: 1, yesterday_by_now: 0 },
-    texts: { ...emptySnapshot.metrics.texts, today: 38, held_now: 2 },
-    intakes: { opened_today: 3, still_open: 3 },
-    exceptions: { zip_missing: 1, crm_failed: 1, dead_letter: 0, adoption_conflict: 0 },
-  },
-  companies: [{ source_company: "top10", form: 14, call: 0, total: 14, yesterday_total: 11 }],
-};
-
-const intake: GranotLifecycleCaseListItem = {
-  case_id: "case-1",
-  kind: "booking",
-  state: "open",
-  mode: "create_missing_booking",
-  sequence_number: 1,
-  normalized_job_no: "5562365",
-  job_no: "5562365",
-  source: { id: "s", label: "Synthetic" },
-  customer_label: "Steve D.",
-  latest_action: "booked",
-  evidence_count: 1,
-  case_revision: 1,
-  evidence_revision: 1,
-  deterministic_booking: { present: false },
-  opened_at: "2026-10-05T16:00:00.000Z",
-  last_evidence_at: "2026-10-05T17:41:00.000Z",
-};
-
-const bookingEvent = {
-  event_id: "ev-1",
-  day: "2026-10-05",
-  occurred_at: "2026-10-05T18:40:00.000Z",
-  lane: "booking",
-  kind: "booking.created",
-  title: "Booking written",
-  source_company: null,
-  ingestion_origin: null,
-  lead_kind: null,
-  job_no: null,
-  entity_type: null,
-  entity_id: null,
-  parent_receipt_id: null,
-  links: { booking_id: "b1" },
-  card: { customer_name: "Pat Q." },
-  metric_touches: [],
-} as DailyOperationsEventItem;
-
-const metric = (value: number | null) => ({ value, unknown_reason: null });
-const team = {
-  as_of: "2026-10-05T18:41:00.000Z",
-  business_day: "2026-10-05",
-  is_today: true,
-  goal_metrics_enabled: true,
-  goals: {
-    count_scope: "all_outbound",
-    count_scope_label: "Outbound calls",
-    outbound_calls: { actual: 172, goal: 200, progress: 0.86, incomplete: false, pending_agent_ids: [], unknown_reason: null },
-    reps_at_goal: { count: 1, of: 2, pending: 0 },
-    other_outbound_total: 0,
-    roster_size: 2,
-  },
-  goals_unknown_reason: null,
-  daily_call_goals: [
-    { agent_id: "a1", agent_name: "Alex Rivera", goal_state: "goal", goal: 100, goal_label: "100", actual_confirmed: 64, progress: 0.64, goal_reached: false, remaining: 36, overdue_leads: metric(8) },
-    { agent_id: "a2", agent_name: "Jamie Cole", goal_state: "goal", goal: 100, goal_label: "100", actual_confirmed: 108, progress: 1, goal_reached: true, remaining: 0, overdue_leads: metric(0) },
-    { agent_id: "a3", agent_name: "Sam Off", goal_state: "no_goal", goal: 0, goal_label: "No goal today", actual_confirmed: null, progress: null, goal_reached: null, remaining: null, overdue_leads: metric(null) },
-  ],
-  distinct_overdue_leads: metric(8),
-  quoted_overdue_leads: metric(2),
-  unassigned: { count: 5, overdue: metric(1) },
-  leads_needing_attention: { rows: [], limit: 10, unknown_reason: null },
-  cadence_exposure: null,
-  readiness: null,
-} as unknown as SalesOutreachTeamDto;
-
-function withQuery(node: ReturnType<typeof createElement>): string {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return renderToStaticMarkup(createElement(QueryClientProvider, { client: queryClient }, node));
-}
-
-function pulse(props: Partial<PulseViewProps> = {}): string {
-  return withQuery(
-    createElement(PulseView, {
-      role: "owner",
-      snapshot,
-      events: [bookingEvent],
-      team,
-      intakes: { items: [intake], hasMore: false },
-      nowMs: NOW,
-      ...props,
-    }),
-  );
-}
-
-test("Pulse: three Needs attention rows with counts, reasons and links", () => {
-  const markup = pulse();
-  assert.match(markup, /Needs attention/);
-  assert.match(markup, /3 bookings to finish/);
-  assert.match(markup, /5562365/);
-  assert.match(markup, /Steve D\./);
-  assert.match(markup, /1h/);
-  assert.match(markup, /href="\/intakes"[^>]*>.*?<b>3 bookings to finish<\/b>/);
-  assert.match(markup, /5 unassigned leads/);
-  assert.match(markup, /5 unassigned · 1 overdue/);
-  assert.match(markup, /href="\/outreach-desk\?view=team&amp;unassigned=true"[^>]*>.*?<b>5 unassigned leads<\/b>/);
-  assert.match(markup, /2 exceptions/);
-  assert.match(markup, /zip missing, CRM failed/);
-  assert.match(markup, /href="\/\?tab=operations&amp;lane=exception"[^>]*>.*?<b>2 exceptions<\/b>/);
-  // Waiting work is amber; a clear row is not.
-  assert.match(markup, /crm-attn__tile--urgent/);
-  assert.doesNotMatch(markup, /waiting-granot/);
-});
-
-test("Pulse: the chart follows the chosen metric and says when the hourly breakdown is missing", () => {
-  const missing = pulse();
-  assert.match(missing, /data-chart-metric="leads"/);
-  assert.match(missing, /Lead volume/);
-  assert.match(missing, /41 today\. The hourly breakdown is not in this read yet\./);
-  assert.match(missing, /aria-pressed="true"[^>]*><span class="crm-metrics__label">Leads</);
-
-  const hourly = {
-    today: [
-      { hour: 9, leads: 20, bookings: 1, cancellations: 0, webhooks: 0, messages: 10 },
-      { hour: 11, leads: 21, bookings: 3, cancellations: 0, webhooks: 0, messages: 28 },
-    ],
-    yesterday: [
-      { hour: 9, leads: 30, bookings: 2, cancellations: 1, webhooks: 0, messages: 12 },
-      { hour: 16, leads: 6, bookings: 1, cancellations: 0, webhooks: 0, messages: 4 },
-    ],
-  };
-  const charted = pulse({ snapshot: { ...snapshot, hourly }, chartMetric: "bookings" });
-  assert.match(charted, /data-chart-metric="bookings"/);
-  assert.doesNotMatch(charted, /hourly breakdown is not in this read/);
-  // Through 2 PM New York: 4 Bookings today against 2 yesterday at the same hour.
-  assert.match(charted, /aria-label="Bookings through 2 PM: today 4, yesterday 2 at the same hour\."/);
-});
-
-test("Pulse: five tiles with trend, captions and the Spend placeholder", () => {
-  const markup = pulse();
-  for (const id of ["tile-leads", "tile-bookings", "tile-cancellations", "tile-texts", "tile-spend"]) {
-    assert.match(markup, new RegExp(`data-testid="${id}"`));
-  }
-  assert.match(markup, /form 29 · call 12/);
-  assert.match(markup, /\+14%/); // 41 vs 36
-  assert.match(markup, /2 held/);
-  assert.match(markup, /Spend today/);
-  assert.match(markup, /Open the Money tab/);
-  assert.match(markup, /href="\/\?tab=money"/);
-  assert.match(markup, /href="\/\?tab=operations&amp;lane=lead"/);
-  assert.match(markup, /href="\/\?tab=operations&amp;lane=booking"/);
-  assert.match(markup, /href="\/\?tab=operations&amp;lane=cancellation"/);
-  assert.match(markup, /href="\/\?tab=operations&amp;lane=text"/);
-});
-
-test("Pulse: highlights, reps today and by source company", () => {
-  const markup = pulse();
-  assert.match(markup, /Highlights/);
-  assert.match(markup, /data-kind="booking\.created"/);
-  assert.match(markup, /crm-pill--gold/);
-  assert.match(markup, /See everything → Operations/);
-  assert.match(markup, /Reps today/);
-  assert.match(markup, /Alex Rivera/);
-  assert.match(markup, /64 \/ 100/);
-  assert.match(markup, /108 \/ 100/);
-  assert.match(markup, /No goal today/);
-  assert.match(markup, /Open the desk →/);
-  assert.match(markup, /href="\/outreach-desk\?view=team"/);
-  assert.match(markup, /By source company \(today\)/);
-  assert.match(markup, /live lead cost/);
-});
-
-test("Pulse: a pending unassigned count says Pending, a failed team read says so in words", () => {
-  const pending = pulse({ team: { ...team, unassigned: { count: null, overdue: metric(null) } } as SalesOutreachTeamDto });
-  assert.match(pending, /Pending/);
-  const failed = pulse({ team: undefined, teamError: new Error("Request failed (503).") });
-  assert.match(failed, /Rep goals could not load/);
-  assert.match(failed, /Request failed \(503\)/);
-  assert.match(failed, /The Outreach Desk count could not load/);
-});
-
-test("Pulse: nothing renders for a non-owner role", () => {
-  assert.equal(pulse({ role: "manager" }), "");
-  assert.equal(pulse({ role: "admin" }), "");
-});
-
-test("Pulse: loading shows skeletons, a failed snapshot is said in words", () => {
-  const loading = pulse({ snapshot: null, events: null, team: undefined, intakes: { items: [], hasMore: false, loading: true } });
-  assert.match(loading, /crm-skeleton/);
-  const failed = pulse({ snapshot: null, snapshotError: new Error("Request failed (500).") });
-  assert.match(failed, /Today&#x27;s numbers could not load/);
-});
-
-test("Today chrome: owner gets four tabs, manager none (Operations only), subtitle is New York time", () => {
-  const owner = renderToStaticMarkup(createElement(TodayChrome, { role: "owner", tab: "pulse", nowMs: NOW }));
-  for (const label of ["Pulse", "Operations", "Team", "Money"]) assert.match(owner, new RegExp(`>${label}<`));
-  assert.match(owner, /Today/);
-  assert.match(owner, /Monday, Oct 5 · 2:41 PM New York/);
-  assert.match(owner, /href="\/\?tab=money"/);
-  const manager = renderToStaticMarkup(createElement(TodayChrome, { role: "manager", tab: "operations", nowMs: NOW }));
-  assert.doesNotMatch(manager, /role="tablist"/);
-  assert.doesNotMatch(manager, />Money</);
-  const admin = renderToStaticMarkup(createElement(TodayChrome, { role: "admin", tab: "pulse", nowMs: NOW }));
-  assert.doesNotMatch(admin, /role="tablist"/);
-  assert.equal(todaySubtitle(undefined), "New York");
-});
-
-test("Team tab: four cards, goals table with View queue links, nothing that acts", () => {
-  const markup = withQuery(createElement(TeamSummaryView, { team }));
-  assert.match(markup, /Outbound calls/);
-  assert.match(markup, /172 \/ 200/);
-  assert.match(markup, /Reps at goal/);
-  assert.match(markup, /1 \/ 2/);
-  assert.match(markup, /Overdue leads/);
-  assert.match(markup, /Quoted leads with gaps/);
-  assert.match(markup, /Daily call goals/);
-  assert.match(markup, /href="\/outreach-desk\?view=my&amp;agent=a1"/);
-  assert.match(markup, /8 overdue/);
-  assert.match(markup, /Leads needing attention/);
-  assert.match(markup, /No Leads need attention/);
-  assert.match(markup, /See all in the desk/);
-  assert.doesNotMatch(markup, /<button/);
-});
-
-test("Team tab: goals switched off and a failed read are said in words", () => {
-  const off = withQuery(createElement(TeamSummaryView, { team: { ...team, goal_metrics_enabled: false, goals: null } as SalesOutreachTeamDto }));
-  assert.match(off, /Goal tracking is switched off in Settings/);
-  const failed = withQuery(createElement(TeamSummaryView, { team: undefined, error: new Error("Request failed (503).") }));
-  assert.match(failed, /Team goals and Lead counts could not load/);
-  assert.match(failed, /Unavailable/);
 });
 
 const overview = {
@@ -322,50 +84,163 @@ test("Money live: header cards, source table with missing rate, rep table with m
   assert.match(markup, /Missing is not zero/);
 });
 
-const goalEvent = {
-  event_id: "goal-1",
+
+function withQuery(node: ReturnType<typeof createElement>): string {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return renderToStaticMarkup(createElement(QueryClientProvider, { client: queryClient }, node));
+}
+
+const metric = (value: number | null) => ({ value, unknown_reason: null });
+type GoalRow = NonNullable<SalesOutreachTeamDto["daily_call_goals"]>[number];
+function rep(agent_id: string, agent_name: string, over: Partial<GoalRow> = {}): GoalRow {
+  return {
+    agent_id, agent_name, goal_state: "goal", goal: 100, goal_label: null, actual_confirmed: 50, goal_reached: false, progress: 0.5,
+    goal_provenance: { source: "configuration", basis: "work_schedule", configuration_version: null, roster_version: null, scheduled_working_day: true },
+    ...over,
+  } as unknown as GoalRow;
+}
+function team(day: string, rows: GoalRow[], goals: { atGoal?: [number, number, number]; calls?: [number | null, number] } = {}): SalesOutreachTeamDto {
+  return {
+    business_day: day, is_today: true, goal_metrics_enabled: true,
+    goals: {
+      outbound_calls: { actual: goals.calls?.[0] ?? null, goal: goals.calls?.[1] ?? 0, progress: null, incomplete: false, pending_agent_ids: [], unknown_reason: null },
+      reps_at_goal: { count: goals.atGoal?.[0] ?? 0, of: goals.atGoal?.[1] ?? 0, pending: goals.atGoal?.[2] ?? 0 },
+    },
+    daily_call_goals: rows,
+    distinct_overdue_leads: metric(4),
+    unassigned: { count: 6, overdue: metric(1) },
+  } as unknown as SalesOutreachTeamDto;
+}
+
+const pair = (today: number, yesterday: number | null) => ({ today, yesterday_same_time: yesterday });
+const summary: TodaySummary = {
+  as_of: "2026-10-05T18:41:00.000Z",
+  time_zone: "America/New_York",
   day: "2026-10-05",
-  occurred_at: "2026-10-05T18:30:00.000Z",
-  lane: "outreach",
-  kind: "outreach.rep_goal_met",
-  title: "Rep goal reached",
-  source_company: null,
-  ingestion_origin: null,
-  lead_kind: null,
-  job_no: null,
-  entity_type: null,
-  entity_id: null,
-  parent_receipt_id: null,
-  links: {},
-  card: { agent_id: "a2", agent_name: "Jamie Cole", actual: 108, goal: 100, reached_at: "2026-10-05T18:29:00.000Z", rank: 1 },
-  metric_touches: [],
-} as unknown as DailyOperationsEventItem;
+  comparison_as_of: "2026-10-04T18:41:00.000Z",
+  observed_at: "2026-10-05T18:41:00.000Z",
+  totals: { status: "ok", leads: pair(148, 124), bookings: pair(12, 9), cancellations: pair(2, 3), texts: pair(0, 0) },
+  spend: { status: "ok", today_cents: 176_400, yesterday_same_time_cents: 157_500, unpriced_today: 2, unmapped_today: 0 },
+  sources: { status: "ok", rows: [
+    { key: "top10_leads", label: "10Best", leads: 36, booked: 3, spend_cents: 54_000, unpriced: 0, unmapped: 0 },
+    { key: "vantage_movers", label: "Vantage Movers", leads: 28, booked: 2, spend_cents: 0, unpriced: 0, unmapped: 0 },
+    { key: "unknown", label: "Unknown source", leads: 2, booked: 0, spend_cents: 0, unpriced: 2, unmapped: 0 },
+    { key: "no_lead", label: "No lead (booked directly)", leads: 0, booked: 1, spend_cents: 0, unpriced: 0, unmapped: 0 },
+  ] },
+  rep_bookings: { status: "ok", rows: [{ agent_id: "a1", agent_name: "Maya Torres", bookings: 5 }] },
+  callbacks_due: { status: "ok", count: 9 },
+};
 
-const rowEvent = { ...bookingEvent, event_id: "lead-1", kind: "form_lead.created", lane: "lead", title: "Form Lead created", occurred_at: "2026-10-05T18:40:30.000Z" } as DailyOperationsEventItem;
+const teamToday = team("2026-10-05", [
+  rep("a1", "Maya Torres", { actual_confirmed: 106, goal_reached: true }),
+  rep("a2", "Eli Brooks", { actual_confirmed: 88 }),
+  rep("a3", "Ava Off", { goal_state: "no_goal_today", goal: null, actual_confirmed: 0, goal_provenance: { source: "configuration", basis: "not_scheduled", configuration_version: null, roster_version: null, scheduled_working_day: false } } as Partial<GoalRow>),
+  rep("a4", "Noel Goal", { goal_state: "no_goal_today", goal: null, goal_provenance: { source: "configuration", basis: "default_goal", configuration_version: null, roster_version: null, scheduled_working_day: true } } as Partial<GoalRow>),
+  rep("a5", "Una Known", { actual_confirmed: null }),
+], { calls: [338, 400] });
+const teamYesterday = team("2026-10-04", [rep("a1", "Maya Torres", { actual_confirmed: 114, goal_reached: true }), rep("a2", "Eli Brooks", { actual_confirmed: 104, goal_reached: true })], { atGoal: [3, 4, 0] });
 
-test("Pulse highlights: tier A and goals only, a goal first with its numbers and the queue link", () => {
-  const markup = pulse({ events: [bookingEvent, rowEvent, goalEvent] });
-  assert.match(markup, /data-kind="outreach\.rep_goal_met"/);
-  assert.match(markup, /Jamie Cole hit today&#x27;s call goal/);
-  assert.match(markup, /108 \/ 100 calls/);
-  assert.match(markup, /1st rep at goal today/);
-  assert.match(markup, /href="\/outreach-desk\?view=my&amp;agent=a2"[^>]*>View queue</);
-  assert.doesNotMatch(markup, /data-kind="form_lead\.created"/, "a plain Lead is a row on Operations, not a highlight");
-  assert.ok(markup.indexOf('data-kind="outreach.rep_goal_met"') < markup.indexOf('data-kind="booking.created"'), "the goal is pinned first");
-  assert.match(markup, /See everything → Operations/);
+function pulse(props: Partial<PulseViewProps> = {}): string {
+  return withQuery(createElement(PulseView, { summary, toFinish: 3, teamToday, teamYesterday, ...props }));
+}
+
+const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+
+test("Pulse totals: values, comparisons and tones by direction; spend is neutral; to-finish has no comparison", () => {
+  const markup = pulse();
+  const rows: Array<[string, RegExp, string | null]> = [
+    ["leads", /Leads 148 \+19%/, "good"],
+    ["bookings", /Bookings 12 \+33%/, "good"],
+    ["cancellations", /Cancels 2 −33%/, "good"],
+    ["texts", /Texts 0 —/, "flat"],
+    ["spend", /Spend today \$1,764 \+12% 2 unpriced leads/, "flat"],
+    ["toFinish", /Bookings to finish 3$/, null],
+  ];
+  for (const [key, pattern, tone] of rows) {
+    const tile = markup.match(new RegExp(`data-tile="${key}"[\\s\\S]*?(?=data-tile=|</section>)`))?.[0] ?? "";
+    assert.match(text(`<x ${tile}`).trim() + (key === "toFinish" ? "" : ""), pattern, key);
+    if (tone) assert.match(tile, new RegExp(`tp-delta--${tone}`), `${key} tone`);
+    else assert.doesNotMatch(tile, /tp-delta/, `${key} has no comparison`);
+  }
+  assert.match(markup, /href="\/intakes"/);
 });
 
-test("Pulse: the rep who reached the goal is marked on Reps today", () => {
-  const markup = pulse({ events: [goalEvent] });
-  assert.match(markup, /Goal reached 2:29 PM/);
-  assert.equal((markup.match(/Goal reached 2:29 PM/g) ?? []).length, 1);
-  assert.doesNotMatch(pulse({ events: [bookingEvent] }), /Goal reached/);
+test("comparison chip: missing history, a zero baseline, no change, and the direction that is good", () => {
+  const cases: Array<[number | null, number | null, "more_is_good" | "less_is_good" | "neutral", string | null, string | null]> = [
+    [5, null, "more_is_good", "Unavailable", "flat"],
+    [5, 0, "more_is_good", "New", "good"],
+    [2, 0, "less_is_good", "New", "bad"],
+    [0, 0, "more_is_good", "—", "flat"],
+    [10, 10, "more_is_good", "0%", "flat"],
+    [8, 10, "more_is_good", "−20%", "bad"],
+    [8, 10, "less_is_good", "−20%", "good"],
+    [12, 10, "neutral", "+20%", "flat"],
+    [null, 10, "more_is_good", null, null],
+  ];
+  for (const [today, yesterday, polarity, label, tone] of cases) {
+    const chip = pulseDelta(today, yesterday, polarity);
+    assert.equal(chip?.label ?? null, label, `${today} vs ${yesterday} ${polarity}`);
+    assert.equal(chip?.tone ?? null, tone, `${today} vs ${yesterday} ${polarity} tone`);
+  }
 });
 
-test("Team tab: the goal mark sits on the rep's row", () => {
-  const marks = new Map([["a2", "2026-10-05T18:29:00.000Z"]]);
-  const markup = withQuery(createElement(TeamSummaryView, { team, goalReachedAt: marks }));
-  assert.match(markup, /Goal reached 2:29 PM/);
-  assert.match(markup, /crm-pill--gold/);
-  assert.doesNotMatch(withQuery(createElement(TeamSummaryView, { team })), /Goal reached d/);
+test("Pulse states: loading, a failed summary, an unavailable section and a failed to-finish read never become numbers", () => {
+  const cases: Array<{ name: string; props: Partial<PulseViewProps>; expect: RegExp[]; reject?: RegExp[] }> = [
+    { name: "loading", props: { summary: undefined, toFinish: undefined, teamToday: undefined, teamYesterday: undefined }, expect: [/Leads …/, /Bookings to finish …/, /Unassigned/] },
+    { name: "summary failed", props: { summary: undefined, summaryError: new Error("Today's summary could not load (503).") }, expect: [/Leads Unavailable/, /Spend today Unavailable/, /Source companies could not load/, /Callbacks due/], reject: [/\$1,764/] },
+    { name: "totals unavailable", props: { summary: { ...summary, totals: { status: "unavailable", leads: null, bookings: null, cancellations: null, texts: null } } }, expect: [/Leads Unavailable/, /Spend today \$1,764/] },
+    { name: "no history yesterday", props: { summary: { ...summary, totals: { ...summary.totals, leads: pair(148, null) } } }, expect: [/Leads 148 Unavailable/] },
+    { name: "to finish failed", props: { toFinish: undefined, toFinishError: new Error("x") }, expect: [/Bookings to finish Unavailable/] },
+    { name: "callbacks unavailable", props: { summary: { ...summary, callbacks_due: { status: "unavailable", count: null } } }, expect: [/Unavailable Callbacks due/] },
+  ];
+  for (const { name, props, expect, reject = [] } of cases) {
+    const markup = text(pulse(props));
+    for (const pattern of expect) assert.match(markup, pattern, name);
+    for (const pattern of reject) assert.doesNotMatch(markup, pattern, name);
+  }
+});
+
+test("Pulse Desk row, Sales reps and Source companies: goal marks, off / no goal / unknown, booked, buckets, free vs unpriced", () => {
+  const markup = pulse();
+  const plain = text(markup);
+  assert.match(plain, /Outreach Desk 6 Unassigned 4 Overdue 9 Callbacks due Open Desk/);
+  const row = (id: string) => text(markup.match(new RegExp(`data-agent="${id}"[\\s\\S]*?</tr>`))?.[0] ?? "");
+  assert.match(row("a1"), /Maya Torres 114 \/ 100 106 \/ 100 5/);
+  assert.equal((markup.match(new RegExp(`data-agent="a1"[\\s\\S]*?</tr>`))?.[0].match(/tp-yes/g) ?? []).length, 2, "both days met");
+  assert.match(row("a2"), /Eli Brooks 104 \/ 100 88 \/ 100 0/);
+  assert.match(row("a3"), /Ava Off — Off 0/);
+  assert.match(row("a4"), /Noel Goal — No goal 0/);
+  assert.match(row("a5"), /Una Known — Unknown 0/);
+  assert.match(plain, /Yesterday 3 of 4 hit goal/);
+  assert.match(plain, /Today 338 \/ 400 calls/);
+  assert.match(markup, /id="sales-reps"/);
+
+  const source = (key: string) => text(markup.match(new RegExp(`data-source="${key}"[\\s\\S]*?</tr>`))?.[0] ?? "");
+  assert.match(source("top10_leads"), /36 3 \$540$/);
+  assert.match(source("vantage_movers"), /28 2 \$0$/, "free reads $0 with no unpriced note");
+  assert.match(source("unknown"), /Unknown source 2 0 \$0 2 unpriced/);
+  assert.match(source("no_lead"), /No lead \(booked directly\) 0 1 \$0/);
+  assert.doesNotMatch(plain, /trend|chart/i);
+
+  const withUnknown = pulse({ summary: { ...summary, rep_bookings: { status: "ok", rows: [...summary.rep_bookings.rows, { agent_id: "unknown", agent_name: "Unknown rep", bookings: 1 }, { agent_id: "a9", agent_name: "Off Roster", bookings: 2 }] } } });
+  assert.match(text(withUnknown.match(/data-agent="unknown"[\s\S]*?<\/tr>/)?.[0] ?? ""), /Unknown rep — — 1/, "a booking with no identified rep keeps its own row");
+  assert.match(text(withUnknown.match(/data-agent="a9"[\s\S]*?<\/tr>/)?.[0] ?? ""), /Off Roster — — 2/, "a rep on neither roster who booked today is listed");
+
+  const unavailableBookings = text(pulse({ summary: { ...summary, rep_bookings: { status: "unavailable", rows: [] } } }));
+  assert.match(unavailableBookings, /Maya Torres 114 \/ 100 106 \/ 100 —/);
+});
+
+test("Today chrome: Owner tabs and each tab's window; Manager gets no strip; New York clock", () => {
+  const owner = renderToStaticMarkup(createElement(TodayChrome, { role: "owner", tab: "pulse", nowMs: NOW, windowText: todayWindow("pulse", NOW) }));
+  assert.match(owner, /Pulse[\s\S]*Finance[\s\S]*Systems[\s\S]*Websites/);
+  assert.doesNotMatch(owner, />Operations</);
+  assert.match(owner, /Compared with yesterday at 2:41 PM/);
+  assert.equal(todaySubtitle(NOW), "Monday, Oct 5 · 2:41 PM ET");
+  assert.equal(todaySubtitle(undefined), "New York");
+  assert.equal(todayWindow("systems", NOW), "System status · 2:41 PM");
+  assert.equal(todayWindow("websites", NOW), "Today through 2:41 PM");
+  assert.equal(todayWindow("finance", NOW), null);
+  const manager = renderToStaticMarkup(createElement(TodayChrome, { role: "manager", tab: "operations", nowMs: NOW }));
+  assert.doesNotMatch(manager, /role="tablist"/);
+  assert.match(renderToStaticMarkup(createElement(InterimTab, { tab: "systems" })), /href="\/systems"/);
 });

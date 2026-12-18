@@ -176,6 +176,8 @@ export function canProxyVantagePath(input: {
   ) {
     return false;
   }
+  // Owner Today (T1–T4): Pulse totals, Finance, Systems and Websites summaries are the Owner's; the server refuses too.
+  if (path === "/api/v1/admin/today" || path.startsWith("/api/v1/admin/today/")) return false;
   // Systems (doc 11b) is the Owner's; the server refuses any other actor too.
   if (path === "/api/v1/admin/systems" || path.startsWith("/api/v1/admin/systems/")) return false;
   if (

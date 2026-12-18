@@ -1,0 +1,472 @@
+/*
+ * Owner Today (approved second revision, December 17, 2026; Today T1 Pulse). Sizes follow
+ * outputs/admin-design-review/today-source/style.css. Layout steps follow the content width (container queries on
+ * `.tp-root`), because the dashboard shell's sidebar and rail change the space the page gets.
+ */
+.tp-root {
+  container-type: inline-size;
+  --tp-teal: #04756f;
+  --tp-sea: #ebfaf8;
+}
+
+.tp-header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 15px;
+}
+.tp-clock {
+  color: var(--crm-muted);
+  font-weight: 500;
+  font-size: 13px;
+}
+.tp-tabs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 15px;
+  border-bottom: 1px solid var(--crm-border);
+}
+.tp-tabs .crm-tabs {
+  border-bottom: 0;
+}
+.tp-window {
+  color: var(--crm-muted);
+  font-size: 12.5px;
+  padding-bottom: 12px;
+  white-space: nowrap;
+}
+
+.tp-page {
+  display: grid;
+  gap: 20px;
+  margin-top: 23px;
+}
+.tp-card {
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-r-card);
+  background: var(--crm-card);
+  box-shadow: var(--crm-shadow-card);
+  min-width: 0;
+}
+
+/* Six totals */
+.tp-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 22px 0;
+  overflow: hidden;
+}
+.tp-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 1px clamp(12px, 1.5vw, 26px);
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.tp-tile + .tp-tile {
+  border-left: 1px solid var(--crm-border);
+}
+a.tp-tile:hover .tp-label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tp-label {
+  color: var(--crm-muted);
+  font-weight: 520;
+  font-size: 13px;
+}
+.tp-value {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.tp-value strong {
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+  font-weight: 700;
+  color: var(--crm-ink);
+}
+.tp-delta {
+  font-size: 12px;
+  font-weight: 600;
+}
+.tp-delta--good {
+  color: var(--crm-green);
+}
+.tp-delta--bad {
+  color: var(--crm-red);
+}
+.tp-delta--flat {
+  color: var(--crm-muted);
+}
+.tp-note {
+  color: var(--crm-muted);
+  font-size: 12px;
+}
+.tp-note--block {
+  display: block;
+  font-size: 11.5px;
+}
+
+/* Outreach Desk row */
+.tp-desk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 19px 24px;
+  border-color: color-mix(in srgb, var(--tp-teal) 18%, var(--crm-border));
+  background: linear-gradient(100deg, var(--tp-sea) 0%, var(--crm-card) 42%);
+}
+.tp-desk h2,
+.tp-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.35px;
+  font-weight: 700;
+  color: var(--crm-ink);
+}
+.tp-desk h2 svg {
+  width: 21px;
+  height: 21px;
+  color: var(--tp-teal);
+}
+.tp-queues {
+  display: flex;
+  align-items: center;
+  gap: clamp(24px, 4vw, 74px);
+  margin-left: auto;
+}
+.tp-queue {
+  color: var(--crm-muted);
+  font-weight: 520;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.tp-queue b {
+  color: var(--crm-ink);
+  font-size: 20px;
+  font-weight: 670;
+  margin-right: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.tp-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--crm-blue);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tp-link svg {
+  width: 15px;
+  height: 15px;
+}
+.tp-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tp-link--teal {
+  color: var(--tp-teal);
+}
+
+/* Sales reps and Source companies */
+.tp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.tp-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 0 24px 10px;
+}
+.tp-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+}
+.tp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.tp-table th,
+.tp-table td {
+  text-align: right;
+  padding: 0 5px;
+  height: 52px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tp-table th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+.tp-table tr > *:last-child {
+  padding-right: 0;
+}
+.tp-table thead th {
+  height: 34px;
+  color: var(--crm-muted);
+  font-size: 12.5px;
+  font-weight: 530;
+  vertical-align: top;
+  padding-top: 3px;
+}
+.tp-table tbody tr {
+  border-top: 1px solid var(--crm-border);
+}
+.tp-table tbody th {
+  font-weight: 600;
+}
+.tp-yes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--crm-green);
+}
+.tp-yes svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.3;
+}
+.tp-muted {
+  color: var(--crm-muted);
+}
+.tp-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  margin-top: auto;
+  border-top: 1px solid var(--crm-border);
+  color: var(--crm-muted);
+  font-size: 12.5px;
+}
+.tp-summary b {
+  color: var(--crm-ink);
+  font-weight: 650;
+}
+.tp-empty,
+.tp-skeleton {
+  margin: 0;
+  padding: 16px 0 22px;
+  color: var(--crm-muted);
+}
+.tp-skeleton {
+  display: grid;
+  gap: 10px;
+}
+.tp-interim {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 23px;
+  padding: 19px 24px;
+  color: var(--crm-text);
+}
+.tp-interim p {
+  margin: 0;
+}
+/* The earlier Money view (Finance until T2) has wide range buttons: keep any overflow inside it. */
+.tp-interim-money {
+  min-width: 0;
+  overflow-x: auto;
+}
+.tp-interim-note {
+  margin: 0;
+  color: var(--crm-muted);
+  font-size: 12.5px;
+}
+
+@container (max-width: 990px) {
+  .tp-grid {
+    grid-template-columns: 100%;
+  }
+  .tp-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0;
+  }
+  .tp-tile {
+    padding: 17px 22px;
+  }
+  .tp-tile:nth-child(4) {
+    border-left: 0;
+  }
+  .tp-tile:nth-child(n + 4) {
+    border-top: 1px solid var(--crm-border);
+  }
+  .tp-desk {
+    padding-inline: 17px;
+  }
+  .tp-queues {
+    gap: 16px;
+  }
+  .tp-queue b {
+    font-size: 18px;
+  }
+}
+
+@container (max-width: 760px) {
+  .tp-tabs {
+    display: block;
+    border-bottom: 0;
+  }
+  .tp-tabs .crm-tabs {
+    border-bottom: 1px solid var(--crm-border);
+  }
+  .tp-window {
+    display: block;
+    padding: 12px 0 0;
+    font-size: 12px;
+  }
+  .tp-page {
+    margin-top: 12px;
+    gap: 13px;
+  }
+  .tp-desk {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 12px;
+  }
+  .tp-desk .tp-queues {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+  .tp-desk .tp-link {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+@container (max-width: 600px) {
+  .tp-tabs .crm-tabs {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .tp-tabs .crm-tab svg {
+    display: none;
+  }
+  .tp-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tp-tile {
+    padding: 14px 16px;
+    gap: 4px;
+  }
+  .tp-tile:nth-child(odd) {
+    border-left: 0;
+  }
+  .tp-tile:nth-child(4) {
+    border-left: 1px solid var(--crm-border);
+  }
+  .tp-tile:nth-child(3) {
+    border-top: 1px solid var(--crm-border);
+  }
+  .tp-value strong {
+    font-size: 25px;
+  }
+  .tp-label {
+    font-size: 12px;
+  }
+  .tp-desk,
+  .tp-interim {
+    padding: 15px 13px;
+  }
+  .tp-queue {
+    display: grid;
+    gap: 1px;
+    font-size: 12px;
+  }
+  .tp-queue b {
+    font-size: 19px;
+    margin-right: 0;
+  }
+  .tp-panel {
+    padding: 0 13px 8px;
+  }
+  .tp-title {
+    min-height: 53px;
+  }
+  .tp-title h2 {
+    font-size: 15px;
+  }
+  .tp-table {
+    font-size: 12px;
+  }
+  .tp-table th,
+  .tp-table td {
+    padding-inline: 3px;
+    height: 47px;
+    line-height: 1.25;
+  }
+  .tp-table thead th {
+    font-size: 11px;
+    height: 30px;
+    vertical-align: middle;
+    padding: 0 3px 6px;
+    white-space: normal;
+  }
+  .tp-table tbody th {
+    white-space: normal;
+  }
+  .tp-table .crm-avatar {
+    display: none;
+  }
+  .tp-yes svg {
+    width: 11px;
+  }
+  .tp-yes {
+    gap: 1px;
+  }
+  .tp-summary {
+    font-size: 11.5px;
+    min-height: 40px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+}
+
+@container (max-width: 360px) {
+  .tp-tile {
+    padding: 12px;
+  }
+  .tp-value strong {
+    font-size: 21px;
+  }
+  .tp-delta {
+    font-size: 11px;
+  }
+  .tp-table,
+  .tp-queue,
+  .tp-link {
+    font-size: 11px;
+  }
+  .tp-sources img {
+    display: none;
+  }
+  .tp-summary {
+    font-size: 10.5px;
+  }
+}

@@ -52,6 +52,9 @@ test("badges sit on Today, Leads and Bookings and are counts, never zero", () =>
     ["today", "leads", "bookings", null, null, null, null, null, null],
   );
   assert.deepEqual(sidebarBadgeCounts({ stillOpen: 50, toFinish: 20, unassigned: 5 }), { today: 55, bookings: 20, leads: null });
+  // Owner: new jobs to finish plus unassigned, never the mixed still_open count.
+  assert.deepEqual(sidebarBadgeCounts({ owner: true, stillOpen: 50, toFinish: 3, unassigned: 5 }), { today: 8, bookings: 3, leads: null });
+  assert.deepEqual(sidebarBadgeCounts({ owner: true, stillOpen: 50, toFinish: null, unassigned: null }), { today: null, bookings: null, leads: null });
   assert.deepEqual(sidebarBadgeCounts({ stillOpen: 0, toFinish: 0, unassigned: null }), { today: null, bookings: null, leads: null });
 });
 

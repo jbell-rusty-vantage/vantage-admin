@@ -20,10 +20,14 @@ export function useToFinishCount(owner: boolean) {
   }).data;
 }
 
-export function sidebarBadgeCounts(input: { stillOpen: number | null; toFinish: number | null; unassigned: number | null }): SidebarBadgeCounts {
-  const stillOpen = input.stillOpen ?? 0;
+/**
+ * Today's badge: the Owner's work waiting (bookings to finish, new jobs only, plus unassigned leads); a Manager, who
+ * has no to-finish read, sees the board's open intakes. The Owner never falls back to the mixed `still_open` count.
+ */
+export function sidebarBadgeCounts(input: { stillOpen: number | null; toFinish: number | null; unassigned: number | null; owner?: boolean }): SidebarBadgeCounts {
+  const waiting = input.owner ? (input.toFinish ?? 0) : (input.stillOpen ?? 0);
   const unassigned = input.unassigned ?? 0;
-  const today = stillOpen + unassigned;
+  const today = waiting + unassigned;
   return {
     today: today > 0 ? today : null,
     bookings: input.toFinish && input.toFinish > 0 ? input.toFinish : null,
@@ -37,7 +41,8 @@ export function useSidebarBadges(adminRole: DashboardShellRole): SidebarBadgeCou
   const snapshot = useQuery({
     queryKey: queryKeys.dailyOperations.snapshot(),
     queryFn: fetchDailyOperationsSnapshot,
-    enabled: seesOperations,
+    // Only a Manager's badge reads the board's open intakes; the Owner's uses the to-finish count.
+    enabled: adminRole === "manager",
     staleTime: SNAPSHOT_RESYNC_MS,
     refetchInterval: SNAPSHOT_RESYNC_MS,
     refetchIntervalInBackground: false,
@@ -48,6 +53,7 @@ export function useSidebarBadges(adminRole: DashboardShellRole): SidebarBadgeCou
   const team = useTeam(null, owner);
   if (!seesOperations) return {};
   return sidebarBadgeCounts({
+    owner,
     toFinish: owner ? toFinish ?? null : null,
     stillOpen: snapshot.data?.metrics.intakes.still_open ?? null,
     unassigned: owner ? (team.data?.unassigned.count ?? null) : null,

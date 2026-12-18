@@ -12,6 +12,17 @@ Live invalidation uses the separate [Outreach SSE BFF](../app/api/outreach-desk-
 
 Pool is a filter in [My outreach](../components/outreach-desk/views/my-view.tsx) and [Team outreach](../components/outreach-desk/views/team-view.tsx). The URL uses `workflow=pool`, while the queue request sends `queue_scope=pool`. Shared eligible rows include Unassigned Leads. A coordinator's Rep filter changes assigned-workload counts while shared rows remain visible. [`pool-status.tsx`](../components/outreach-desk/views/pool-status.tsx) presents `pool` status and `pool_summary`. The [Lead drawer](../components/outreach-desk/views/lead-panel.tsx) displays the assignee and actual caller, and hides Callback and Quoted controls. Server-verified capture completes the shared duty. `outreach_pool` invalidates every Desk read, and a detail 403/404 clears retained data and selection. Use the [Pool behavior guide](priority-pool.md) and [validation evidence](priority-pool-validation.md) for details, and [`estimates-freshness.tsx`](../components/automations/estimates-freshness.tsx) for the Owner Automations view of Pool refresh and historical discovery.
 
+## Today (Owner): Pulse · Finance · Systems · Websites
+
+Open `/` as the Owner. [`today-url.ts`](../components/today/today-url.ts) gives the Owner Pulse, Finance, Systems and Websites (approved second revision, December 17, 2026), and a Manager the Operations board only. `legacyOwnerTodayRedirect` sends an Owner's old links on: `?tab=money` → Finance, `?tab=team` → Pulse's Sales reps section (`#sales-reps`), `?tab=operations&lane=…` → the matching queue. [`today-page.tsx`](../components/today/today-page.tsx) renders the header ("Thursday, Dec 17 · 2:30 PM ET") and each tab's window at the right of the strip.
+
+**Pulse (T1).** [`pulse-view.tsx`](../components/today/pulse-view.tsx) is pure over its props; `PulseTab` owns the reads, and [`pulse-model.ts`](../components/today/pulse-model.ts) holds the rules (comparison chips, rep cells, totals).
+- Totals, spend, Source companies, bookings per rep and callbacks due come from the Owner-only `GET /api/v1/admin/today/summary` ([client](../lib/api/todaySummary.ts)), which compares with yesterday at the same New York time. A missing comparison reads "Unavailable", a zero baseline "New" (or "—"), and a failed section says so; nothing falls back to another count. Lower cancels are good; spend is neutral.
+- Bookings to finish is the Bookings badge's own count (`newBookingCount` over Granot operations health: new jobs only), with no comparison. The Owner's sidebar Today badge is that count plus unassigned leads ([`use-sidebar-badges.ts`](../components/layout/use-sidebar-badges.ts)); a Manager's still uses the board's open intakes.
+- The Outreach Desk row and Sales reps use the Desk team read for today and for yesterday (`useTeam(business_day)`): calls against each day's frozen goal with a check when met, Off / No goal / Unknown, and the footers "Yesterday N of M hit goal" and "Today A / G calls".
+- Finance shows the earlier Money view until T2. Systems and Websites point to the existing pages until T3 and T4.
+- Styles: [`app/styles/today.css`](../app/styles/today.css) (container queries on `.tp-root`). Mock mode serves the summary and the Granot health read ([`lib/api/todayMock.ts`](../lib/api/todayMock.ts)). The proxy refuses `/api/v1/admin/today/*` to everyone but the Owner ([`authorization.ts`](../server/auth/authorization.ts)), and so does the server.
+
 ## Today → Daily Operations
 
 Open `/?tab=operations`. [`next.config.ts`](../next.config.ts) redirects `/daily` there and sends old lane deep links to `/?tab=operations&view=lanes&lane=…`. [`today-url.ts`](../components/today/today-url.ts) limits Manager to Operations, while Owner has all Today tabs. [`today-page.tsx`](../components/today/today-page.tsx) mounts [`daily-shell.tsx`](../components/daily/daily-shell.tsx) with Board and Lanes views.
@@ -33,5 +44,6 @@ Run these focused checks from the Admin repo with dependencies installed. They u
 ```powershell
 node --import tsx --test tests/outreach-desk/desk-url.test.ts tests/outreach-desk/pool.test.ts tests/pool-automations-freshness.test.ts server/auth/outreachDeskAccess.test.ts
 node --import tsx --test tests/daily-read-access.test.ts lib/dailyOperationsReadCoordinator.test.ts server/daily-operations-read.test.ts
+node --import tsx --test tests/today-render.test.ts tests/today-url.test.ts tests/dashboard-nav.test.ts
 node --import tsx --test lib/insights/url.test.ts lib/insights/bookings.test.ts
 ```

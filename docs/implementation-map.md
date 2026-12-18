@@ -29,6 +29,7 @@ Build and screenshot pages without the main API. With `OUTREACH_DESK_MOCK=desk` 
 | Bookings → Sheet queue | [`lib/api/sheetQueueMock.ts`](../lib/api/sheetQueueMock.ts) |
 | Outreach Desk, All Numbers, Systems | `lib/api/salesOutreachMock.ts`, `lib/api/allNumbersMock.ts`, `lib/api/systemsMock.ts` |
 | Today: Daily Operations snapshot, lead spend, lead cost by rep | `tests/outreach-desk/fixtures/synthetic-daily.ts`, `synthetic-insights.ts` |
+| Owner Today › Pulse summary and Granot operations health (Bookings to finish reads 3) | [`lib/api/todayMock.ts`](../lib/api/todayMock.ts) |
 
 Writes are refused, so cover Review and Receipt steps with render tests. Any read without a mock still goes to `VANTAGE_API_BASE_URL` and fails: add a mock for each new read a page needs. Check layouts at 320, 736 and 1024 px with same-origin iframes and compare `scrollWidth` on `main.crm-scroll`.
 

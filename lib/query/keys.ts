@@ -157,6 +157,9 @@ export const queryKeys = {
     recentOfficialBookings: () =>
       [...queryKeys.jobNumberTimeline.all, "recent-official-bookings"] as const,
   },
+  today: {
+    summary: () => ["today", "summary"] as const,
+  },
   dailyOperations: {
     all: ["daily-operations"] as const,
     snapshot: () => [...queryKeys.dailyOperations.all, "snapshot"] as const,

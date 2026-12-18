@@ -1,37 +1,42 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isMoneyEndpointMissing, MoneyRequestError, moneySpendUrl, MONEY_SPEND_PATH } from "../lib/api/money";
-import { parseTodayTab, TODAY_TABS, todayTabHref, todayTabsFor } from "../components/today/today-url";
+import { canProxyVantagePath } from "../server/auth/authorization";
+import { legacyOwnerTodayRedirect, parseTodayTab, TODAY_TABS, todayTabHref, todayTabsFor } from "../components/today/today-url";
 
-test("parseTodayTab: unknown or missing values are Pulse for the owner", () => {
-  assert.equal(parseTodayTab(null, "owner"), "pulse");
-  assert.equal(parseTodayTab(undefined, "owner"), "pulse");
-  assert.equal(parseTodayTab("nonsense", "owner"), "pulse");
-  assert.equal(parseTodayTab("pulse", "owner"), "pulse");
-  assert.equal(parseTodayTab("operations", "owner"), "operations");
-  assert.equal(parseTodayTab("team", "owner"), "team");
-  assert.equal(parseTodayTab("money", "owner"), "money");
-});
-
-test("parseTodayTab: a manager only ever gets Operations", () => {
-  for (const value of [null, "pulse", "team", "money", "operations", "x"]) {
-    assert.equal(parseTodayTab(value, "manager"), "operations");
-  }
-});
-
-test("todayTabsFor: owner four tabs, manager Operations, admin none", () => {
-  assert.deepEqual(todayTabsFor("owner").map((tab) => tab.value), ["pulse", "operations", "team", "money"]);
+test("Today tabs: Owner Pulse · Finance · Systems · Websites; Manager Operations only; Admin none; old Money is Finance", () => {
+  assert.deepEqual(todayTabsFor("owner").map((tab) => tab.value), ["pulse", "finance", "systems", "websites"]);
+  assert.deepEqual(TODAY_TABS.map((tab) => tab.label), ["Pulse", "Finance", "Systems", "Websites"]);
   assert.deepEqual(todayTabsFor("manager").map((tab) => tab.value), ["operations"]);
   assert.deepEqual(todayTabsFor("admin"), []);
-  assert.deepEqual(todayTabsFor(null), []);
+  const owner: Array<[string | null, string]> = [[null, "pulse"], ["x", "pulse"], ["finance", "finance"], ["money", "finance"], ["systems", "systems"], ["websites", "websites"], ["operations", "pulse"], ["team", "pulse"]];
+  for (const [value, tab] of owner) assert.equal(parseTodayTab(value, "owner"), tab, String(value));
+  for (const value of [null, "pulse", "finance", "money", "operations"]) assert.equal(parseTodayTab(value, "manager"), "operations");
+  assert.equal(todayTabHref("pulse"), "/");
+  assert.equal(todayTabHref("finance"), "/?tab=finance");
 });
 
-test("TODAY_TABS carry labels and icons; hrefs keep Pulse as the bare root", () => {
-  assert.deepEqual(TODAY_TABS.map((tab) => tab.label), ["Pulse", "Operations", "Team", "Money"]);
-  assert.ok(TODAY_TABS.every((tab) => Boolean(tab.icon)));
-  assert.equal(todayTabHref("pulse"), "/");
-  assert.equal(todayTabHref("operations"), "/?tab=operations");
-  assert.equal(todayTabHref("money"), "/?tab=money");
+test("an Owner's old Today links go to their new home; a Manager's never move", () => {
+  const rows: Array<[string, string | null]> = [
+    ["tab=money", "/?tab=finance"],
+    ["tab=team", "/#sales-reps"],
+    ["tab=operations", "/"],
+    ["tab=operations&lane=lead", "/leads"],
+    ["tab=operations&lane=booking", "/bookings"],
+    ["tab=operations&lane=cancellation", "/bookings/cancellations"],
+    ["tab=operations&lane=granot", "/intakes"],
+    ["tab=operations&lane=sheet_sync", "/bookings/sheet-queue"],
+    ["tab=pulse", null],
+    ["tab=finance", null],
+  ];
+  for (const [query, target] of rows) assert.equal(legacyOwnerTodayRedirect(new URLSearchParams(query), "owner"), target, query);
+  assert.equal(legacyOwnerTodayRedirect(new URLSearchParams("tab=operations&lane=lead"), "manager"), null);
+});
+
+test("the Owner Today summary is proxied for the Owner only (Manager, Admin and Rep are refused)", () => {
+  const path = "/api/v1/admin/today/summary";
+  assert.equal(canProxyVantagePath({ role: "owner", method: "GET", path }), true);
+  for (const role of ["admin", "manager", "rep"] as const) assert.equal(canProxyVantagePath({ role, method: "GET", path }), false, role);
 });
 
 test("Money client: path, url and the missing-endpoint check", () => {

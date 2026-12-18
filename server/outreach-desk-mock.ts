@@ -4,6 +4,7 @@ import { mockAllNumbersResponse } from "@/lib/api/allNumbersMock";
 import { mockRecordsResponse } from "@/lib/api/recordsMock";
 import { mockSalesOutreachResponse } from "@/lib/api/salesOutreachMock";
 import { mockSystemsResponse } from "@/lib/api/systemsMock";
+import { mockTodayResponse } from "@/lib/api/todayMock";
 import { syntheticDailyOperationsSnapshot } from "@/tests/outreach-desk/fixtures/synthetic-daily";
 import { syntheticAllocationReport, syntheticLeadSpendDay } from "@/tests/outreach-desk/fixtures/synthetic-insights";
 import type { SyntheticVariant } from "@/tests/outreach-desk/fixtures/synthetic";
@@ -49,6 +50,9 @@ export function mockedProxyResponse(input: {
   if (granot) return granot;
   const sheetQueue = mockSheetQueueResponse({ method: input.method, path: pathname, query });
   if (sheetQueue) return sheetQueue;
+  // Owner Today (T1): the summary and the Granot health read behind Bookings to finish.
+  const today = mockTodayResponse({ role: input.admin.role, method: input.method, path: pathname });
+  if (today) return today;
   if (DESK_PATH.test(pathname)) {
     return mockSalesOutreachResponse({
       role: input.admin.role,
