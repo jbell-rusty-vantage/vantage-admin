@@ -35,24 +35,6 @@ export type AdminRecord = Record<string, unknown> & {
   id?: string;
 };
 
-export type AnalyticsReport =
-  | "summary"
-  | "revenue-trend"
-  | "source-company-performance"
-  | "agent-performance"
-  | "booking-cancellation-ratio"
-  | "source-company-funnel"
-  | "cancellation-reasons"
-  | "lead-source-performance"
-  | "local-vs-long-distance"
-  | "geographic-lanes"
-  | "pickup-state-performance"
-  | "delivery-state-performance"
-  | "receiver-agent-performance"
-  | "receiver-agent-trend"
-  | "receiver-agent-source-breakdown"
-  | "sms-successfully-sent-then-booked";
-
 export type SourceGranularityMetricRow = Record<string, unknown> & {
   source_granularity_key?: string;
   source_granularity_label?: string;
@@ -65,17 +47,6 @@ export type SourceCompanyMetricRow<
   source_company?: string;
   source_company_label?: string;
   granularities?: TGranularity[];
-};
-
-export type AnalyticsSourceGranularityRow = SourceGranularityMetricRow;
-
-export type AnalyticsSourceCompanyRow =
-  SourceCompanyMetricRow<AnalyticsSourceGranularityRow>;
-
-export type AnalyticsResponse<TData extends Record<string, unknown> = Record<string, unknown>> = {
-  report: AnalyticsReport;
-  generated_at: string;
-  data: TData;
 };
 
 export type OverviewLeadCostGranularityRow = SourceGranularityMetricRow & {
@@ -546,19 +517,8 @@ export async function fetchOverviewReport(): Promise<OverviewReportResponse> {
   return requestJson<OverviewReportResponse>(proxyUrl("api/v1/admin/analytics/overview"));
 }
 
-export async function fetchAnalyticsReport(
-  report: AnalyticsReport,
-  filters: SerializableFilters,
-): Promise<AnalyticsResponse> {
-  return requestJson<AnalyticsResponse>(proxyUrl(`api/v1/admin/analytics/${report}`, filters));
-}
-
 export function adminExportUrl(resource: AdminResource, filters: SerializableFilters): string {
   return proxyUrl(`api/v1/admin/exports/${resource}.csv`, filters);
-}
-
-export function analyticsExportUrl(report: AnalyticsReport, filters: SerializableFilters): string {
-  return proxyUrl(`api/v1/admin/exports/analytics/${report}.csv`, filters);
 }
 
 export type SheetContainsEntityModel = "FormLead" | "CallLead" | "BookedLead" | "CancelledLead";

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   adminExportUrl,
-  analyticsExportUrl,
   deleteBookedLead,
   deleteCancelledLead,
   fetchAdminDetail,
@@ -24,14 +23,6 @@ test("list export URL carries the active filters through the proxy without a dat
   assert.equal(params.get("q"), "smith");
   assert.equal(params.has("empty"), false);
   assert.equal(params.has("database_scope"), false);
-});
-
-test("analytics export URL targets the report CSV route", () => {
-  const url = analyticsExportUrl("agent-performance", { from: "2026-09-01", to: "2026-09-30" });
-  assert.equal(
-    url,
-    "/api/proxy/api/v1/admin/exports/analytics/agent-performance.csv?from=2026-09-01&to=2026-09-30",
-  );
 });
 
 test("detail, facets and overview reads never send a database scope", async () => {
