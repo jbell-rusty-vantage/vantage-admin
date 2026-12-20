@@ -304,6 +304,8 @@ export type GranotLifecycleCaseDetail = {
     default_scope: "source";
     all_scope_warning: boolean;
   };
+  /** Form–Call sibling pair behind this booking (Owner 2026-12-19): credit the original Form. */
+  form_call_pair?: CaseFormCallPair;
   record_link?: SafeRecordLinkProjection;
   official_current: {
     booking?: SafeBookingProjection;
@@ -855,6 +857,57 @@ export function connectBookingToLead(
       body: JSON.stringify(body),
     },
   );
+}
+
+/** The Form–Call sibling pair on a booking case (server `projectCaseFormCallPair`). */
+export type CaseFormCallPair = {
+  recommended_lead: { lead_model: "FormLead"; lead_id: string };
+  form: { lead_id: string; name: string | null; phone_number: string | null; job_no: string | null; submitted_at: string | null };
+  call: { lead_id: string; phone_number: string | null; job_no: string | null; called_at: string | null; form_fill: boolean };
+  jobs_differ: boolean;
+  move_to_original_form?: { booking_id: string; booking_revision: number };
+};
+
+/** A Lead's Form–Call sibling pair (server `readFormCallPair`); `null` when there is none or it is ambiguous. */
+export type LeadFormCallPair = {
+  form_lead_id: string;
+  call_lead_id: string;
+  form_job_no: string | null;
+  call_job_no: string | null;
+  jobs_differ: boolean;
+  form_booking_id: string | null;
+  call_booking_id: string | null;
+  call_booking_revision: number | null;
+  call_booked_via: string | null;
+};
+
+export async function fetchLeadFormCallPair(model: "FormLead" | "CallLead", leadId: string): Promise<LeadFormCallPair | null> {
+  const data = unwrapEnvelope(await requestJson(
+    proxyUrl(`api/v1/admin/leads/${model}/${encodeURIComponent(leadId)}/form-call-pair`),
+  )) as { pair?: LeadFormCallPair | null } | null;
+  return data?.pair ?? null;
+}
+
+export type MoveToOriginalFormResult = {
+  booking_id: string;
+  booking_revision: number;
+  outcome: "moved" | "already_satisfied";
+  form_lead_id: string;
+  call_lead_id: string;
+  replayed: boolean;
+  owner_notice: string;
+};
+
+/** Move a Booking filed on a Call to the customer's original Form (Owner-only, idempotent). */
+export async function moveBookingToOriginalForm(
+  bookingId: string,
+  body: { expected_booking_revision: number; reason?: string },
+  idempotencyKey: string,
+): Promise<MoveToOriginalFormResult> {
+  return unwrapEnvelope(await requestJson(
+    proxyUrl(`api/v1/admin/bookings/${encodeURIComponent(bookingId)}/move-to-original-form`),
+    { method: "POST", headers: { "Idempotency-Key": idempotencyKey }, body: JSON.stringify(body) },
+  )) as MoveToOriginalFormResult;
 }
 
 export function confirmGranotBooking(

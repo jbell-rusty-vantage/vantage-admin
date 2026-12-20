@@ -40,6 +40,7 @@ import { OVERRIDE_REASON_MAX } from "@/components/records/lead-picker-copy";
 import { invalidateGranotLifecycleCommandViews } from "@/lib/query/granotLifecycle";
 import { queryKeys } from "@/lib/query/keys";
 import { CaseChangeLeadPanel } from "./case-change-lead-panel";
+import { MoveToOriginalFormButton, PairFormCard } from "./form-call-pair-card";
 import { GranotCancellationSteps } from "./granot-cancellation-steps";
 import {
   bookingChanges,
@@ -206,9 +207,15 @@ export function FinishSubjectCard({
   canSearch,
   onChangeLead,
   onNoLead,
+  bookedJob = "",
+  movePair,
   disabled = false,
 }: {
   subject: FinishSubject;
+  /** Granot's booked job, for the Form–Call pair card. */
+  bookedJob?: string;
+  /** A saved booking still on the Call of a Form–Call pair: offer "Move to the original Form". */
+  movePair?: { booking_id: string; booking_revision: number };
   /** The saved official booking, summarised for a Granot review. */
   booking?: GranotLifecycleCaseDetail["official_current"]["booking"];
   matchedBy: "owner_chose" | "vantage_matched" | "none";
@@ -233,7 +240,13 @@ export function FinishSubjectCard({
           <span>{booking.merchant}</span>
         </div>
         <small>{COPY.reviewExisting}</small>
+        {movePair ? <MoveToOriginalFormButton bookingId={movePair.booking_id} bookingRevision={movePair.booking_revision} /> : null}
       </div>
+    );
+  }
+  if (subject.kind === "pair_form") {
+    return (
+      <PairFormCard pair={subject.pair} bookedJob={bookedJob} canSearch={canSearch} disabled={disabled} onUseOther={onChangeLead} onNoLead={onNoLead} />
     );
   }
   if (subject.kind === "referral" || subject.kind === "existing") {
@@ -314,7 +327,11 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
   const matched = useMatchedLead(detail.case_id, { askable: mode === "create" && detail.candidate_search.available });
   const [noLead, setNoLead] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
-  const subject = finishSubject(mode, matched.lead, noLead);
+  // Form–Call sibling pair: the original Form is the default until the Owner picks another lead.
+  const [pairDeclined, setPairDeclined] = useState(false);
+  const pair = mode === "create" && !pairDeclined && !detail.form_call_pair?.move_to_original_form ? detail.form_call_pair : undefined;
+  const subject = finishSubject(mode, matched.lead, noLead, pair);
+  const granotName = detail.observed_context.contact?.name?.trim() || "";
   const need = matchReasonNeed(subject, detail.normalized_job_no);
 
   const agents = catalog.agents.filter((item) => item.active);
@@ -391,7 +408,9 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
         bookingId = created.booking_ref.id;
         message =
           created.outcome === "booking_created"
-            ? (created.owner_notice ?? (created.is_leadless_booking ? COPY.filedLeadless : COPY.filedWithLead))
+            ? (subject.kind === "pair_form"
+              ? COPY.filedPairForm
+              : created.owner_notice ?? (created.is_leadless_booking ? COPY.filedLeadless : COPY.filedWithLead))
             : COPY.alreadySatisfied;
       } else if (mode === "referral") {
         const body = confirmBookingBody(detail, subject, effective, details, detail.normalized_job_no);
@@ -414,6 +433,7 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
         bookingId,
         sheetSync: saveSheetSyncOf(result),
         ...(subject.kind === "lead" ? { lead: { model: subject.lead.lead_ref.model, id: subject.lead.lead_ref.id } } : {}),
+        ...(subject.kind === "pair_form" ? { lead: { model: "FormLead" as const, id: subject.pair.form.lead_id } } : {}),
       });
       await invalidate(bookingId);
     } catch (error) {
@@ -500,23 +520,28 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
         searching={matched.stillSearching}
         searchFailure={matched.searchFailure}
         canSearch={detail.candidate_search.available}
+        bookedJob={detail.job_no}
+        movePair={mode === "review" ? detail.form_call_pair?.move_to_original_form : undefined}
         onChangeLead={() => setPanelOpen(true)}
         onNoLead={() => {
           setNoLead(true);
-          change({ matchReason: "" });
+          // The name is the booking's provenance with no lead: start from Granot's name when it sent one.
+          change({ matchReason: "", customerName: draft.customerName ?? granotName });
         }}
       />
       {subject.kind === "referral" || subject.kind === "leadless" ? (
-        <FlowField label="Customer name (optional)" id="tf-customer-name">
+        <FlowField label={subject.kind === "leadless" ? COPY.customerName : COPY.customerNameOptional} id="tf-customer-name">
           <input
             id="tf-customer-name"
             className="crm-input"
             autoComplete="off"
             maxLength={200}
+            required={subject.kind === "leadless"}
             value={draft.customerName ?? ""}
             onChange={(event) => change({ customerName: event.target.value })}
+            data-testid="finish-customer-name"
           />
-          <span className="bf-field__hint">Enter a name to save a customer without a lead. Leave blank to use the Granot name if available.</span>
+          <span className="bf-field__hint">{subject.kind === "leadless" ? COPY.customerNameHint : COPY.referralNameHint}</span>
         </FlowField>
       ) : null}
       {need ? (
@@ -640,6 +665,7 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
         onChoose={({ candidate, overrideReason }) => {
           matched.chooseLead(candidate);
           setNoLead(false);
+          setPairDeclined(true);
           setDraft((current) => draftAfterLeadChoice(current, overrideReason));
           setPanelOpen(false);
         }}

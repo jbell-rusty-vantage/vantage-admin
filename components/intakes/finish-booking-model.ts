@@ -6,13 +6,16 @@
  * - The match needs a written reason (10 to 500 characters) when the chosen lead is outside the job's source, or
  *   when its job number differs from the Granot job's. Both travel in `out_of_scope_override_reason`, which the
  *   server stores in the command body.
- * - Leadless ("No lead") and Referral are explicit; a lead is never made up.
+ * - Leadless ("No lead") and Referral are explicit; a lead is never made up. "No lead" needs a customer name, which
+ *   is saved on the booking for provenance (Owner 2026-12-19).
+ * - A Form–Call sibling pair (`detail.form_call_pair`, Owner 2026-12-19) credits the original Form by default: the
+ *   server accepts that Form on the Call's case without a match reason, keeps Granot's job and records the Form's.
  * - The split is in cents, the spare cent to the primary agent (`splitBinderEvenly`).
  */
 import { normalizedJob } from "@/components/bookings/book-lead-model";
 import { candidateLeadName } from "@/components/granot-lifecycle/candidate-lead-facts";
 import { overrideReasonProblem, type FinishMode } from "@/lib/api/bookingsToFinish";
-import type { GranotLifecycleCandidateItem, GranotLifecycleCaseDetail } from "@/lib/api/granotLifecycle";
+import type { CaseFormCallPair, GranotLifecycleCandidateItem, GranotLifecycleCaseDetail } from "@/lib/api/granotLifecycle";
 import { parseOfficialBookingDetails, type OfficialBookingDetails } from "@/lib/booking/officialBookingDetails";
 import { parseMoneyInput } from "@/lib/booking/parseMoneyInput";
 import { splitBinderEvenly } from "@/lib/booking/splitBinderEvenly";
@@ -50,15 +53,24 @@ export function initialFinishDraft(booking: SavedBooking | null | undefined, rem
 /** Who the booking is for. `none` means no lead is chosen yet and "No lead" was not picked. */
 export type FinishSubject =
   | { kind: "lead"; lead: GranotLifecycleCandidateItem }
+  /** The original Form of a Form–Call sibling pair (the Owner's default). */
+  | { kind: "pair_form"; pair: CaseFormCallPair }
   | { kind: "leadless" }
   | { kind: "referral" }
   | { kind: "existing" }
   | { kind: "none" };
 
-export function finishSubject(mode: FinishMode, lead: GranotLifecycleCandidateItem | undefined, noLead: boolean): FinishSubject {
+export function finishSubject(
+  mode: FinishMode,
+  lead: GranotLifecycleCandidateItem | undefined,
+  noLead: boolean,
+  /** A pair Form applies until the Owner picks another lead ("Use a different lead") or No lead. */
+  pair?: CaseFormCallPair | null,
+): FinishSubject {
   if (mode === "referral") return { kind: "referral" };
   if (mode === "review") return { kind: "existing" };
   if (noLead) return { kind: "leadless" };
+  if (pair) return { kind: "pair_form", pair };
   return lead ? { kind: "lead", lead } : { kind: "none" };
 }
 
@@ -80,6 +92,7 @@ export function matchReasonNeed(subject: FinishSubject, caseJob: string): MatchR
 
 export const FINISH_MODEL_COPY = {
   chooseSubject: "Find the lead, or choose No lead.",
+  customerNameRequired: "Enter the customer's name. With no lead attached, the name is how this booking is traced.",
   explainMatch: "Explain why this lead belongs to this job",
   pending: "Choose an agent and enter the binder to see the split.",
 } as const;
@@ -92,6 +105,7 @@ export function validateFinish(
 ): { errors: string[]; details?: OfficialBookingDetails } {
   const errors: string[] = [];
   if (subject.kind === "none") errors.push(FINISH_MODEL_COPY.chooseSubject);
+  if (subject.kind === "leadless" && !draft.customerName?.trim()) errors.push(FINISH_MODEL_COPY.customerNameRequired);
   if (matchReasonNeed(subject, caseJob)) {
     const problem = overrideReasonProblem(draft.matchReason);
     if (problem) errors.push(`${FINISH_MODEL_COPY.explainMatch}: ${problem}`);
@@ -130,8 +144,10 @@ export function subjectLabel(subject: FinishSubject): string {
   switch (subject.kind) {
     case "lead":
       return candidateLeadName(subject.lead);
+    case "pair_form":
+      return `${subject.pair.form.name ?? "Original Form"} · Original Form`;
     case "leadless":
-      return "No lead · Leadless Booking";
+      return "No lead attached";
     case "referral":
       return "Referral · No lead attached";
     case "existing":
@@ -154,16 +170,20 @@ export function finishReviewRows(
   const deposit = parseMoneyInput(draft.deposit);
   const lead = subject.kind === "lead" ? subject.lead : undefined;
   const name = finishCustomerName(subject, draft);
+  const pair = subject.kind === "pair_form" ? subject.pair : undefined;
   return [
     {
       label: "Customer",
-      value: lead
+      value: pair
+        ? `${subjectLabel(subject)}${pair.form.job_no ? ` · Form job #${pair.form.job_no}` : ""}`
+        : lead
         ? `${subjectLabel(subject)}${lead.job_no ? ` · Lead job #${lead.job_no}` : ""}`
         : subject.kind === "existing" && existingCustomer
           ? existingCustomer
           : [name, subjectLabel(subject)].filter(Boolean).join(" · "),
     },
     { label: "Granot job", value: `#${jobNo}` },
+    ...(pair ? [{ label: "Call", value: `Booked through the original Form${pair.call.job_no ? ` · Call job #${pair.call.job_no}` : ""}` }] : []),
     { label: "Book date", value: draft.bookDate || "—" },
     { label: "Binder", value: binder === undefined ? "—" : centsText(binder) },
     { label: "Deposit", value: deposit === undefined ? "—" : centsText(deposit) },
@@ -187,10 +207,13 @@ export function confirmBookingBody(
 ) {
   const lead = subject.kind === "lead" ? subject.lead : undefined;
   const customerName = finishCustomerName(subject, draft);
+  const selected = subject.kind === "pair_form"
+    ? subject.pair.recommended_lead
+    : lead ? { lead_model: lead.lead_ref.model, lead_id: lead.lead_ref.id } : undefined;
   return {
     expected_case_revision: detail.case_revision,
     ...(customerName ? { customer_name: customerName } : {}),
-    ...(lead ? { selected_lead: { lead_model: lead.lead_ref.model, lead_id: lead.lead_ref.id } } : {}),
+    ...(selected ? { selected_lead: selected } : {}),
     ...(matchReasonNeed(subject, caseJob) ? { out_of_scope_override_reason: draft.matchReason.trim() } : {}),
     official_booking_details: details,
   };
