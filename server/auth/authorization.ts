@@ -193,6 +193,11 @@ export function canProxyVantagePath(input: {
   if (/^\/api\/v1\/admin\/bookings\/[^/]+\/connect-lead(?:-candidates)?$/.test(path)) {
     return false;
   }
+  // Form–Call sibling pair (Owner 2026-12-19): the pair read and Move to the original Form are Owner-only.
+  if (/^\/api\/v1\/admin\/bookings\/[^/]+\/move-to-original-form$/.test(path)
+    || /^\/api\/v1\/admin\/leads\/(?:FormLead|CallLead)\/[^/]+\/form-call-pair$/.test(path)) {
+    return false;
+  }
   if (
     path === GRANOT_LIFECYCLE_PREFIX ||
     path.startsWith(`${GRANOT_LIFECYCLE_PREFIX}/`)

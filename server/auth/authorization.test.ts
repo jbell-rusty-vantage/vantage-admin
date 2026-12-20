@@ -509,6 +509,16 @@ test("Connect Booking to Lead GET and POST are Owner-only at the proxy", () => {
   }
 });
 
+test("Form–Call pair read and Move to the original Form are Owner-only at the proxy", () => {
+  for (const [method, path] of [
+    ["GET", "api/v1/admin/leads/CallLead/64b7f4d9e6c2a1b0f3d5e799/form-call-pair"],
+    ["POST", "api/v1/admin/bookings/64b7f4d9e6c2a1b0f3d5e799/move-to-original-form"],
+  ] as const) {
+    assert.equal(canProxyVantagePath({ role: "owner", method, path }), true);
+    assert.equal(canProxyVantagePath({ role: "admin", method, path }), false);
+  }
+});
+
 test("[AC-28][AC-32] exact Granot Booking command paths are Owner-only at the proxy", () => {
   for (const action of ["confirm-booking", "create-referral-booking", "update-booking", "no-action", "confirm-cancellation"]) {
     const path = `api/v1/admin/granot-lifecycle/booking-cases/case-1/${action}`;

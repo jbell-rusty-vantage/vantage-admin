@@ -32,6 +32,7 @@ import { RecordTimeline } from "@/components/records/record-timeline";
 import { bookHref, canBook, estimateText, isDuplicate, leadName, leadSmsEvidence, leadStatus, priorityLabel, routeText, sourceCompanyText } from "./lead-card-model";
 import { parseLeadsUrl } from "./leads-url";
 import { useLeadPipeline } from "./use-lead-pipeline";
+import { FormCallPairBox } from "./form-call-pair-box";
 
 export type LeadRecordTabKey = "overview" | "messages" | "timeline" | "source" | "edit";
 
@@ -405,6 +406,7 @@ export function LeadRecordPage({ kind, id }: { kind: LeadKind; id: string }) {
           onSaved={() => void detail.refetch()}
         />
       ) : null}
+      {record && isOwner && tab === "overview" ? <FormCallPairBox key={`pair-${id}`} kind={kind} id={id} /> : null}
       {record && tab === "timeline" ? <LeadTimeline jobNo={stringValue(record.job_no)} /> : null}
       {record && tab === "edit" ? (
         <div className="rp-box rp-box--wide">

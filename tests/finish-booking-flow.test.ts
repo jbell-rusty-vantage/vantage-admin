@@ -22,7 +22,7 @@ import {
 import { FinishReceiptStep, FinishSubjectCard, GranotReferenceCard } from "../components/intakes/finish-booking-sheet";
 import { BookingFlowProgress } from "../components/records/booking-flow";
 import { intakeOwnerCommandConflictCopy } from "../components/intakes/intake-copy";
-import type { GranotLifecycleCandidateItem } from "../lib/api/granotLifecycle";
+import type { CaseFormCallPair, GranotLifecycleCandidateItem } from "../lib/api/granotLifecycle";
 
 const CASE_JOB = "10856";
 const candidate = (patch: Partial<GranotLifecycleCandidateItem> = {}): GranotLifecycleCandidateItem => ({
@@ -102,7 +102,7 @@ test("an out-of-source lead or a different job number needs a 10–500 character
     ["same job, stray spaces", lead({ job_no: " 10856 ", normalized_job_no: undefined }), "", null, true],
     ["10-856 is another job, as the server normalizes it", lead({ job_no: "10-856", normalized_job_no: undefined }), reason, { outOfScope: false, jobDiffers: true }, true],
     ["out of source, too short", lead({ requires_override_reason: true }), "too short", { outOfScope: true, jobDiffers: false }, false],
-    ["leadless needs none", { kind: "leadless" }, "", null, true],
+    ["leadless needs no match reason (only a name)", { kind: "leadless" }, "", null, false],
   ];
   for (const [name, subject, matchReason, need, valid] of cases) {
     assert.deepEqual(matchReasonNeed(subject, CASE_JOB), need, name);
@@ -140,25 +140,57 @@ test("filing reuses one replay key for the same body and takes a new one when th
 test("No lead and Referral are explicit; with neither, nothing is filed", () => {
   const cases: Array<[string, FinishSubject, boolean, string]> = [
     ["matched lead", finishSubject("create", candidate(), false), true, "Alex Parker"],
-    ["No lead chosen", finishSubject("create", candidate(), true), false, "No lead · Leadless Booking"],
+    ["No lead chosen", finishSubject("create", candidate(), true), false, "No lead attached"],
     ["referral case", finishSubject("referral", undefined, false), false, "Referral · No lead attached"],
     ["no match yet", finishSubject("create", undefined, false), false, "No lead chosen"],
   ];
+  const named = filled({ customerName: "  Taylor Reed  " });
   for (const [name, subject, sendsLead, label] of cases) {
-    const checked = validateFinish(subject, filled(), CASE_JOB);
-    assert.equal(finishReviewRows(subject, CASE_JOB, filled(), {})[0].value.startsWith(label), true, name);
+    assert.equal(finishReviewRows(subject, CASE_JOB, filled(), {})[0].value.includes(label), true, name);
     if (subject.kind === "none") {
-      assert.deepEqual(checked.errors, ["Find the lead, or choose No lead."], name);
+      assert.deepEqual(validateFinish(subject, filled(), CASE_JOB).errors, ["Find the lead, or choose No lead."], name);
       continue;
     }
-    const body = confirmBookingBody({ case_revision: 1 }, subject, filled(), checked.details!, CASE_JOB);
-    assert.equal("selected_lead" in body, sendsLead, name);
-    assert.equal("customer_name" in body, false);
-    const named = filled({ customerName: "  Taylor Reed  " });
+    const checked = validateFinish(subject, named, CASE_JOB);
     const request = confirmBookingBody({ case_revision: 1 }, subject, named, checked.details!, CASE_JOB);
+    assert.equal("selected_lead" in request, sendsLead, name);
     assert.equal(request.customer_name, sendsLead ? undefined : "Taylor Reed", name);
     assert.equal(finishReviewRows(subject, CASE_JOB, named, {})[0].value.includes("Taylor Reed"), !sendsLead, name);
   }
+});
+
+test("No lead needs the customer's name for provenance; a Referral name stays optional (Owner 2026-12-19)", () => {
+  const leadless = finishSubject("create", candidate(), true);
+  assert.deepEqual(validateFinish(leadless, filled({ customerName: "  " }), CASE_JOB).errors, [
+    "Enter the customer's name. With no lead attached, the name is how this booking is traced.",
+  ]);
+  assert.deepEqual(validateFinish(finishSubject("referral", undefined, false), filled(), CASE_JOB).errors, []);
+});
+
+test("a Form–Call pair credits the original Form by default with no match reason (Owner 2026-12-19)", () => {
+  const pair: CaseFormCallPair = {
+    recommended_lead: { lead_model: "FormLead", lead_id: "64c0f47e4d8b0e7777777777" },
+    form: { lead_id: "64c0f47e4d8b0e7777777777", name: "Jordan Lee", phone_number: "5550100002", job_no: "10855", submitted_at: null },
+    call: { lead_id: "64c0f47e4d8b0e8888888888", phone_number: "5550100002", job_no: CASE_JOB, called_at: null, form_fill: true },
+    jobs_differ: true,
+  };
+  const subject = finishSubject("create", candidate({ lead_ref: { model: "CallLead", id: pair.call.lead_id } }), false, pair);
+  assert.equal(subject.kind, "pair_form");
+  assert.equal(matchReasonNeed(subject, CASE_JOB), null);
+  const checked = validateFinish(subject, filled(), CASE_JOB);
+  const body = confirmBookingBody({ case_revision: 2 }, subject, filled(), checked.details!, CASE_JOB);
+  assert.deepEqual(body.selected_lead, pair.recommended_lead);
+  assert.equal("out_of_scope_override_reason" in body, false);
+  const rows = finishReviewRows(subject, CASE_JOB, filled(), {});
+  assert.match(rows[0].value, /Jordan Lee · Original Form · Form job #10855/);
+  assert.match(rows.find((row) => row.label === "Call")!.value, /Booked through the original Form/);
+  assert.equal(finishSubject("create", candidate(), true, pair).kind, "leadless", "No lead still wins");
+  const card = render(createElement(FinishSubjectCard, {
+    subject, bookedJob: CASE_JOB, matchedBy: "vantage_matched", searching: false, canSearch: true, onChangeLead: () => {}, onNoLead: () => {},
+  }));
+  assert.match(card, /Original Form · same customer/);
+  assert.match(card, /Second Granot job/);
+  assert.match(card, /Use a different lead/);
 });
 
 test("the three steps and the receipt render", () => {

@@ -89,15 +89,19 @@ export const FINISH_SHEET_COPY = {
   changeCustomer: "Change customer",
   findCustomer: "Find the customer",
   noLead: "No lead",
-  noLeadChosen: "No lead · this becomes a Leadless Booking",
-  noLeadChosenHint: "It is saved to Master Booked now and a lead can be connected later from Bookings.",
+  noLeadChosen: "No lead attached",
+  noLeadChosenHint: "The booking is saved to Master Booked with the customer's name. You can connect a lead later from Bookings.",
+  customerName: "Customer name",
+  customerNameOptional: "Customer name (optional)",
+  customerNameHint: "Saved with the booking so you can trace it later. Filled in from Granot when Granot sent a name.",
+  referralNameHint: "Enter a name to save a customer for this referral. Leave blank to use the Granot name if available.",
   noStrongMatch: "No strong match. Search for the customer, or file it with no lead and connect one later from Bookings.",
   lookingForCustomer: "Looking for the customer this job belongs to…",
   reasonOnFile: (reason: string) => `Reason on file: ${reason}`,
   referralNoLead: "Referral booking. No lead is searched or attached.",
   reviewExisting: "Vantage already has a booking for this job. Change official numbers only if they are wrong; otherwise choose No action.",
   attached: "Lead attached",
-  leadless: "Leadless Booking",
+  leadless: "No lead attached",
   bookDate: "Book date",
   binder: "Binder",
   deposit: "Deposit",
@@ -126,7 +130,8 @@ export const FINISH_SHEET_COPY = {
   updateBooking: "Update booking",
   updating: "Updating…",
   filedWithLead: "Booking filed with the customer attached.",
-  filedLeadless: "Booking filed to Master Booked. No lead was attached. Connect one later from Bookings.",
+  filedLeadless: "Booking filed to Master Booked with the customer's name. No lead was attached; connect one later from Bookings.",
+  filedPairForm: "Booking filed to the original Form. The Call now shows \"Booked through the original Form\". One booking, one deposit.",
   filedReferral: "Referral booking filed.",
   filedUpdated: "Booking updated.",
   alreadySatisfied: "The official booking already matched this case.",
@@ -193,4 +198,27 @@ export const FINISH_FLOW_COPY = {
   fileFailed: "The booking was not filed.",
   openBooking: "Open booking",
   openLead: "Open lead",
+} as const;
+
+/**
+ * Form–Call sibling pair (Owner 2026-12-19, server `docs/knowledge/lead-lifecycle/form-call-siblings.md`): one
+ * customer who submitted a Form and also called. The Owner credits the original Form, even on a second Granot job.
+ */
+export const PAIR_COPY = {
+  title: "Original Form · same customer",
+  secondJob: "Second Granot job",
+  sameJob: "Same Granot job",
+  why: "This caller also submitted a Form from the same source company (same phone). The original Form gets the booking.",
+  jobs: (formJob: string | null, callJob: string | null, bookedJob: string) =>
+    `Form job ${formJob ? `#${formJob}` : "not yet in Granot"} · Call job ${callJob ? `#${callJob}` : "none"} · Granot booked #${bookedJob}`,
+  effect: "One booking, one deposit. The booking keeps Granot's job and records the Form's job. The Call stays on Duplicate Calls and shows \"Booked through the original Form\".",
+  formFacts: (name: string | null, phone: string) => [name ?? "Form lead", phone].filter(Boolean).join(" · "),
+  useOther: "Use a different lead",
+  movedTitle: "This booking is on the Call",
+  movedHint: "The customer also has an original Form. Move the booking so the Form is credited. The deposit is not counted twice.",
+  move: "Move to the original Form",
+  moving: "Moving…",
+  moveReason: "Why (optional, 10–500 characters)",
+  moved: "Moved. The original Form now holds the booking; the Call shows \"Booked through the original Form\".",
+  moveFailed: "The booking was not moved.",
 } as const;
