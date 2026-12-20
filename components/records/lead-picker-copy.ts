@@ -11,14 +11,17 @@ export { OVERRIDE_REASON_MAX, OVERRIDE_REASON_MIN, overrideReasonProblem };
 
 export const LEAD_PICKER_COPY = {
   title: "Find the customer",
-  searchPlaceholder: "Job number, phone, email or name",
+  searchPlaceholder: "Name, phone, email, job #, LID or reference",
   scopeLabel: "Where to look",
   scopeSource: "This job's source",
   scopeAll: "Every source",
-  outsideSourceWarning: "You are looking outside this job's source. Anyone you choose from here needs a written reason.",
+  outsideSourceWarning: "Choosing a lead from a different source requires a written reason.",
   searching: "Searching…",
   loadFailed: "Could not search customers.",
-  empty: "No customers match this search.",
+  empty: "No available leads match. Check the phone, email or form reference. A Granot job can exist without a stored lead.",
+  emptySource: "No available leads match in this source. Try Every source or search by phone or form reference.",
+  savedMatch: "Earlier case match",
+  verifyMatch: "Check the original lead against Granot. The customer details may have changed.",
   showMore: "Show more customers",
   choose: "Choose",
   chosen: "Chosen",
@@ -76,5 +79,5 @@ export function leadPickerShowsScope(endpoint: LeadPickerEndpoint): boolean {
 export function leadPickerQuery(text: string | null | undefined): string | undefined {
   const trimmed = text?.trim();
   if (!trimmed) return undefined;
-  return classifyLeadSearch(trimmed).value;
+  return classifyLeadSearch(trimmed.replace(/^#\s*(?=(?:P|DT|RF|AT)?\s*\d{7}$)/i, "")).value;
 }

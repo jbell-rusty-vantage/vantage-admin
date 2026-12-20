@@ -64,7 +64,7 @@ function sourceText(candidate: GranotLifecycleCandidateItem): string {
   return [company, feed].filter(Boolean).join(" › ");
 }
 
-export function LeadPicker({ caseId, bookingId, onChoose, excludeIds, chosenId, onCancel }: LeadPickerProps) {
+export function LeadPicker({ caseId, bookingId, jobNo, onChoose, excludeIds, chosenId, onCancel }: LeadPickerProps) {
   const endpoint = leadPickerEndpoint({ caseId, bookingId });
   const showScope = leadPickerShowsScope(endpoint);
   const [q, setQ] = useState<string | null>(null);
@@ -132,6 +132,11 @@ export function LeadPicker({ caseId, bookingId, onChoose, excludeIds, chosenId, 
           <Chip active={scope === "all"} onClick={() => setScope("all")}>
             {COPY.scopeAll}
           </Chip>
+          {jobNo ? (
+            <button type="button" className="crm-button crm-button--quiet crm-button--sm" onClick={() => setQ(jobNo)}>
+              Search job #{jobNo}
+            </button>
+          ) : null}
         </div>
       ) : null}
       {showScope && scope === "all" ? (
@@ -142,11 +147,14 @@ export function LeadPicker({ caseId, bookingId, onChoose, excludeIds, chosenId, 
 
       {results.isError ? <ReadFailure what={COPY.loadFailed} error={results.error} onRetry={() => void results.refetch()} /> : null}
       {results.isPending && endpoint !== "none" ? <p className="crm-subtitle" role="status">{COPY.searching}</p> : null}
-      {results.isSuccess && items.length === 0 ? <p className="crm-subtitle">{COPY.empty}</p> : null}
+      {results.isSuccess && items.length === 0 && !results.hasNextPage ? (
+        <p className="crm-subtitle" role="status">{showScope && scope === "source" ? COPY.emptySource : COPY.empty}</p>
+      ) : null}
 
       {items.map((candidate) => {
         const key = keyOf(candidate);
         const chip = contactSyncChip(candidate);
+        const savedMatch = candidate.match_method === "saved_case_suggestion";
         const phone = formatPhone(candidate.contact?.phone_number);
         const email = candidate.contact?.email?.trim();
         const source = sourceText(candidate);
@@ -159,7 +167,7 @@ export function LeadPicker({ caseId, bookingId, onChoose, excludeIds, chosenId, 
               <div className="crm-record__line crm-record__line--top">
                 <span className="crm-record__name">{candidateLeadName(candidate)}</span>
                 <Pill variant={candidate.confidence === "high" ? "green" : "amber"}>
-                  {candidate.confidence === "high" ? COPY.strong : COPY.possible}
+                  {savedMatch ? COPY.savedMatch : candidate.confidence === "high" ? COPY.strong : COPY.possible}
                 </Pill>
                 {source ? <span className="crm-record__source">{source}</span> : null}
               </div>
@@ -173,6 +181,10 @@ export function LeadPicker({ caseId, bookingId, onChoose, excludeIds, chosenId, 
                   {[candidate.job_no ? `Job #${candidate.job_no}` : "", candidate.lead_ref.model === "CallLead" ? COPY.phoneCall : COPY.webForm].filter(Boolean).join(" · ")}
                 </span>
               </div>
+              {savedMatch ? <small className="crm-subtitle">{COPY.verifyMatch}</small> : null}
+              {candidate.reference && candidate.reference !== "not provided" ? (
+                <small style={{ overflowWrap: "anywhere" }}>Ref {candidate.reference}</small>
+              ) : null}
               <div className="crm-record__line crm-record__line--evidence">
                 <EvidenceChip state={candidate.in_source_scope ? "ok" : "warn"}>
                   {candidate.in_source_scope ? COPY.sameSource : COPY.otherSource}

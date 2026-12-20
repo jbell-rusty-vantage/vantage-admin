@@ -178,6 +178,8 @@ export const FINISH_FLOW_COPY = {
   formLead: "Form lead",
   callLead: "Call lead",
   noStrongMatchTitle: "No strong match",
+  savedLeadTitle: "Review the saved match",
+  savedLeadHint: "Vantage has a lead on file for this case. Open Find Lead to verify the customer before filing.",
   referralTitle: "Referral · No lead attached",
   existingTitle: "Existing booking",
   differentJob: "Different job number · Explain the match",

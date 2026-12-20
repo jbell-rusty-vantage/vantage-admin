@@ -138,6 +138,16 @@ test("filing reuses one replay key for the same body and takes a new one when th
 });
 
 test("No lead and Referral are explicit; with neither, nothing is filed", () => {
+  const saved = render(createElement(FinishSubjectCard, {
+    subject: { kind: "none" }, matchedBy: "none", searching: false, attachesSavedLead: true,
+    canSearch: true, onChangeLead: () => {}, onNoLead: () => {},
+  }));
+  assert.match(saved, /Review the saved match/);
+  assert.match(saved, /finish-change-lead/);
+  assert.match(saved, /finish-no-lead/);
+  const leadless = finishSubject("create", undefined, true);
+  assert.equal(validateFinish(leadless, filled({ customerName: "  " }), CASE_JOB).details, undefined);
+  assert.ok(validateFinish(leadless, filled({ customerName: "Taylor Reed" }), CASE_JOB).details);
   const cases: Array<[string, FinishSubject, boolean, string]> = [
     ["matched lead", finishSubject("create", candidate(), false), true, "Alex Parker"],
     ["No lead chosen", finishSubject("create", candidate(), true), false, "No lead attached"],

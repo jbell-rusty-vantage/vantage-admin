@@ -205,6 +205,7 @@ export function FinishSubjectCard({
   searching,
   searchFailure,
   canSearch,
+  attachesSavedLead = false,
   onChangeLead,
   onNoLead,
   bookedJob = "",
@@ -222,6 +223,7 @@ export function FinishSubjectCard({
   searching: boolean;
   searchFailure?: string;
   canSearch: boolean;
+  attachesSavedLead?: boolean;
   onChangeLead: () => void;
   onNoLead: () => void;
   disabled?: boolean;
@@ -299,8 +301,8 @@ export function FinishSubjectCard({
   }
   return (
     <div className="bf-subject bf-subject--empty" data-testid="finish-booking-no-lead" data-kind={subject.kind}>
-      <span className="bf-subject__name">{subject.kind === "leadless" ? COPY.noLeadChosen : FLOW.noStrongMatchTitle}</span>
-      <small>{subject.kind === "leadless" ? COPY.noLeadChosenHint : searching ? COPY.lookingForCustomer : COPY.noStrongMatch}</small>
+      <span className="bf-subject__name">{subject.kind === "leadless" ? COPY.noLeadChosen : attachesSavedLead ? FLOW.savedLeadTitle : FLOW.noStrongMatchTitle}</span>
+      <small>{subject.kind === "leadless" ? COPY.noLeadChosenHint : searching ? COPY.lookingForCustomer : attachesSavedLead ? FLOW.savedLeadHint : COPY.noStrongMatch}</small>
       {searchFailure ? <small role="alert">{searchFailure}</small> : null}
       {actions}
     </div>
@@ -332,6 +334,8 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
   const pair = mode === "create" && !pairDeclined && !detail.form_call_pair?.move_to_original_form ? detail.form_call_pair : undefined;
   const subject = finishSubject(mode, matched.lead, noLead, pair);
   const granotName = detail.observed_context.contact?.name?.trim() || "";
+  // Without a selected lead or a manual name, Confirm uses the saved suggestion.
+  const attachesSavedLead = detail.candidate_search.attaches_saved_lead === true;
   const need = matchReasonNeed(subject, detail.normalized_job_no);
 
   const agents = catalog.agents.filter((item) => item.active);
@@ -522,6 +526,7 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
         canSearch={detail.candidate_search.available}
         bookedJob={detail.job_no}
         movePair={mode === "review" ? detail.form_call_pair?.move_to_original_form : undefined}
+        attachesSavedLead={attachesSavedLead}
         onChangeLead={() => setPanelOpen(true)}
         onNoLead={() => {
           setNoLead(true);
@@ -533,6 +538,7 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
         <FlowField label={subject.kind === "leadless" ? COPY.customerName : COPY.customerNameOptional} id="tf-customer-name">
           <input
             id="tf-customer-name"
+            aria-required={subject.kind === "leadless"}
             className="crm-input"
             autoComplete="off"
             maxLength={200}

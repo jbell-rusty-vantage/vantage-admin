@@ -303,6 +303,7 @@ export type GranotLifecycleCaseDetail = {
     available: boolean;
     default_scope: "source";
     all_scope_warning: boolean;
+    attaches_saved_lead?: boolean;
   };
   /** Form–Call sibling pair behind this booking (Owner 2026-12-19): credit the original Form. */
   form_call_pair?: CaseFormCallPair;
@@ -431,8 +432,8 @@ export type GranotLifecycleCandidatePage = {
 export type GranotTimelineFilters = { cursor?: string; limit?: number };
 
 export type ConfirmGranotBookingBody = {
-  expected_case_revision: number;
   customer_name?: string;
+  expected_case_revision: number;
   selected_lead?: { lead_model: GranotLeadModel; lead_id: string };
   out_of_scope_override_reason?: string;
   official_booking_details: {
@@ -479,8 +480,8 @@ export type BookingOwnerCommandResult = {
 };
 
 export type CreateReferralBookingBody = {
-  expected_case_revision: number;
   customer_name?: string;
+  expected_case_revision: number;
   official_booking_details: ConfirmGranotBookingBody["official_booking_details"];
 };
 
