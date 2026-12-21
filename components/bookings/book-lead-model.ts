@@ -53,6 +53,19 @@ export function leadJobNo(lead: AdminRecord | null | undefined): string {
  * reason precisely when the server will require one: NFKC, runs of non-letters/digits become one space, trimmed,
  * uppercased.
  */
+/**
+ * Whether two job numbers are the same job, as the server keys them: a prefixed and a bare number
+ * ("P5561881" and "5561881") share their digits. Anything else compares as `normalizedJob`.
+ */
+export function sameJob(a: string, b: string): boolean {
+  const left = normalizedJob(a);
+  const right = normalizedJob(b);
+  const digits = (value: string) => /^[\p{L}]*(\d+)$/u.exec(value)?.[1];
+  const leftDigits = digits(left);
+  const rightDigits = digits(right);
+  return leftDigits && rightDigits ? leftDigits === rightDigits : left === right;
+}
+
 export function normalizedJob(value: string): string {
   return value
     .normalize("NFKC")
@@ -103,7 +116,7 @@ export function jobDiffersFromLead(subject: BookSubject, draft: BookDraft): bool
   if (subject?.kind !== "lead") return false;
   const leadJob = leadJobNo(subject.lead);
   const typed = draft.jobNo.trim();
-  return Boolean(leadJob && typed && normalizedJob(leadJob) !== normalizedJob(typed));
+  return Boolean(leadJob && typed && !sameJob(leadJob, typed));
 }
 
 /** Why a lead cannot be booked, or null. */
