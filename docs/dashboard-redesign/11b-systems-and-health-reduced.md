@@ -18,7 +18,7 @@ One new Owner-only Setup section: **Setup › Systems** at `/setup/systems`. It 
 Setup › Systems                                                                  checked 9:14 AM  [ Refresh ]
 
 WHERE THINGS LIVE
-  Granot Sync extension   chromewebstore.google.com/detail/granot-sync/mnfi…   [Install ↗] [Copy]  Code ↗ (personal account)
+  Granot Sync extension   chromewebstore.google.com/detail/granot-sync/mnfi…   [Install ↗] [Copy]  Code ↗
   Main site               www.vantagehomemovers.com                             [Open ↗]    [Copy]  Code ↗  Vercel ↗
   Partner landing pages   vantagemoves.com  /top10 · /tbm · /tbm-primes · /getmovers   [Open ↗] [Copy]  Code ↗  Vercel ↗
   Old partner site        vantagequotes.com (WordPress; partner paths retired)  [Open ↗]    [Copy]
@@ -58,7 +58,7 @@ Build the page in the CRM look (doc 15), using the existing Setup shell and `set
 
 | Key | Label | Main link | Code | Host / logs |
 |---|---|---|---|---|
-| `extension` | Granot Sync extension | https://chromewebstore.google.com/detail/granot-sync/mnfinkiglgagkfokimdnpkhlgemjnhfd (**Install**) | https://github.com/Overton77/vantage-movers-browser-extensions, marked **personal account** | Chrome Web Store listing (same as the main link) |
+| `extension` | Granot Sync extension | https://chromewebstore.google.com/detail/granot-sync/mnfinkiglgagkfokimdnpkhlgemjnhfd (**Install**) | https://github.com/jbell-rusty-vantage/granot_sync_extensions_and_services | Chrome Web Store listing (same as the main link) |
 | `main_site` | Main site | https://www.vantagehomemovers.com | `jbell-rusty-vantage/vantage-movers-clients` → `apps/main-site` | Vercel `vantage-movers-clients-main-site` |
 | `partner_pages` | Partner landing pages | https://vantagemoves.com, with paths `/top10`, `/tbm`, `/tbm-primes`, `/getmovers` shown as chips that each open | `jbell-rusty-vantage/vantage-movers-clients` → `apps/clients` | Vercel `vantage-movers-clients` |
 | `wordpress` | Old partner site | https://vantagequotes.com (note: "WordPress. Partner paths moved to vantagemoves.com") | none | none known |
@@ -210,7 +210,7 @@ The oplog compact is the largest lever still available. It is an Atlas operation
 | # | Item |
 |---|---|
 | A1 | New Setup section `systems` (Owner only), with its route in `setup-sections.ts`, `setup-copy.ts` and `SETUP_ROUTES`. Icon: `Server` or `Gauge` |
-| A2 | `components/setup/systems/locations-list.tsx`: rows, Open/Install, Copy, Code/Host chips, the "personal account" tag, and the inline Edit form |
+| A2 | `components/setup/systems/locations-list.tsx`: rows, Open/Install, Copy, Code/Host chips, optional code notes, and the inline Edit form |
 | A3 | `components/setup/systems/capacity-card.tsx`: one component for all three cards, with bar, runway lines, the estimate label and colour with its reason sentence. Reuse the status-icon pattern from `capture-health.tsx` |
 | A4 | Refresh button (calls `?refresh=1`) and a "checked HH:MM" stamp. Plus a mock fixture with the seed numbers above, so the page renders in mock mode and in e2e |
 

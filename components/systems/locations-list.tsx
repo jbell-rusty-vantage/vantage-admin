@@ -2,7 +2,7 @@
 /**
  * Systems › Where things live (doc 11b, A2). One row per location: the main button (Install for the extension, Open,
  * or nothing for the copy-only MCP), Copy with a confirmation, partner paths as chips that each open, and Code / Vercel
- * / Logs links only where they exist (the extension's code link carries "personal account"). The Owner's inline
+ * / Logs links only where they exist. The Owner's inline
  * Edit form PATCHes only what changed and shows the server's own validation sentence.
  */
 import { Product, extensionListing } from "../workspaces/shared";
