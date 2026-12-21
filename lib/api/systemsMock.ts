@@ -32,8 +32,7 @@ export function systemsLocationsFixture(): SystemsLocations {
         label: "Granot Sync extension",
         url: STORE,
         action: "install",
-        code_url: "https://github.com/Overton77/vantage-movers-browser-extensions",
-        code_note: "personal account",
+        code_url: "https://github.com/jbell-rusty-vantage/granot_sync_extensions_and_services",
         host_url: STORE,
       }),
       row("main_site", {
