@@ -13,7 +13,7 @@ import type { GranotLifecycleCandidateItem } from "@/lib/api/granotLifecycle";
 
 export const CASE_CHANGE_LEAD_COPY = {
   title: "Change Lead",
-  hint: "Search by name, phone or job number. The draft stays as it is until you choose.",
+  hint: "Search by name, phone, email, job number, LID or form reference. Verify the customer before choosing.",
   current: "Current lead",
   none: "No lead chosen",
   cancel: "Cancel",

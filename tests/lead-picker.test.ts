@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LeadPicker } from "../components/records/lead-picker";
+import { queryKeys } from "../lib/query/keys";
 import {
   choiceProblem,
   LEAD_PICKER_COPY,
@@ -44,6 +45,8 @@ test("the search text goes through the Leads classifier", () => {
   assert.equal(leadPickerQuery(""), undefined);
   assert.equal(leadPickerQuery(null), undefined);
   assert.equal(leadPickerQuery("P5563723"), "5563723");
+  assert.equal(leadPickerQuery("#P5563723"), "5563723");
+  assert.equal(leadPickerQuery("LID42abc"), "LID42abc");
   assert.equal(leadPickerQuery("(281) 900-1836"), "2819001836");
   assert.equal(leadPickerQuery("Steve Dority"), "Steve Dority");
   assert.equal(leadPickerQuery("s@example.com"), "s@example.com");
@@ -53,8 +56,17 @@ test("the picker renders its search box and scope chips for a case, no scope chi
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrap = (props: Parameters<typeof LeadPicker>[0]) =>
     renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(LeadPicker, props)));
-  const lead = wrap({ caseId: "case-1", onChoose: () => undefined });
-  assert.match(lead, /Job number, phone, email or name/);
+  const key = [...queryKeys.granotLifecycle.candidates("case-1", { scope: "source", limit: 25 }), "picker"];
+  client.setQueryData(key, { pages: [{ items: [{
+    lead_ref: { model: "FormLead", id: "lead-1" }, customer_label: "Original sender", reference: "ref_1234",
+    match_method: "saved_case_suggestion", confidence: "medium", in_source_scope: true, source: {},
+  }], next_cursor: null }], pageParams: [undefined] });
+  const lead = wrap({ caseId: "case-1", jobNo: "P5001234", onChoose: () => undefined });
+  assert.match(lead, /Search job #P5001234/);
+  assert.match(lead, /Earlier case match/);
+  assert.match(lead, /Ref ref_1234/);
+  assert.doesNotMatch(lead, /Strong match/);
+  assert.match(lead, /LID or reference/);
   assert.match(lead, /This job&#x27;s source/);
   assert.match(lead, /Every source/);
   const connect = wrap({ bookingId: "b1", onChoose: () => undefined });

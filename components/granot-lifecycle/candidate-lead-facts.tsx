@@ -4,6 +4,7 @@ import type { GranotLifecycleCandidateItem } from "@/lib/api/granotLifecycle";
 import { cn } from "@/lib/utils";
 
 const MATCH_METHOD_LABELS: Record<string, string> = {
+  saved_case_suggestion: "Earlier case match. Verify the contact before choosing.",
   call_job_no_exact: "The job number on this phone lead matches exactly",
   form_job_no_exact: "The job number on this web lead matches exactly",
   form_ref_no_exact: "The reference on this web lead matches exactly",
