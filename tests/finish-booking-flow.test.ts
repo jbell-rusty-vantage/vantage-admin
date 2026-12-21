@@ -100,6 +100,7 @@ test("an out-of-source lead or a different job number needs a 10–500 character
     ["different job, no reason", lead({ job_no: "10855", normalized_job_no: "10855" }), "", { outOfScope: false, jobDiffers: true }, false],
     ["different job with reason", lead({ job_no: "10855", normalized_job_no: "10855" }), reason, { outOfScope: false, jobDiffers: true }, true],
     ["same job, stray spaces", lead({ job_no: " 10856 ", normalized_job_no: undefined }), "", null, true],
+    ["P-prefixed same job needs no reason", lead({ job_no: "P10856", normalized_job_no: "P10856" }), "", null, true],
     ["10-856 is another job, as the server normalizes it", lead({ job_no: "10-856", normalized_job_no: undefined }), reason, { outOfScope: false, jobDiffers: true }, true],
     ["out of source, too short", lead({ requires_override_reason: true }), "too short", { outOfScope: true, jobDiffers: false }, false],
     ["leadless needs no match reason (only a name)", { kind: "leadless" }, "", null, false],

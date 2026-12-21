@@ -12,7 +12,7 @@
  *   server accepts that Form on the Call's case without a match reason, keeps Granot's job and records the Form's.
  * - The split is in cents, the spare cent to the primary agent (`splitBinderEvenly`).
  */
-import { normalizedJob } from "@/components/bookings/book-lead-model";
+import { sameJob } from "@/components/bookings/book-lead-model";
 import { candidateLeadName } from "@/components/granot-lifecycle/candidate-lead-facts";
 import { overrideReasonProblem, type FinishMode } from "@/lib/api/bookingsToFinish";
 import type { CaseFormCallPair, GranotLifecycleCandidateItem, GranotLifecycleCaseDetail } from "@/lib/api/granotLifecycle";
@@ -77,7 +77,7 @@ export function finishSubject(
 /** The lead's job number differs from the Granot job's (compared as the server normalizes them). */
 export function leadJobDiffers(lead: Pick<GranotLifecycleCandidateItem, "job_no" | "normalized_job_no">, caseJob: string): boolean {
   const leadJob = lead.normalized_job_no?.trim() || lead.job_no?.trim() || "";
-  return Boolean(leadJob && caseJob.trim() && normalizedJob(leadJob) !== normalizedJob(caseJob));
+  return Boolean(leadJob && caseJob.trim() && !sameJob(leadJob, caseJob));
 }
 
 export type MatchReasonNeed = { outOfScope: boolean; jobDiffers: boolean };
