@@ -67,13 +67,14 @@ export function ConflictFixReview({ conflict, review, choice, agents, matches, p
 export function ConflictFixCard({ conflict, record, onSaved }: { conflict: BookingConflict; record: AdminRecord; onSaved: () => void }) {
   const queryClient = useQueryClient();
   const catalog = useCatalogOptions();
-  const active = catalog.agentOptions.map((option) => option.value);
+  const roster = { active: catalog.agentOptions.map((option) => option.value), former: catalog.formerAgents };
+  const everyone = [...roster.active, ...roster.former];
   const [picked, setPicked] = useState<AgentChoice | null>(null);
   const about = conflict.suggested_fix?.action;
   const names = conflict.sides.owner?.agents ?? [];
-  const choice = about === "update_agents" ? picked ?? { primary: matchAgent(names[0], active), second: matchAgent(names[1], active) } : null;
+  const choice = about === "update_agents" ? picked ?? { primary: matchAgent(names[0], everyone), second: matchAgent(names[1], everyone) } : null;
   const id = getRecordId(record);
-  const review = fixReview(conflict, record, active, choice ?? { primary: "", second: "" });
+  const review = fixReview(conflict, record, roster, choice ?? { primary: "", second: "" });
 
   const save = useMutation({
     mutationFn: async (patch: Record<string, unknown>) => {
@@ -103,7 +104,11 @@ export function ConflictFixCard({ conflict, record, onSaved }: { conflict: Booki
       conflict={conflict}
       review={review}
       choice={choice}
-      agents={catalog.agentOptions}
+      agents={[
+        ...catalog.agentOptions,
+        // Only the former agents this sale is about: the sheet's and the booking's own.
+        ...roster.former.filter((name) => matchAgent(name, [...names, ...(conflict.sides.vantage?.agents ?? [])])).map((name) => ({ value: name, label: COPY.former(name) })),
+      ]}
       matches={bookingMatchesConflict(conflict, record)}
       pending={save.isPending}
       error={save.error instanceof Error ? save.error.message : null}

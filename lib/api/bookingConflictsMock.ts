@@ -34,6 +34,10 @@ export function bookingConflictsFixture(now = new Date()): BookingConflict[] {
       details: ["primary_differs"], amount_at_stake: 1000, sides: { owner: owner({ agents: ["Eli Brooks"] }), owner_refunds: [], vantage: taylor, granot: { job: "P5562377", status: "booked", book_date: null, source: "GetMovers", rep: "ALEWIS", customer: "Taylor Moss" } },
       suggested_fix: { action: "update_agents", label: "", payload: { booking_id: "mock-booking-1", agents: ["Eli Brooks"] } },
     }),
+    make("5562377", "source", 6, {
+      details: ["vantage_differs_from_granot"], amount_at_stake: 1000, sides: { owner: owner({ source: "GetMovers" }), owner_refunds: [], vantage: taylor, granot: { job: "P5562377", status: "booked", book_date: null, source: "Top10 Forms", rep: "ALEWIS", customer: "Taylor Moss" } },
+      suggested_fix: { action: "apply_source", label: "", payload: { booking_id: "mock-booking-1", source_label: "Top10 Forms" } },
+    }),
     make("5562290", "source", 5, {
       details: ["owner_differs_no_granot"], amount_at_stake: 300, sides: { owner: owner({ rows: [2098], customer: "Riley Shaw", source: "Top10 Forms" }), owner_refunds: [], vantage: { ...casey, booking_id: "mock-booking-4", job: "5562290", customer: "Riley Shaw", source: "Referral" }, granot: null },
     }),
