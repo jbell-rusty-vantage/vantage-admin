@@ -10,7 +10,8 @@
  *   `submission_id` that is reused when the same body is retried, plus `require_unbooked_lead`, so the server
  *   refuses a booked, cancelled or duplicate lead or a taken job number instead of overwriting a booking.
  * - The Receipt mounts `SheetWriteReceipt` for the new BookedLead.
- * Entry: `/bookings/new?lead_type=FormLead|CallLead&lead_id=<id>` from a lead's Book action, or bare.
+ * Entry: `/bookings/new?lead_type=FormLead|CallLead&lead_id=<id>` from a lead's Book action, or bare. From a conflict
+ * (`?conflict=<id>`) the draft starts with the Owner's sheet; the lead and the merchant are still chosen here.
  */
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -31,6 +32,10 @@ import { useCatalogOptions } from "@/lib/api/use-catalog-options";
 import { isReferralSourceCompany, LOCAL_TYPE_OPTIONS, SOURCE_COMPANY_OPTIONS } from "@/lib/constants/domain";
 import { floridaCalendarDateInputValue } from "@/lib/floridaTime";
 import { queryKeys } from "@/lib/query/keys";
+import { ConflictUnavailable } from "./conflicts/conflict-fix-card";
+import { FIX_COPY } from "./conflicts/conflicts-copy";
+import { bookDraftFromConflict } from "./conflicts/conflicts-model";
+import { useOpenConflict } from "./conflicts/use-booking-conflicts";
 import { BOOK_LEAD_COPY as COPY } from "./book-lead-copy";
 import {
   allocationPreview,
@@ -508,7 +513,7 @@ function useUrlLead() {
   return { leadType, leadId, hint };
 }
 
-export function BookLeadFlow() {
+export function BookLeadFlow({ seed = null }: { seed?: { draft: BookDraft; notes: string[] } | null }) {
   const url = useUrlLead();
   const queryClient = useQueryClient();
   const catalog = useCatalogOptions();
@@ -526,7 +531,7 @@ export function BookLeadFlow() {
   // undefined: follow the URL's lead. Anything else: chosen on this screen.
   const [chosen, setChosen] = useState<BookSubject | undefined>(undefined);
   const subject: BookSubject = chosen !== undefined ? chosen : urlLead.data ? { kind: "lead", leadType: url.leadType, lead: urlLead.data } : null;
-  const [draft, setDraft] = useState<BookDraft>(() => emptyBookDraft(floridaCalendarDateInputValue()));
+  const [draft, setDraft] = useState<BookDraft>(() => seed?.draft ?? emptyBookDraft(floridaCalendarDateInputValue()));
   const [seededFromUrl, setSeededFromUrl] = useState(false);
   if (!seededFromUrl && urlLead.data && chosen === undefined) {
     setSeededFromUrl(true);
@@ -595,6 +600,11 @@ export function BookLeadFlow() {
       <div className="bf crm-card__body">
         <BookingFlowProgress step={step} />
         {url.leadId && urlLead.isError && chosen === undefined ? <ReadFailure what={COPY.leadFailed} error={urlLead.error} onRetry={() => void urlLead.refetch()} inset /> : null}
+        {seed && step === "details" ? (
+          <BookingFlowNote testId="book-lead-from-conflict">
+            {[FIX_COPY.fromSheet, ...seed.notes].map((line) => <p key={line}>{line}</p>)}
+          </BookingFlowNote>
+        ) : null}
         <BookLeadSubjectCard
           subject={subject}
           onChangeLead={() => setPanelOpen(true)}
@@ -640,7 +650,7 @@ export function BookLeadFlow() {
       {panelOpen ? (
         <ChangeLeadPanel
           current={currentLead}
-          initialQuery={currentLead ? null : url.hint}
+          initialQuery={currentLead ? null : url.hint ?? seed?.draft.jobNo}
           onCancel={() => setPanelOpen(false)}
           onChoose={(leadType, lead) => {
             setChosen({ kind: "lead", leadType, lead });
@@ -657,10 +667,19 @@ export function BookLeadFlow() {
 
 /** The page body: header plus the flow. */
 export function BookLeadPage() {
+  const conflictId = useSearchParams().get("conflict");
+  const { conflict, loading, error } = useOpenConflict(conflictId);
+  const catalog = useCatalogOptions();
+  const waiting = Boolean(conflictId) && (loading || catalog.isLoading);
+  const [seed, setSeed] = useState<{ draft: BookDraft; notes: string[] } | null>(null);
+  if (!waiting && !seed && conflict?.suggested_fix?.action === "file_booking") {
+    setSeed(bookDraftFromConflict(conflict, emptyBookDraft(floridaCalendarDateInputValue()), catalog.agentOptions.map((option) => option.value)));
+  }
   return (
     <div className="crm-page" style={{ padding: 0, maxWidth: 896 }}>
       <PageHeader title={COPY.title} subtitle={COPY.subtitle} />
-      <BookLeadFlow />
+      {conflictId && !waiting && !seed ? <ConflictUnavailable error={error} /> : null}
+      {waiting ? <CrmCard><SkeletonLine width="50%" height={16} /></CrmCard> : <BookLeadFlow key={seed ? "conflict" : "blank"} seed={seed} />}
     </div>
   );
 }

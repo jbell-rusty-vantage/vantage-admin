@@ -43,6 +43,7 @@ Build and screenshot pages without the main API. With `OUTREACH_DESK_MOCK=desk` 
 | Mocked reads | Fictional data |
 | --- | --- |
 | Leads, Bookings, Cancellations lists and records (read-only) | [`lib/api/recordsMock.ts`](../lib/api/recordsMock.ts): ids like `mock-form-1`, `mock-call-1`, `mock-booking-1`, `mock-booking-2` (cancelled) |
+| Bookings → Conflicts (Keep as is holds per process) | [`lib/api/bookingConflictsMock.ts`](../lib/api/bookingConflictsMock.ts) |
 | Granot cases (To finish, reviews) and a small agent and merchant catalog | [`lib/api/granotCasesMock.ts`](../lib/api/granotCasesMock.ts) |
 | Systems → Sheets (Admin keeps the legacy queue URL) | [`lib/api/sheetQueueMock.ts`](../lib/api/sheetQueueMock.ts) |
 | Outreach Desk, All Numbers, Systems | `lib/api/salesOutreachMock.ts`, `lib/api/allNumbersMock.ts`, `lib/api/systemsMock.ts` |
