@@ -162,11 +162,11 @@ export function conflictFix(c: BookingConflict): { label: string; href: string }
     case "update_agents": return booking ? { label: "Use the sheet's agents", href: withConflict(booking, c) } : null;
     case "update_book_date": return booking ? { label: "Use the sheet's date", href: withConflict(booking, c) } : null;
     case "change_job_number": return booking ? { label: "Change job number", href: withConflict(booking, c) } : null;
+    case "apply_source": return booking ? { label: "Use Granot's source", href: withConflict(booking, c) } : null;
     case "record_cancellation":
       return c.sides.vantage && !c.sides.vantage.cancellation
         ? { label: "Record cancellation", href: withConflict("/cancellations/new", c, { booked_lead: c.sides.vantage.booking_id }) } : null;
-    // Saving a source on a booking does not change the one the check reads yet, and a refund is edited on its
-    // cancellation, so both open the booking instead of promising a fix.
+    // A refund is edited on its cancellation, so it opens the booking instead of promising a fix.
     default: return null;
   }
 }
@@ -176,6 +176,7 @@ export function conflictFix(c: BookingConflict): { label: string; href: string }
 
 export type FixRow = { label: string; now: string; next: string };
 export type AgentChoice = { primary: string; second: string };
+export type AgentRoster = { active: readonly string[]; former: readonly string[] };
 export type FixReview = {
   rows: FixRow[];
   patch: Record<string, unknown> | null;
@@ -184,9 +185,9 @@ export type FixReview = {
   note: string | null;
 };
 
-/** The active agent the sheet's name means, or "" when it is nobody active here. */
-export function matchAgent(name: string | undefined, active: readonly string[]): string {
-  return (name && active.find((agent) => plain(agent) === plain(name))) || "";
+/** The agent on this list the sheet's name means, or "" when it is none of them. */
+export function matchAgent(name: string | undefined, agents: readonly string[]): string {
+  return (name && agents.find((agent) => plain(agent) === plain(name))) || "";
 }
 
 /** The booking is still the one the check read; otherwise a fix could overwrite someone's newer change. */
@@ -194,7 +195,9 @@ export function bookingMatchesConflict(c: BookingConflict, record: AdminRecord):
   const v = c.sides.vantage;
   if (!v) return false;
   const shares = agentShares(record).map((share) => plain(share.name));
+  const source = (record.source_granularity as { label?: unknown } | null | undefined)?.label;
   return (
+    (typeof source !== "string" || plain(source) === plain(v.source)) &&
     same(Number(record.deposit_amount), v.deposit) &&
     same(Number(record.total_binder_amount), v.binder) &&
     String(record.book_date ?? "").slice(0, 10) === v.book_date &&
@@ -203,16 +206,24 @@ export function bookingMatchesConflict(c: BookingConflict, record: AdminRecord):
   );
 }
 
-export function fixReview(c: BookingConflict, record: AdminRecord, active: readonly string[], choice: AgentChoice): FixReview {
+export function fixReview(c: BookingConflict, record: AdminRecord, roster: AgentRoster, choice: AgentChoice): FixReview {
   const payload = c.suggested_fix?.payload ?? {};
   const current = agentShares(record).map((share) => share.name);
   const binder = Number(record.total_binder_amount);
   const none = { note: null, blocked: null };
   const allocations = (names: string[], total: number) => {
     const shares = splitBinderEvenly(total, names.length === 2 ? 2 : 1);
-    return { agent_allocation_mode: "replace", agent_allocations: names.map((agent_name, i) => ({ agent_name, binder_amount: shares[i]! })) };
+    return {
+      agent_allocation_mode: "replace",
+      agent_allocations: names.map((agent_name, i) => ({ agent_name, binder_amount: shares[i]! })),
+      // The server credits someone who has left only when asked to, and only for the Owner.
+      ...(left(names).length ? { allow_former_agents: true } : {}),
+    };
   };
-  const inactive = (names: string[]) => names.filter((name) => !matchAgent(name, active));
+  const left = (names: string[]) => names.filter((name) => !matchAgent(name, roster.active) && matchAgent(name, roster.former));
+  const unknown = (names: string[]) => names.filter((name) => !matchAgent(name, roster.active) && !matchAgent(name, roster.former));
+  const notes = (names: string[]) =>
+    [names.length === 2 ? FIX_COPY.splitEvenly : "", left(names).length ? FIX_COPY.formerAgent(left(names).join(" and ")) : ""].filter(Boolean).join(" ") || null;
 
   switch (c.suggested_fix?.action) {
     case "update_amounts": {
@@ -225,20 +236,25 @@ export function fixReview(c: BookingConflict, record: AdminRecord, active: reado
       if (same(total, binder)) return { ...none, rows, patch: rows.length ? patch : null };
       rows.push({ label: COPY.facts.binder, now: money(binder), next: money(total) });
       if (current.length > 2 || !current.length) return { rows, patch: null, note: null, blocked: FIX_COPY.tooManyAgents };
-      const missing = inactive(current);
-      if (missing.length) return { rows, patch: null, note: null, blocked: FIX_COPY.inactive(missing.join(" and ")) };
-      return { rows, patch: { ...patch, total_binder_amount: total, ...allocations(current, total) }, blocked: null, note: current.length === 2 ? FIX_COPY.splitEvenly : null };
+      const missing = unknown(current);
+      if (missing.length) return { rows, patch: null, note: null, blocked: FIX_COPY.unknownAgent(missing.join(" and ")) };
+      return { rows, patch: { ...patch, total_binder_amount: total, ...allocations(current, total) }, blocked: null, note: notes(current) };
     }
     case "update_agents": {
       const names = [choice.primary, choice.second].filter(Boolean);
       const rows = [{ label: COPY.facts.agents, now: current.join(", ") || "—", next: names.join(", ") || "—" }];
       const ready = Boolean(choice.primary) && choice.primary !== choice.second;
-      return { rows, patch: ready ? { total_binder_amount: binder, ...allocations(names, binder) } : null, blocked: null, note: names.length === 2 ? FIX_COPY.splitEvenly : null };
+      return { rows, patch: ready ? { total_binder_amount: binder, ...allocations(names, binder) } : null, blocked: null, note: notes(names) };
     }
     case "update_book_date":
       return { ...none, rows: [{ label: COPY.facts.date, now: day(String(record.book_date ?? "").slice(0, 10)), next: day(String(payload.book_date)) }], patch: { book_date: payload.book_date } };
     case "change_job_number":
       return { ...none, rows: [{ label: COPY.facts.job, now: String(record.job_no ?? "").trim() || "None", next: String(payload.job_no) }], patch: { job_no: payload.job_no } };
+    case "apply_source":
+      return {
+        rows: [{ label: COPY.facts.source, now: c.sides.vantage?.source || "—", next: String(payload.source_label) }],
+        patch: { source_granularity_label: payload.source_label }, blocked: null, note: FIX_COPY.sourceNote,
+      };
     default:
       return { ...none, rows: [], patch: null };
   }

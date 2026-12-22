@@ -15,6 +15,8 @@ export type CatalogOptions = {
   merchants: CatalogItem[];
   agentOptions: SelectOption[];
   agentIdOptions: SelectOption[];
+  /** Names of agents who have left. New bookings refuse them; a reviewed fix to an old one may credit them. */
+  formerAgents: string[];
   merchantOptions: SelectOption[];
   isLoading: boolean;
 };
@@ -41,6 +43,7 @@ export function useCatalogOptions(): CatalogOptions {
     merchants: merchantsQuery.data ?? [],
     agentOptions: toCatalogOptions(agentsQuery.data),
     agentIdOptions: toAgentIdSelectOptions(allAgentsQuery.data),
+    formerAgents: (allAgentsQuery.data ?? []).filter((item) => !item.active).map((item) => item.name),
     merchantOptions: toCatalogOptions(merchantsQuery.data),
     isLoading: agentsQuery.isLoading || merchantsQuery.isLoading || allAgentsQuery.isLoading,
   };
