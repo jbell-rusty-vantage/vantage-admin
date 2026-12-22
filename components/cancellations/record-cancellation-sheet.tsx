@@ -3,7 +3,8 @@
  * Record cancellation (Booking workflows mockup, "Booking → Cancellation"): 1 · Details → 2 · Review → 3 · Receipt.
  * Entry points: `?booked_lead=<id>` from a booking's Record cancellation action, or the booking picker when the page
  * opens without one. It sends the same body to the same endpoint as before (`createCancellation`). Nothing is
- * pre-filled except the date and, when the signed-in user matches a roster name, Recorded by. Going back from Review
+ * pre-filled except the date and, when the signed-in user matches a roster name, Recorded by. From a conflict
+ * (`&conflict=<id>`) the Owner's sheet also fills the refund and its date; the reason is still chosen here. Going back from Review
  * keeps the draft. A repeat submit whose first answer was lost gets the server's "already cancelled" 409, which names
  * the existing cancellation; the Receipt then shows that cancellation instead of an error.
  */
@@ -12,6 +13,9 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleAlert, Info } from "lucide-react";
+import { ConflictUnavailable } from "@/components/bookings/conflicts/conflict-fix-card";
+import { FIX_COPY } from "@/components/bookings/conflicts/conflicts-copy";
+import { useOpenConflict } from "@/components/bookings/conflicts/use-booking-conflicts";
 import { bookDateText, bookingName, bookingSourceText, cancellationIdOf, canRecordCancellation, isCancelledBooking, moneyText } from "@/components/bookings/booking-card-model";
 import { invalidateOperationalMutations, stringValue } from "@/components/operational/operational-helpers";
 import { BookingFlowNote, BookingFlowProgress, BookingFlowReview, type BookingFlowStep } from "@/components/records/booking-flow";
@@ -222,11 +226,13 @@ export function CancellationReceiptStep({ outcome, onAnother }: { outcome: Cance
 
 function CancelFlow({
   bookingId,
+  prefill,
   adminEmail,
   onChangeBooking,
   onDone,
 }: {
   bookingId: string;
+  prefill: { cancelDate: string | null; refund: string } | null;
   adminEmail: string | null;
   onChangeBooking: () => void;
   onDone: (outcome: CancellationOutcome) => void;
@@ -239,7 +245,7 @@ function CancelFlow({
   });
 
   const [step, setStep] = useState<Exclude<BookingFlowStep, "receipt">>("details");
-  const [fields, setFields] = useState(() => ({ cancelDate: floridaCalendarDateInputValue(), refund: "", reason: "", notes: "" }));
+  const [fields, setFields] = useState(() => ({ cancelDate: prefill?.cancelDate ?? floridaCalendarDateInputValue(), refund: prefill?.refund ?? "", reason: "", notes: "" }));
   const [byOverride, setByOverride] = useState<string | null>(null);
   const [reviewed, setReviewed] = useState<CancellationPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -350,6 +356,7 @@ function CancelFlow({
       <div className="bf crm-card__body">
         <BookingFlowProgress step={step} />
         <CancellationBookingSummary record={record} />
+        {prefill && step === "details" && canRecordCancellation(record) ? <BookingFlowNote testId="cancellation-from-conflict"><p>{FIX_COPY.fromSheet}</p></BookingFlowNote> : null}
         {body}
       </div>
     </CrmCard>
@@ -363,12 +370,21 @@ export function RecordCancellationSheet({ adminEmail = null }: { adminEmail?: st
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const [done, setDone] = useState<CancellationOutcome | null>(null);
   const bookingId = picked === undefined ? fromUrl : picked;
+  const conflictId = picked === undefined && !done ? searchParams.get("conflict") : null;
+  const from = useOpenConflict(conflictId);
+  const fix = from.conflict?.sides.vantage?.booking_id === bookingId ? from.conflict?.suggested_fix : null;
+  const prefill = fix?.action === "record_cancellation"
+    ? { cancelDate: typeof fix.payload.cancel_date === "string" ? fix.payload.cancel_date : null, refund: typeof fix.payload.refund_amount === "number" ? String(fix.payload.refund_amount) : "" }
+    : null;
 
   return (
     <div className="crm-page" style={{ padding: 0, maxWidth: 896 }}>
       <PageHeader title={COPY.title} subtitle={COPY.subtitle} />
 
-      {done ? (
+      {conflictId && !from.loading && !prefill ? <ConflictUnavailable error={from.error} /> : null}
+      {from.loading ? (
+        <CrmCard><SkeletonLine width="50%" height={16} /></CrmCard>
+      ) : done ? (
         <CrmCard testId="record-cancellation-receipt">
           <div className="crm-card__body" style={{ paddingTop: 16 }}>
             <CancellationReceiptStep outcome={done} onAnother={() => setDone(null)} />
@@ -378,6 +394,7 @@ export function RecordCancellationSheet({ adminEmail = null }: { adminEmail?: st
         <CancelFlow
           key={bookingId}
           bookingId={bookingId}
+          prefill={prefill}
           adminEmail={adminEmail}
           onChangeBooking={() => setPicked(null)}
           onDone={(next) => {

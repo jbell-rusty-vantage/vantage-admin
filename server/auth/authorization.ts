@@ -15,6 +15,7 @@ const OWNER_ONLY_PAGE_PREFIXES = [
   "/systems",
   "/studio",
   "/bookings/reconciliation",
+  "/bookings/conflicts",
   "/granot-lifecycle",
   "/ingestion/granot",
   "/intakes",
@@ -187,6 +188,8 @@ export function canProxyVantagePath(input: {
   ) {
     return false;
   }
+  // Booking Compare and Conflicts are the Owner's; the server refuses any other actor too.
+  if (/^\/api\/v1\/admin\/booking-(?:compare|conflicts)(?:\/|$)/.test(path)) return false;
   if (path.startsWith("/api/v1/admin/booking-lead-reconciliations")) {
     return false;
   }
