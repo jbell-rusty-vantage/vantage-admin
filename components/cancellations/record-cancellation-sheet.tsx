@@ -302,12 +302,6 @@ function CancelFlow({
         </Link>
       </Notice>
     );
-  } else if (!canRecordCancellation(record)) {
-    body = (
-      <Notice icon={CircleAlert} title={COPY.referralBlocked} tone="amber" testId="cancellation-blocked">
-        <p style={{ margin: 0 }}>{COPY.referralBlockedHint}</p>
-      </Notice>
-    );
   } else if (step === "review" && reviewed) {
     body = (
       <CancellationReviewStep

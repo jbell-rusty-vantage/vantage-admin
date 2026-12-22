@@ -187,7 +187,7 @@ export function bookingEvidence(item: AdminRecord): BookingEvidence[] {
 
 /** Record cancellation is offered on an active booking that is not a Referral Booking. */
 export function canRecordCancellation(item: AdminRecord): boolean {
-  return !isCancelledBooking(item) && item.is_referral_booking !== true;
+  return !isCancelledBooking(item);
 }
 
 export function recordCancellationHref(id: string): string {

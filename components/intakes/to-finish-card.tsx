@@ -2,8 +2,8 @@
 /**
  * One booking to finish (doc 06 / doc 03 "One card frame, three kinds"): the amber clock circle with the age, the job
  * number, the customer, the source, what Granot did and when, the move and money line, the two-customers warning,
- * and one Finish / Review button. **No action** (closes the case in place) only when Vantage already has the
- * booking — a review, where the likely choice is No action. A Finish card for a job with no Booking yet has none.
+ * and one Finish / Review button. **No action** (closes the case in place) is a button only when Vantage already has
+ * the booking: a review, where it is the likely choice. With no booking yet it sits in the menu, warns and needs a reason.
  * Pure over props: the page owns which card has its No action panel open.
  */
 import type { KeyboardEvent, MouseEvent } from "react";
@@ -15,7 +15,7 @@ import type { GranotLifecycleCaseListItem } from "@/lib/api/granotLifecycle";
 import { buildJobTimelineHref } from "@/lib/api/jobNumberTimeline";
 import { granotUpdateCountLine } from "./intake-copy";
 import { NoActionPanel } from "./no-action-panel";
-import { TO_FINISH_COPY } from "./to-finish-copy";
+import { FINISH_SHEET_COPY, TO_FINISH_COPY } from "./to-finish-copy";
 
 const stop = (event: MouseEvent | KeyboardEvent) => event.stopPropagation();
 
@@ -109,7 +109,10 @@ export function ToFinishCard({
         <div className="crm-record__actions" onClick={stop} onKeyDown={stop}>
           <OverflowMenu
             label={`More actions for job ${item.job_no}`}
-            items={timeline ? [{ key: "timeline", label: TO_FINISH_COPY.openTimeline, href: timeline }] : []}
+            items={[
+              ...(timeline ? [{ key: "timeline", label: TO_FINISH_COPY.openTimeline, href: timeline }] : []),
+              ...(showNoAction ? [] : [{ key: "no-action", label: FINISH_SHEET_COPY.unfiled, onClick: () => onToggleNoAction?.(item) }]),
+            ]}
           />
           <CopyJobButton jobNo={item.job_no} />
           {showNoAction ? (
@@ -128,12 +131,13 @@ export function ToFinishCard({
             {mode === "review" ? TO_FINISH_COPY.review : TO_FINISH_COPY.finish}
           </button>
         </div>
-        {showNoAction && noActionOpen ? (
+        {noActionOpen ? (
           <div onClick={stop} onKeyDown={stop}>
             <NoActionPanel
               caseId={item.case_id}
               caseRevision={item.case_revision}
               commandsEnabled={commandsEnabled}
+              unfiled={!showNoAction}
               onFiled={(message) => onNoActionDone?.(item, message)}
               invalidate={() => invalidate?.(item) ?? Promise.resolve()}
               onCancel={() => onToggleNoAction?.(item)}

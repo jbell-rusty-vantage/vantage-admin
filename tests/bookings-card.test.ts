@@ -130,10 +130,11 @@ test("evidence: lead kind, match, sheet and booking form; Leadless and Referral 
   assert.equal(bookingEvidence({ ...active, auto_match: undefined }).some((chip) => chip.key === "match"), false);
 });
 
-test("Record cancellation is for an active, non-referral booking only", () => {
+test("Record cancellation is for any active booking, Referral included", () => {
   assert.equal(canRecordCancellation(active), true);
   assert.equal(canRecordCancellation(cancelled), false);
-  assert.equal(canRecordCancellation({ ...active, is_referral_booking: true }), false);
+  assert.equal(canRecordCancellation({ ...active, is_referral_booking: true }), true);
+  assert.equal(canRecordCancellation({ ...cancelled, is_referral_booking: true }), false);
 });
 
 test("active booking card: green check, doc 03 zones and Record cancellation", () => {
