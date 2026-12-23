@@ -257,8 +257,13 @@ export function BookingRecordPage({ id }: { id: string }) {
     queryFn: () => fetchAdminDetail<AdminRecord>("booked-leads", id),
   });
   const record = detail.data ?? null;
-  const config = useMemo(() => withFacetOptions(operationalConfigs.bookings, facets), [facets]);
-  const canEdit = !config.readOnly && record?.is_referral_booking !== true;
+  const isReferral = record?.is_referral_booking === true;
+  const config = useMemo(() => {
+    const base = withFacetOptions(operationalConfigs.bookings, facets);
+    // A Referral keeps its Referral source; the server refuses any other.
+    return isReferral ? { ...base, editFields: base.editFields.filter((field) => field.key !== "source") } : base;
+  }, [facets, isReferral]);
+  const canEdit = !config.readOnly;
   const tabs = bookingRecordTabs({ canEdit: canEdit || isOwner });
   const requested = searchParams?.get("tab");
   const tab: BookingRecordTabKey = tabs.some((entry) => entry.key === requested) ? (requested as BookingRecordTabKey) : "overview";

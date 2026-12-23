@@ -2,7 +2,8 @@
 /**
  * Close a booking to finish with No action (doc 06). Shared by the card (opened in place, without the sheet) and the
  * finish sheet: the same reasons, the same `expected_case_revision` lock, the same idempotency key that survives a
- * retry of the same body, the same 409 copy. It changes no lead, booking or sheet.
+ * retry of the same body, the same 409 copy. It changes no lead, booking or sheet. With `unfiled` (Vantage has no
+ * booking for the job) it warns that a sale would go unfiled and needs a reason.
  */
 import { createAttemptKeys } from "@/components/bookings/book-lead-model";
 import { useState } from "react";
@@ -27,6 +28,7 @@ export function NoActionPanel({
   caseId,
   caseRevision,
   commandsEnabled,
+  unfiled = false,
   onFiled,
   invalidate,
   onCancel,
@@ -34,6 +36,8 @@ export function NoActionPanel({
   caseId: string;
   caseRevision: number;
   commandsEnabled: boolean;
+  /** The job has no booking in Vantage. */
+  unfiled?: boolean;
   onFiled: (message: string) => void;
   invalidate: () => Promise<void>;
   /** Shown as a Cancel button when the panel opened in place on a card. */
@@ -47,6 +51,10 @@ export function NoActionPanel({
   const noteId = `tf-no-action-note-${caseId}`;
 
   const close = async () => {
+    if (unfiled && !reason) {
+      setError(COPY.unfiledReason);
+      return;
+    }
     const text = note.trim();
     if (text.length > NO_ACTION_NOTE_MAX) {
       setError(`The note can be at most ${NO_ACTION_NOTE_MAX} characters.`);
@@ -78,12 +86,16 @@ export function NoActionPanel({
 
   return (
     <div className="tf-noaction" data-testid="finish-booking-no-action">
-      <strong>{COPY.noActionTitle}</strong>
-      <p className="crm-subtitle" style={{ margin: 0 }}>{COPY.noActionHint}</p>
+      <strong>{unfiled ? COPY.unfiled : COPY.noActionTitle}</strong>
+      {unfiled ? <p className="bf-note bf-note--amber" data-testid="no-action-unfiled">{COPY.unfiledHint}</p> : <p className="crm-subtitle" style={{ margin: 0 }}>{COPY.noActionHint}</p>}
       <CrmSelect<BookingNoActionReasonCode | "">
         label={COPY.noActionReason}
         value={reason}
-        options={[{ value: "", label: COPY.noActionNone }, ...NO_ACTION_REASONS]}
+        options={[
+          { value: "", label: unfiled ? COPY.unfiledChoose : COPY.noActionNone },
+          // "Booking is still valid" makes no sense when there is no booking.
+          ...NO_ACTION_REASONS.filter((option) => !unfiled || option.value !== "booking_still_valid"),
+        ]}
         onChange={setReason}
       />
       <label htmlFor={noteId} className="tf-row__label">
@@ -92,9 +104,10 @@ export function NoActionPanel({
       <textarea id={noteId} className="crm-input" rows={3} maxLength={NO_ACTION_NOTE_MAX} value={note} onChange={(event) => setNote(event.target.value)} />
       {error ? <p role="alert" className="tf-errors">{error}</p> : null}
       {!commandsEnabled ? <p className="crm-subtitle" role="status" style={{ margin: 0 }}>{COPY.noActionOff}</p> : null}
-      <div className="crm-record__actions" style={{ justifyContent: "flex-start" }}>
+      {/* Its own class: Rows hides `.crm-record__actions`, which would leave this panel without a button. */}
+      <div className="tf-noaction__actions">
         <button type="button" className="crm-button crm-button--primary crm-button--sm" style={{ minHeight: 44 }} disabled={busy || !commandsEnabled} onClick={() => void close()}>
-          {busy ? COPY.noActionClosing : COPY.noActionConfirm}
+          {busy ? COPY.noActionClosing : unfiled ? COPY.unfiled : COPY.noActionConfirm}
         </button>
         {onCancel ? (
           <button type="button" className="crm-button crm-button--quiet crm-button--sm" style={{ minHeight: 44 }} disabled={busy} onClick={onCancel}>
