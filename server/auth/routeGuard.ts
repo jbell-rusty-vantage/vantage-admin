@@ -41,6 +41,9 @@ export const DASHBOARD_PATH_PREFIXES = [
 export const REP_HOME_PATH = "/outreach-desk";
 export const MANAGER_HOME_PATH = "/outreach-desk";
 
+/** Connect ChatGPT (`server/oauth`): the page checks the Owner session itself so a sign-in keeps the whole request. */
+export const OAUTH_AUTHORIZE_PAGE = "/oauth/authorize";
+
 /** Public set-password page for an invite link (page itself is Team 2's U8). */
 export const ACCEPT_INVITE_PAGE = "/accept-invite";
 
@@ -96,6 +99,8 @@ function isSessionFreePath(pathname: string): boolean {
   return (
     pathname === "/login" ||
     pathname.startsWith("/api/") ||
+    pathname === OAUTH_AUTHORIZE_PAGE ||
+    pathname === "/.well-known/oauth-authorization-server" ||
     isStaticAssetPath(pathname) ||
     [...PUBLIC_APP_PATHS, ...PUBLIC_LEGAL_PATHS, ACCEPT_INVITE_PAGE].some(
       (path) => pathname === path || pathname.startsWith(`${path}/`),

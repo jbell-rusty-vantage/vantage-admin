@@ -145,7 +145,7 @@ test("an expired or unverifiable access token is no session: protected pages red
       assert.equal(location.searchParams.get("next"), pathname);
     }
     // Session-free pages and assets still pass (no redirect loop on /login).
-    for (const pathname of ["/login", "/api/auth/refresh", "/privacy-policy", "/accept-invite", "/next.svg", "/_next/static/a.js"]) {
+    for (const pathname of ["/login", "/api/auth/refresh", "/privacy-policy", "/accept-invite", "/oauth/authorize", "/.well-known/oauth-authorization-server", "/next.svg", "/_next/static/a.js"]) {
       assert.equal(guard(pathname, cookie), null, pathname);
     }
   }

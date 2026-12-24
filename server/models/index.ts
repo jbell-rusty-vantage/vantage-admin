@@ -15,3 +15,4 @@ export {
   type OutreachDeskRole,
 } from "./adminRoles";
 export { AdminUserInvite, type AdminUserInviteDocument } from "./AdminUserInvite";
+export { OAuthCode, OAuthConnection } from "./OAuthGrant";
