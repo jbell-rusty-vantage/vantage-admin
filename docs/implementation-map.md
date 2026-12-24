@@ -10,7 +10,7 @@ Vantage Admin owns the Next.js pages, Admin users and sessions, and browser-faci
 | Today, Daily Operations, Outreach Desk or Priority Pool | [Outreach and reporting](outreach-and-reporting-code-map.md) · [Today role redirects and counts](outreach-and-reporting-code-map.md#today-routing-and-pulse) · [Desk role gates](outreach-and-reporting-code-map.md#desk-v2--december-18-2026) · [Short screens and work filters](outreach-and-reporting-code-map.md#queue-scrolling-and-work-filters) · [Binder and clipboard data](outreach-and-reporting-code-map.md#booked-binder-priority-and-copying) |
 | Automations and scheduled Granot freshness | [`EstimatesFreshnessCard`](../components/automations/estimates-freshness.tsx) calls [`fetchEstimatesFreshness`](../lib/api/estimatesFreshness.ts) through the main-server proxy's Owner-only `GET /api/v1/admin/granot-automation/runs/freshness`. The main server schedules and applies work. [Freshness tests](../tests/estimates-freshness.test.ts) |
 | Systems, Setup, Admin users, pricing, or website previews | [Systems and Setup](#systems-and-setup) |
-| Connecting ChatGPT to Vantage, or a ChatGPT connection that stopped working | [Connect ChatGPT](#connect-chatgpt) |
+| Connecting ChatGPT, Codex or Claude to Vantage, or a connection that stopped working | [Connect ChatGPT, Codex or Claude](#connect-chatgpt-codex-or-claude) |
 | Login, unexpected redirect, 401 or 403 from a dashboard request | [Session and API boundaries](#session-and-api-boundaries) |
 
 For navigation and active section matching, see [`dashboard-nav.tsx`](../components/layout/dashboard-nav.tsx), [`setup-links.ts`](../lib/setup/setup-links.ts) and [`next.config.ts`](../next.config.ts) for permanent redirects. The route groups `(dashboard)`, `(desk)` and `(public)` organize layouts and are omitted from browser URLs.
@@ -65,14 +65,14 @@ For a local role or proxy change, run:
 node --import tsx --test server/auth/routeGuard.test.ts server/auth/authorization.test.ts server/auth/proxyForwardHeaders.test.ts
 ```
 
-## Connect ChatGPT
+## Connect ChatGPT, Codex or Claude
 
-Admin is the sign-in (OAuth 2.1 authorization server) for the read-only manager endpoint of `vantage-movers-mcp`. The Owner adds that endpoint in ChatGPT, signs in here and presses Allow.
+Admin is the sign-in (OAuth 2.1 authorization server) for the read-only manager endpoint of `vantage-movers-mcp`. The Owner adds that endpoint in ChatGPT or Claude, or installs the Vantage plugin in Codex or Claude Code, then signs in here and presses Allow.
 
-- [`config.ts`](../server/oauth/config.ts) pins the one accepted client (ChatGPT's published id and return address) and the one resource. There is no client registration. Everything answers 404 until `ADMIN_PUBLIC_BASE_URL` is set. Its origin is the issuer and must equal the MCP's `VANTAGE_ADMIN_ORIGIN` (default `https://vantage-admin-rho.vercel.app`).
-- [`/oauth/authorize`](<../app/(auth)/oauth/authorize/page.tsx>) is the approval page and [`/api/oauth/authorize`](../app/api/oauth/authorize/route.ts) handles its buttons. [`/api/oauth/token`](../app/api/oauth/token/route.ts), [`/api/oauth/jwks`](../app/api/oauth/jwks/route.ts) and [`/.well-known/oauth-authorization-server`](../app/.well-known/oauth-authorization-server/route.ts) are called by ChatGPT and the MCP.
+- [`config.ts`](../server/oauth/config.ts) pins the four accepted apps (ChatGPT, Codex, Claude and Claude Code, each by its published id and return address) and the one resource. Codex and Claude Code run on the person's computer, so they return to a local address on any port. Another program there could pose as them, which is why the approval page names the computer. There is no client registration. Everything answers 404 until `ADMIN_PUBLIC_BASE_URL` is set. Its origin is the issuer and must equal the MCP's `VANTAGE_ADMIN_ORIGIN` (default `https://vantage-admin-rho.vercel.app`).
+- [`/oauth/authorize`](<../app/(auth)/oauth/authorize/page.tsx>) is the approval page and [`/api/oauth/authorize`](../app/api/oauth/authorize/route.ts) handles its buttons. [`/api/oauth/token`](../app/api/oauth/token/route.ts), [`/api/oauth/jwks`](../app/api/oauth/jwks/route.ts) and [`/.well-known/oauth-authorization-server`](../app/.well-known/oauth-authorization-server/route.ts) are called by the apps and the MCP.
 - [`service.ts`](../server/oauth/service.ts) holds the rules: one-time ten-minute codes with PKCE, 15-minute access tokens, rotating refresh tokens, and a connection that ends after 90 idle days. Every refresh checks that the user is still an active Owner with the same `token_version`, so a password change, deactivation or role change ends it within 15 minutes.
-- [`keys.ts`](../server/oauth/keys.ts) derives both keys from `ADMIN_REFRESH_TOKEN_SECRET`. Rotating that secret disconnects ChatGPT. The MCP only reads the public key.
+- [`keys.ts`](../server/oauth/keys.ts) derives both keys from `ADMIN_REFRESH_TOKEN_SECRET`. Rotating that secret disconnects every app. The MCP only reads the public key.
 - Mongo collections `oauth_codes` and `oauth_connections` expire by themselves and hold no usable token.
 
 ```powershell

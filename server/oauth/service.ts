@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { CHATGPT_CLIENT, OAUTH_SCOPES, READ_SCOPE, type OAuthConfig } from "./config";
+import { acceptsRedirect, CHATGPT, clientById, OAUTH_SCOPES, READ_SCOPE, type OAuthClient, type OAuthConfig } from "./config";
 import { readRefreshToken, refreshTokenFor, signMcpAccessToken } from "./keys";
 
 const CODE_TTL_MS = 10 * 60_000;
@@ -9,10 +9,19 @@ const CONNECTION_TTL_MS = 90 * 24 * 60 * 60_000;
 /** A refresh repeated this soon (lost response, two requests at once) gets the same new token instead of a sign-out. */
 const REFRESH_RETRY_MS = 5 * 60_000;
 
-export type CodeRecord = { user_id: string; token_version: number; code_challenge: string; expires_at: Date };
+export type CodeRecord = {
+  user_id: string;
+  token_version: number;
+  client_id: string;
+  redirect_uri: string;
+  code_challenge: string;
+  expires_at: Date;
+};
 export type ConnectionRecord = {
   user_id: string;
   token_version: number;
+  /** Missing on connections made before Codex and Claude were accepted: those are all ChatGPT. */
+  client_id?: string;
   generation: number;
   created_at: Date;
   rotated_at: Date;
@@ -23,7 +32,7 @@ export type OAuthStore = {
   saveCode(id: string, code: CodeRecord): Promise<void>;
   /** Reads and deletes in one step, so a code works once. */
   takeCode(id: string): Promise<CodeRecord | null>;
-  saveConnection(id: string, connection: ConnectionRecord): Promise<void>;
+  saveConnection(id: string, connection: ConnectionRecord & { client_id: string }): Promise<void>;
   getConnection(id: string): Promise<ConnectionRecord | null>;
   /** Moves to the next generation only if `from` is still current. */
   rotateConnection(id: string, from: number, at: { rotated_at: Date; expires_at: Date }): Promise<boolean>;
@@ -39,15 +48,19 @@ export type OAuthDeps = {
   now(): number;
 };
 
-export type AuthorizeRequest = { codeChallenge: string; state: string | null };
+export type AuthorizeRequest = { client: OAuthClient; redirectUri: string; codeChallenge: string; state: string | null };
 export type ParsedAuthorize =
-  /** The caller is not ChatGPT: show an error, never redirect. */
+  /** Not an accepted app and return address: show an error, never redirect. */
   | { kind: "invalid" }
   | { kind: "redirect"; location: string }
   | { kind: "ok"; request: AuthorizeRequest };
 
-function callback(config: OAuthConfig, state: string | null, result: Record<string, string>): string {
-  const url = new URL(CHATGPT_CLIENT.redirectUri);
+function callback(
+  config: OAuthConfig,
+  { redirectUri, state }: Pick<AuthorizeRequest, "redirectUri" | "state">,
+  result: Record<string, string>,
+): string {
+  const url = new URL(redirectUri);
   for (const [key, value] of Object.entries(result)) url.searchParams.set(key, value);
   if (state !== null) url.searchParams.set("state", state);
   url.searchParams.set("iss", config.issuer);
@@ -56,22 +69,22 @@ function callback(config: OAuthConfig, state: string | null, result: Record<stri
 
 export function parseAuthorize(config: OAuthConfig, params: URLSearchParams): ParsedAuthorize {
   const repeated = [...params.keys()].some((key, index, keys) => keys.indexOf(key) !== index);
-  if (repeated || params.get("client_id") !== CHATGPT_CLIENT.id || params.get("redirect_uri") !== CHATGPT_CLIENT.redirectUri) {
-    return { kind: "invalid" };
-  }
+  const client = clientById(params.get("client_id"));
+  const redirectUri = params.get("redirect_uri") ?? "";
+  if (repeated || !client || !acceptsRedirect(client, redirectUri)) return { kind: "invalid" };
   const state = params.get("state");
-  const refuse = (error: string): ParsedAuthorize => ({ kind: "redirect", location: callback(config, state, { error }) });
+  const refuse = (error: string): ParsedAuthorize => ({ kind: "redirect", location: callback(config, { redirectUri, state }, { error }) });
   if (params.get("response_type") !== "code") return refuse("unsupported_response_type");
   const codeChallenge = params.get("code_challenge") ?? "";
   if (params.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(codeChallenge)) return refuse("invalid_request");
   if (params.get("resource") !== config.resource) return refuse("invalid_target");
   const scopes = (params.get("scope") ?? "").split(" ").filter(Boolean);
   if (scopes.some((scope) => !(OAUTH_SCOPES as readonly string[]).includes(scope))) return refuse("invalid_scope");
-  return { kind: "ok", request: { codeChallenge, state } };
+  return { kind: "ok", request: { client, redirectUri, codeChallenge, state } };
 }
 
 export function denyLocation(config: OAuthConfig, request: AuthorizeRequest): string {
-  return callback(config, request.state, { error: "access_denied" });
+  return callback(config, request, { error: "access_denied" });
 }
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("base64url");
@@ -84,10 +97,12 @@ export async function approve(deps: OAuthDeps, request: AuthorizeRequest, userId
   await deps.store.saveCode(sha256(code), {
     user_id: userId,
     token_version,
+    client_id: request.client.id,
+    redirect_uri: request.redirectUri,
     code_challenge: request.codeChallenge,
     expires_at: new Date(deps.now() + CODE_TTL_MS),
   });
-  return callback(deps.config, request.state, { code });
+  return callback(deps.config, request, { code });
 }
 
 export type TokenResult =
@@ -96,14 +111,15 @@ export type TokenResult =
 
 export async function exchangeToken(deps: OAuthDeps, params: URLSearchParams): Promise<TokenResult> {
   if ([...params.keys()].some((key, index, keys) => keys.indexOf(key) !== index)) return { ok: false, error: "invalid_request" };
-  if (params.get("client_id") !== CHATGPT_CLIENT.id) return { ok: false, error: "invalid_client" };
+  const client = clientById(params.get("client_id"));
+  if (!client) return { ok: false, error: "invalid_client" };
   const resource = params.get("resource");
   if (resource !== null && resource !== deps.config.resource) return { ok: false, error: "invalid_target" };
   switch (params.get("grant_type")) {
     case "authorization_code":
-      return redeemCode(deps, params);
+      return redeemCode(deps, client, params);
     case "refresh_token":
-      return refresh(deps, params.get("refresh_token") ?? "");
+      return refresh(deps, client, params.get("refresh_token") ?? "");
     default:
       return { ok: false, error: "unsupported_grant_type" };
   }
@@ -111,13 +127,13 @@ export async function exchangeToken(deps: OAuthDeps, params: URLSearchParams): P
 
 const invalidGrant: TokenResult = { ok: false, error: "invalid_grant" };
 
-async function redeemCode(deps: OAuthDeps, params: URLSearchParams): Promise<TokenResult> {
+async function redeemCode(deps: OAuthDeps, client: OAuthClient, params: URLSearchParams): Promise<TokenResult> {
   const verifier = params.get("code_verifier") ?? "";
   const code = params.get("code") ?? "";
   if (!code || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) return { ok: false, error: "invalid_request" };
-  if (params.get("redirect_uri") !== CHATGPT_CLIENT.redirectUri) return invalidGrant;
   const record = await deps.store.takeCode(sha256(code));
   if (!record || record.expires_at.getTime() <= deps.now() || record.code_challenge !== sha256(verifier)) return invalidGrant;
+  if (record.client_id !== client.id || record.redirect_uri !== params.get("redirect_uri")) return invalidGrant;
   if ((await deps.ownerVersion(record.user_id)) !== record.token_version) return invalidGrant;
 
   const id = randomBytes(16).toString("base64url");
@@ -125,20 +141,22 @@ async function redeemCode(deps: OAuthDeps, params: URLSearchParams): Promise<Tok
   await deps.store.saveConnection(id, {
     user_id: record.user_id,
     token_version: record.token_version,
+    client_id: client.id,
     generation: 1,
     created_at: at,
     rotated_at: at,
     expires_at: new Date(at.getTime() + CONNECTION_TTL_MS),
   });
-  return issue(deps, record.user_id, id, 1);
+  return issue(deps, client, record.user_id, id, 1);
 }
 
-async function refresh(deps: OAuthDeps, token: string): Promise<TokenResult> {
+async function refresh(deps: OAuthDeps, client: OAuthClient, token: string): Promise<TokenResult> {
   const named = readRefreshToken(deps.secret, token);
   if (!named) return invalidGrant;
   const { id, generation } = named;
   let connection = await deps.store.getConnection(id);
   if (!connection || connection.expires_at.getTime() <= deps.now()) return invalidGrant;
+  if ((connection.client_id ?? CHATGPT.id) !== client.id) return invalidGrant;
   // A password change, deactivation or role change ends the connection.
   if ((await deps.ownerVersion(connection.user_id)) !== connection.token_version) {
     await deps.store.deleteConnection(id);
@@ -147,19 +165,25 @@ async function refresh(deps: OAuthDeps, token: string): Promise<TokenResult> {
   if (generation === connection.generation) {
     const now = deps.now();
     const at = { rotated_at: new Date(now), expires_at: new Date(now + CONNECTION_TTL_MS) };
-    if (await deps.store.rotateConnection(id, generation, at)) return issue(deps, connection.user_id, id, generation + 1);
+    if (await deps.store.rotateConnection(id, generation, at)) return issue(deps, client, connection.user_id, id, generation + 1);
     connection = await deps.store.getConnection(id);
     if (!connection) return invalidGrant;
   }
   if (generation === connection.generation - 1 && deps.now() - connection.rotated_at.getTime() <= REFRESH_RETRY_MS) {
-    return issue(deps, connection.user_id, id, connection.generation);
+    return issue(deps, client, connection.user_id, id, connection.generation);
   }
   // An old token came back: someone else may hold it, so end the connection.
   await deps.store.deleteConnection(id);
   return invalidGrant;
 }
 
-async function issue(deps: OAuthDeps, userId: string, connectionId: string, generation: number): Promise<TokenResult> {
+async function issue(
+  deps: OAuthDeps,
+  client: OAuthClient,
+  userId: string,
+  connectionId: string,
+  generation: number,
+): Promise<TokenResult> {
   const issuedAt = Math.floor(deps.now() / 1000);
   return {
     ok: true,
@@ -168,7 +192,7 @@ async function issue(deps: OAuthDeps, userId: string, connectionId: string, gene
         issuer: deps.config.issuer,
         audience: deps.config.resource,
         subject: userId,
-        clientId: CHATGPT_CLIENT.id,
+        clientId: client.id,
         scope: READ_SCOPE,
         issuedAt,
         expiresAt: issuedAt + ACCESS_TOKEN_TTL_SECONDS,

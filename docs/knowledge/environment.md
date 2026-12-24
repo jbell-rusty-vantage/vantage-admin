@@ -46,7 +46,7 @@ Schema: `lib/env/server.ts` (`getServerEnv()`). `.env.example` matches the schem
 | `ADMIN_AUTH_DB_NAME` | none (example: `vantageadmin`) | yes | no | Database name for admin users and auth. |
 | `MONGO_DNS_SERVERS` | none | no | no | Comma-separated DNS servers for Atlas SRV lookups on local Windows. Not in the Zod schema. Ignored when `VERCEL=1` or `NODE_ENV=production`. Example: `8.8.8.8,1.1.1.1`. |
 | `ADMIN_ACCESS_TOKEN_SECRET` | none | yes | yes | HMAC secret for access tokens and proxy-audit fingerprints. Minimum 32 characters. |
-| `ADMIN_REFRESH_TOKEN_SECRET` | none | yes | yes | Secret for refresh tokens. Minimum 32 characters. Use a different value from the access secret. The ChatGPT connection keys are derived from it, so rotating it signs everyone out and disconnects ChatGPT. |
+| `ADMIN_REFRESH_TOKEN_SECRET` | none | yes | yes | Secret for refresh tokens. Minimum 32 characters. Use a different value from the access secret. The keys for connected apps are derived from it, so rotating it signs everyone out and disconnects ChatGPT, Codex and Claude. |
 | `ADMIN_ACCESS_TOKEN_TTL_SECONDS` | `900` | no | no | Access-token lifetime and the access-cookie `maxAge`. |
 | `ADMIN_REFRESH_TOKEN_TTL_DAYS` | `7` | no | no | Refresh-token lifetime and the refresh-cookie `maxAge`. |
 | `VANTAGE_API_BASE_URL` | none | yes | no | Main-server origin for the general API proxy and dedicated main-server handlers. Must be `http` or `https`. |
@@ -96,8 +96,8 @@ Systems → Mongo Health reuses these two server settings with a separate `mongo
 | Name | Default | Purpose |
 | --- | --- | --- |
 | `OUTREACH_DESK_MOCK` | unset | Local-only synthetic desk variants `desk` or `m1`; ignored on Vercel production. Never set in Vercel. |
-| `ADMIN_PUBLIC_BASE_URL` | unset | Trusted Admin public origin for invitation links and the issuer for [Connect ChatGPT](../implementation-map.md#connect-chatgpt). No origin means no invite link is generated and ChatGPT can't connect. |
-| `VANTAGE_MCP_RESOURCE_URL` | `https://vantage-movers-mcp.vercel.app/api/manager-mcp` | The MCP endpoint ChatGPT tokens are issued for. Set only to test against another MCP. |
+| `ADMIN_PUBLIC_BASE_URL` | unset | Trusted Admin public origin for invitation links and the issuer for [connecting ChatGPT, Codex or Claude](../implementation-map.md#connect-chatgpt-codex-or-claude). No origin means no invite link is generated and none of them can connect. |
+| `VANTAGE_MCP_RESOURCE_URL` | `https://vantage-movers-mcp.vercel.app/api/manager-mcp` | The MCP endpoint that sign-ins are issued for. Set only to test against another MCP. |
 
 ### Preview website CMS
 

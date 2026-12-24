@@ -63,7 +63,7 @@
 }
 .login-card button[type=submit]:enabled:hover { background: var(--crm-blue-strong); }
 .login-card [data-state=success] button[type=submit] { background: #08765d; }
-/* Connect ChatGPT (app/(auth)/oauth/authorize) */
+/* Connect an app (app/(auth)/oauth/authorize) */
 .connect-list { display: grid; gap: 10px; padding-left: 18px; list-style: disc; font-size: 14px; }
 .login-card .connect-secondary,
 .login-card button[type=submit].connect-secondary {

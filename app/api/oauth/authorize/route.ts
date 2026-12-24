@@ -25,5 +25,5 @@ export async function POST(request: Request) {
   if (!user) return go(signInPath(params));
   if (!allowed) return go(denyLocation(deps.config, parsed.request));
   const location = user.role === "owner" ? await approve(deps, parsed.request, user.id) : null;
-  return location ? go(location) : new Response("Only the Owner can connect ChatGPT.", { status: 403 });
+  return location ? go(location) : new Response(`Only the Owner can connect ${parsed.request.client.name}.`, { status: 403 });
 }
