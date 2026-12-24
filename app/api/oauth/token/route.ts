@@ -4,7 +4,7 @@ import { oauthDeps } from "@/server/oauth/wiring";
 const NO_STORE = { "cache-control": "no-store" };
 const refuse = (error: string, status = 400) => Response.json({ error }, { status, headers: NO_STORE });
 
-/** Called by ChatGPT's servers, never by a browser. Tokens and codes are never logged. */
+/** Called by the connecting app, never by a page. Tokens and codes are never logged. */
 export async function POST(request: Request) {
   try {
     if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/x-www-form-urlencoded")) return refuse("invalid_request");

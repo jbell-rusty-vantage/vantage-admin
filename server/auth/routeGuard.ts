@@ -41,7 +41,7 @@ export const DASHBOARD_PATH_PREFIXES = [
 export const REP_HOME_PATH = "/outreach-desk";
 export const MANAGER_HOME_PATH = "/outreach-desk";
 
-/** Connect ChatGPT (`server/oauth`): the page checks the Owner session itself so a sign-in keeps the whole request. */
+/** Connect ChatGPT, Codex or Claude (`server/oauth`): the page checks the Owner session itself so a sign-in keeps the whole request. */
 export const OAUTH_AUTHORIZE_PAGE = "/oauth/authorize";
 
 /** Public set-password page for an invite link (page itself is Team 2's U8). */

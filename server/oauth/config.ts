@@ -1,14 +1,31 @@
 import { inviteBaseUrl } from "@/server/users/http";
 
 /**
- * The only OAuth client. ChatGPT identifies itself with this published document and returns to this one address
- * (https://chatgpt.com/oauth/client.json), so both are pinned: nothing is registered or fetched at runtime.
+ * The only OAuth clients. Each app identifies itself with the document published at its `id`, which lists where it
+ * returns, so both are pinned here: nothing is registered or fetched at runtime.
+ * `redirectUri: "loopback"` is an app on the person's own computer, listening on a port it picks each time.
  */
-export const CHATGPT_CLIENT = {
+export type OAuthClient = { name: string; id: string; redirectUri: string };
+export const CHATGPT: OAuthClient = {
   name: "ChatGPT",
   id: "https://chatgpt.com/oauth/client.json",
   redirectUri: "https://chatgpt.com/connector_platform_oauth_redirect",
-} as const;
+};
+export const OAUTH_CLIENTS: readonly OAuthClient[] = [
+  CHATGPT,
+  { name: "Codex", id: "https://chatgpt.com/oauth/codex/client.json", redirectUri: "loopback" },
+  { name: "Claude", id: "https://claude.ai/oauth/mcp-oauth-client-metadata", redirectUri: "https://claude.ai/api/mcp/auth_callback" },
+  { name: "Claude Code", id: "https://claude.ai/oauth/claude-code-client-metadata", redirectUri: "loopback" },
+];
+
+export const clientById = (id: string | null): OAuthClient | undefined => OAUTH_CLIENTS.find((client) => client.id === id);
+
+/** Exact match, except the port of a loopback address (RFC 8252 section 7.3). */
+export function acceptsRedirect(client: OAuthClient, redirectUri: string): boolean {
+  if (client.redirectUri !== "loopback") return redirectUri === client.redirectUri;
+  const port = /^http:\/\/(?:127\.0\.0\.1|localhost):(\d{1,5})\/callback$/.exec(redirectUri)?.[1];
+  return port !== undefined && Number(port) > 0 && Number(port) <= 65_535;
+}
 
 export const READ_SCOPE = "vantage.read";
 export const OAUTH_SCOPES = [READ_SCOPE, "offline_access"] as const;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import { createLocalJWKSet, jwtVerify } from "jose";
-import { authorizationServerMetadata, CHATGPT_CLIENT, oauthConfig } from "./config";
+import { authorizationServerMetadata, CHATGPT, OAUTH_CLIENTS, oauthConfig } from "./config";
 import { publicJwk } from "./keys";
 import {
   approve,
@@ -51,11 +51,13 @@ function setup() {
   return { deps, state };
 }
 
+const request = { client: CHATGPT, redirectUri: CHATGPT.redirectUri, codeChallenge: challenge, state: "st4te" };
+
 const authorizeParams = (change: Record<string, string | null> = {}) => {
   const params = new URLSearchParams({
     response_type: "code",
-    client_id: CHATGPT_CLIENT.id,
-    redirect_uri: CHATGPT_CLIENT.redirectUri,
+    client_id: CHATGPT.id,
+    redirect_uri: CHATGPT.redirectUri,
     scope: "vantage.read offline_access",
     state: "st4te",
     code_challenge: challenge,
@@ -70,16 +72,16 @@ const authorizeParams = (change: Record<string, string | null> = {}) => {
 };
 
 async function newCode(deps: OAuthDeps): Promise<string> {
-  const location = await approve(deps, { codeChallenge: challenge, state: "st4te" }, OWNER);
+  const location = await approve(deps, request, OWNER);
   return new URL(location!).searchParams.get("code")!;
 }
 const redeem = (deps: OAuthDeps, code: string, change: Record<string, string> = {}) =>
   exchangeToken(deps, new URLSearchParams({
-    grant_type: "authorization_code", client_id: CHATGPT_CLIENT.id, redirect_uri: CHATGPT_CLIENT.redirectUri,
+    grant_type: "authorization_code", client_id: CHATGPT.id, redirect_uri: CHATGPT.redirectUri,
     code, code_verifier: verifier, resource: config.resource, ...change,
   }));
-const renew = (deps: OAuthDeps, refresh_token: string) =>
-  exchangeToken(deps, new URLSearchParams({ grant_type: "refresh_token", client_id: CHATGPT_CLIENT.id, refresh_token }));
+const renew = (deps: OAuthDeps, refresh_token: string, client_id: string = CHATGPT.id) =>
+  exchangeToken(deps, new URLSearchParams({ grant_type: "refresh_token", client_id, refresh_token }));
 function tokens(result: TokenResult) {
   assert.ok(result.ok, JSON.stringify(result));
   return result.body;
@@ -96,13 +98,13 @@ test("OAuth is off without a valid public origin; metadata names this Admin as t
   assert.equal("registration_endpoint" in metadata, false);
 });
 
-test("only ChatGPT's own client and return address are accepted; anything else never redirects", () => {
+test("only an accepted app with its own return address passes; anything else never redirects", () => {
   assert.equal(parseAuthorize(config, authorizeParams()).kind, "ok");
   const others: Array<Record<string, string | null>> = [
     { client_id: "https://evil.example/client.json" },
     { client_id: null },
     { redirect_uri: "https://evil.example/callback" },
-    { redirect_uri: `${CHATGPT_CLIENT.redirectUri}/x` },
+    { redirect_uri: `${CHATGPT.redirectUri}/x` },
     { redirect_uri: null },
   ];
   for (const change of others) assert.equal(parseAuthorize(config, authorizeParams(change)).kind, "invalid", JSON.stringify(change));
@@ -111,7 +113,7 @@ test("only ChatGPT's own client and return address are accepted; anything else n
   assert.equal(parseAuthorize(config, twice).kind, "invalid");
 });
 
-test("other bad requests return to ChatGPT with an error, the state and the issuer", () => {
+test("other bad requests return to the app with an error, the state and the issuer", () => {
   const rows: Array<[Record<string, string | null>, string]> = [
     [{ response_type: "token" }, "unsupported_response_type"],
     [{ code_challenge: null }, "invalid_request"],
@@ -122,7 +124,7 @@ test("other bad requests return to ChatGPT with an error, the state and the issu
   ];
   const check = (location: string, error: string) => {
     const url = new URL(location);
-    assert.equal(url.origin + url.pathname, CHATGPT_CLIENT.redirectUri);
+    assert.equal(url.origin + url.pathname, CHATGPT.redirectUri);
     assert.deepEqual(Object.fromEntries(url.searchParams), { error, state: "st4te", iss: config.issuer });
   };
   for (const [change, error] of rows) {
@@ -130,7 +132,7 @@ test("other bad requests return to ChatGPT with an error, the state and the issu
     assert.ok(parsed.kind === "redirect", error);
     check(parsed.location, error);
   }
-  check(denyLocation(config, { codeChallenge: challenge, state: "st4te" }), "access_denied");
+  check(denyLocation(config, request), "access_denied");
 });
 
 test("approve and redeem: a 15-minute read token for the manager MCP only", async () => {
@@ -200,5 +202,46 @@ test("a password change, demotion or 90 idle days ends access", async () => {
   }
   const { deps, state } = setup();
   state.version = null;
-  assert.equal(await approve(deps, { codeChallenge: challenge, state: null }, OWNER), null);
+  assert.equal(await approve(deps, { ...request, state: null }, OWNER), null);
+});
+
+const [, codex, claude, claudeCode] = OAUTH_CLIENTS;
+
+test("each app returns only to its own address; a computer app may pick any port but nothing else", () => {
+  const kind = (client_id: string, redirect_uri: string) => parseAuthorize(config, authorizeParams({ client_id, redirect_uri })).kind;
+  assert.equal(kind(claude.id, "https://claude.ai/api/mcp/auth_callback"), "ok");
+  for (const client of [codex, claudeCode]) {
+    for (const good of ["http://127.0.0.1:1455/callback", "http://localhost:54321/callback", "http://localhost:65535/callback"]) {
+      assert.equal(kind(client.id, good), "ok", good);
+    }
+    for (const bad of [
+      "http://127.0.0.1/callback", "http://127.0.0.1:0/callback", "http://127.0.0.1:65536/callback", "https://127.0.0.1:1455/callback",
+      "http://127.0.0.1:1455/callback/x", "http://127.0.0.1:1455/callback?x=1", "http://127.0.0.1:1455/callback#x", "http://127.0.0.1:1455/other",
+      "http://localhost.evil.example:1455/callback", "http://127.0.0.1:1455@evil.example/callback", "http://localhost:1455@evil.example/callback",
+      "http://evil.example:1455/callback", "http://127.0.0.2:1455/callback", "http://127.0.0.1:1455/callback\n", "loopback", CHATGPT.redirectUri,
+    ]) assert.equal(kind(client.id, bad), "invalid", bad);
+  }
+  for (const client of [CHATGPT, claude]) assert.equal(kind(client.id, "http://localhost:1455/callback"), "invalid", client.name);
+  assert.equal(kind(CHATGPT.id, claude.redirectUri), "invalid");
+  assert.equal(kind(claude.id, "loopback"), "invalid");
+});
+
+test("codes and refresh tokens belong to one app; another app can neither use nor end them", async () => {
+  const { deps, state } = setup();
+  const redirect_uri = "http://127.0.0.1:1455/callback";
+  const codexCode = async () => new URL((await approve(deps, { ...request, client: codex, redirectUri: redirect_uri }, OWNER))!).searchParams.get("code")!;
+  assert.deepEqual(await redeem(deps, await codexCode(), { client_id: claudeCode.id, redirect_uri }), invalidGrant);
+  assert.deepEqual(await redeem(deps, await codexCode(), { client_id: codex.id, redirect_uri: "http://127.0.0.1:1456/callback" }), invalidGrant);
+  const granted = tokens(await redeem(deps, await codexCode(), { client_id: codex.id, redirect_uri })).refresh_token;
+  assert.deepEqual(await renew(deps, granted), invalidGrant);
+  assert.equal(state.connections.size, 1);
+  assert.ok((await renew(deps, granted, codex.id)).ok);
+});
+
+test("a ChatGPT connection saved before other apps were accepted keeps working, for ChatGPT only", async () => {
+  const { deps, state } = setup();
+  const token = tokens(await redeem(deps, await newCode(deps))).refresh_token;
+  for (const connection of state.connections.values()) delete connection.client_id;
+  assert.deepEqual(await renew(deps, token, codex.id), invalidGrant);
+  assert.ok((await renew(deps, token)).ok);
 });
