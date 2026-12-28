@@ -568,7 +568,7 @@ export type SheetContainsItem = {
   expected_tabs: string[];
   missing_expected_tabs: string[];
   found: SheetContainsLocation[];
-  reason?: "missing_call_qualification" | "created_on_unmatched" | "missing_from_mongo" | "no_sync";
+  reason?: "missing_call_qualification" | "created_on_unmatched" | "missing_from_mongo" | "no_sync" | "excluded_number";
   sheet_sync_hint: Array<{
     target: string;
     tab_name: string;
