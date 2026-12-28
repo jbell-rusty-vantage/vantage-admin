@@ -40,6 +40,12 @@ export function floridaCalendarDateInputValue(value: string | Date = new Date())
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
+/** A stored calendar day (book, cancel, move date) for a date input. The server keeps it as UTC midnight, so read the UTC day. */
+export function storedCalendarDateInputValue(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+}
+
 export function floridaCalendarToday(now: Date = new Date()): Date {
   const parts = easternCalendarParts(now);
   return new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));

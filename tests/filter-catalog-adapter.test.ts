@@ -114,12 +114,13 @@ test("lead browse and edit submit source_granularity_key as the one Source Compa
   const configs = readFileSync(join(root, "components/operational/operational-configs.ts"), "utf8");
   const filters = readFileSync(join(root, "components/operational/operational-filter-panel.tsx"), "utf8");
   const detail = readFileSync(join(root, "components/operational/operational-detail-panel.tsx"), "utf8");
+  const editValues = readFileSync(join(root, "components/operational/edit-form-values.ts"), "utf8");
   const operational = `${configs}\n${filters}\n${detail}`;
 
   assert.match(configs, /key: "source_granularity_key",\s*label: "Source Company"/);
   assert.doesNotMatch(operational, /hasOption\(field, "tbm_leads"\)/);
   assert.doesNotMatch(operational, /FORM_LEAD_SOURCE_LABEL_OPTIONS|CALL_LEAD_SOURCE_LABEL_OPTIONS/);
-  assert.match(detail, /payload\[field\.key\] = raw/);
+  assert.match(editValues, /payload\[field\.key\] = raw/);
   assert.match(detail, /name=\{field\.key\}/);
   assert.match(
     filters,
