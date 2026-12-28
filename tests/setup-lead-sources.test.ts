@@ -186,6 +186,7 @@ test("the URL contract parses view, source, feed, edit and ids, and drops an edi
   assert.deepEqual(url, { view: "numbers", source: "s1", feed: "f1", edit: "number", granot: null, number: "n1", isNew: false });
   assert.equal(parseLeadSourcesUrl(new URLSearchParams("edit=feed")).edit, null);
   assert.equal(parseLeadSourcesUrl(new URLSearchParams("edit=cost&source=s1")).edit, null);
+  assert.equal(parseLeadSourcesUrl(new URLSearchParams("view=pages")).view, "pages");
   assert.equal(parseLeadSourcesUrl(new URLSearchParams("view=bogus")).view, "sources");
   assert.equal(parseLeadSourcesUrl(new URLSearchParams("new=1")).isNew, true);
   assert.equal(openSheetOf(parseLeadSourcesUrl(new URLSearchParams("new=1"))), "add");
