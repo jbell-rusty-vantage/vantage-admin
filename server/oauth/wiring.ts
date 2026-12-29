@@ -32,10 +32,10 @@ export async function oauthDeps(): Promise<OAuthDeps | null> {
     config,
     secret: getServerEnv().ADMIN_REFRESH_TOKEN_SECRET,
     store: mongoStore,
-    async ownerVersion(userId) {
+    async owner(userId) {
       if (!mongoose.Types.ObjectId.isValid(userId)) return null;
-      const user = await AdminUser.findOne({ _id: userId, active: true, role: "owner" }).select("token_version").lean();
-      return user?.token_version ?? null;
+      const user = await AdminUser.findOne({ _id: userId, active: true, role: "owner" }).select("token_version email").lean();
+      return user ? { version: user.token_version, email: user.email } : null;
     },
     now: Date.now,
   };

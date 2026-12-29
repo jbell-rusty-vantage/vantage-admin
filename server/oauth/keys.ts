@@ -24,10 +24,10 @@ export async function publicJwk(secret: string): Promise<JWK> {
 
 export async function signMcpAccessToken(
   secret: string,
-  claims: { issuer: string; audience: string; subject: string; clientId: string; scope: string; issuedAt: number; expiresAt: number },
+  claims: { issuer: string; audience: string; subject: string; clientId: string; scope: string; email?: string; issuedAt: number; expiresAt: number },
 ): Promise<string> {
   const { kid } = await publicJwk(secret);
-  return new SignJWT({ client_id: claims.clientId, scope: claims.scope })
+  return new SignJWT({ client_id: claims.clientId, scope: claims.scope, ...(claims.email ? { email: claims.email } : {}) })
     .setProtectedHeader({ alg: "EdDSA", typ: "at+jwt", kid })
     .setIssuer(claims.issuer)
     .setAudience(claims.audience)
