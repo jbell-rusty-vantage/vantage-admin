@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildUpdatePayload, toEditInputValue } from "../components/operational/edit-form-values";
-import type { EditFieldConfig } from "../components/operational/operational-configs";
+import { operationalConfigs, type EditFieldConfig } from "../components/operational/operational-configs";
+import { resolveEditFieldValue } from "../components/operational/operational-detail-panel";
 
 const field = (key: string, type: EditFieldConfig["type"]): EditFieldConfig => ({ key, label: key, type });
 
@@ -28,4 +29,19 @@ test("a save sends only what the person changed", () => {
   assert.deepEqual(save({ source: "10best Inbounds" }), { source: "10best Inbounds" });
   assert.deepEqual(save({ book_date: "2026-12-27", deposit_amount: "4100" }), { book_date: "2026-12-27", deposit_amount: 4100 });
   assert.deepEqual(save({ receiver_agent: "agent-2" }), { receiver_agent: "agent-2", receiver_agent_source: "manual" });
+});
+
+test("a booking's customer name can be added or corrected, and is never cleared", () => {
+  const fields = operationalConfigs.bookings.editFields;
+  for (const [name, record, typed, sent] of [
+    ["added", { job_no: "P1" }, "Maria Example", { customer_name: "Maria Example" }],
+    ["corrected", { customer: { full_name: "Maria Exmple" } }, "Maria Example", { customer_name: "Maria Example" }],
+    ["unchanged", { customer_name: "Maria Example" }, "Maria Example", {}],
+    ["blanked", { customer_name: "Maria Example" }, "", {}],
+  ] as const) {
+    const initial = (f: EditFieldConfig) => resolveEditFieldValue(record, f);
+    const form = new FormData();
+    for (const f of fields) form.set(f.key, f.key === "customer_name" ? typed : initial(f));
+    assert.deepEqual(buildUpdatePayload(form, fields, initial), sent, name);
+  }
 });

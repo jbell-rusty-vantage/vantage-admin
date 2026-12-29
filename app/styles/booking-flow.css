@@ -175,3 +175,7 @@ ul.bf-error { display: grid; gap: 2px; padding-left: 28px; }
 .bf-option__facts { color: var(--crm-muted); font-size: 12px; overflow-wrap: anywhere; }
 .bf-option__main small { color: var(--crm-red); font-size: 12px; font-weight: 600; }
 .bf-option__chosen { color: var(--crm-blue-ink); font-size: 12px; font-weight: 700; }
+
+/* Suggested leads: an offer under a saved booking, never a warning. */
+.bf-suggestions { display: grid; gap: 8px; min-width: 0; }
+.bf-suggestions h3 { margin: 0; color: var(--crm-muted); font-size: 13px; font-weight: 600; }

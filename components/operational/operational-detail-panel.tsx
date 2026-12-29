@@ -19,6 +19,7 @@ import {
   FormLeadContactsSection,
 } from "@/components/operational/form-lead-contacts";
 import { BookingStoredLeadSection } from "@/components/bookings/booking-stored-lead-section";
+import { storedBookingName } from "@/components/bookings/booking-card-model";
 import { BOOKINGS_COPY } from "@/components/bookings/bookings-copy";
 import { reasonLabel } from "@/components/cancellations/cancellations-copy";
 import { DetailPanelTabStrip } from "@/components/operational/detail-panel-tab-strip";
@@ -141,13 +142,16 @@ export function formatSalesRep(record: AdminRecord): string {
   return agentId ? "Assigned (name unavailable)" : "Not assigned";
 }
 
-function resolveEditFieldValue(
+export function resolveEditFieldValue(
   record: AdminRecord,
   field: EditFieldConfig,
   granularityKeyById?: ReadonlyMap<string, string>,
 ): string {
   if (field.key === "receiver_agent") {
     return resolveReceiverAgentId(record);
+  }
+  if (field.key === "customer_name") {
+    return storedBookingName(record) ?? "";
   }
   if (field.key === "source_granularity_key") {
     const storedKey = getValue(record, "source_granularity_key");
