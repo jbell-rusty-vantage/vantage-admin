@@ -201,10 +201,12 @@ test("a cancelled booking's panel gains the Cancellation tab; an active one does
 
 test("Connect a lead appears for eligible Owner cards outside sheet selection", () => {
   const leadless = { _id: "b", is_leadless_booking: true };
-  assert.match(render(leadless, { allowConnect: true }), /Connect a lead/);
+  for (const item of [leadless, { ...leadless, booking_origin: "owner_booking", has_pending_reconciliation_case: true }]) {
+    assert.match(render(item, { allowConnect: true }), /Connect a lead/);
+  }
   assert.doesNotMatch(render(leadless), /Connect a lead/);
   assert.doesNotMatch(render(leadless, { allowConnect: true, selectMode: true }), /Connect a lead/);
-  for (const item of [active, cancelled, { ...leadless, is_referral_booking: true }, { ...leadless, has_pending_reconciliation_case: true }]) {
+  for (const item of [active, cancelled, { ...leadless, is_referral_booking: true }]) {
     assert.doesNotMatch(render(item, { allowConnect: true }), /Connect a lead/);
   }
 });

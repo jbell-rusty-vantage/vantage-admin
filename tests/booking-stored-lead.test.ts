@@ -7,7 +7,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { BOOKINGS_CONNECT_COPY } from "../components/bookings/bookings-copy";
 import {
   canConnectBookingToLead,
-  isLeadlessNonReferralBooking,
   storedLeadChip,
 } from "../components/bookings/booking-stored-lead";
 import { StoredLeadChip } from "../components/bookings/booking-stored-lead-section";
@@ -33,33 +32,21 @@ test("Bookings Connect copy uses owner words and never claims the sheet already 
   assert.doesNotMatch(BOOKINGS_CONNECT_COPY.success, /synced|already/i);
 });
 
-test("Leadless non-referral rows get No stored lead; Referral never gets Connect", () => {
-  const leadless: AdminRecord = { is_leadless_booking: true, is_referral_booking: false };
-  const referral: AdminRecord = { is_referral_booking: true, is_leadless_booking: false };
-  const cancelled: AdminRecord = { is_leadless_booking: true, cancelled: "2026-08-01" };
-  const attached: AdminRecord = { lead_ref: "a".repeat(24), lead_model: "FormLead" };
-  const ownerPending: AdminRecord = { is_leadless_booking: true, booking_origin: "owner_booking" };
-  const employeePending: AdminRecord = { is_leadless_booking: true, booking_origin: "employee_booking" };
-  const openCase: AdminRecord = {
-    is_leadless_booking: true,
-    has_open_booking_lead_reconciliation_case: true,
-  };
-
-  assert.equal(isLeadlessNonReferralBooking(leadless), true);
-  assert.equal(canConnectBookingToLead(leadless), true);
-  assert.equal(canConnectBookingToLead(ownerPending), false);
-  assert.equal(canConnectBookingToLead(employeePending), false);
-  assert.equal(canConnectBookingToLead(openCase), false);
-  assert.deepEqual(storedLeadChip(leadless), { label: "No stored lead", tone: "warning" });
-
-  assert.equal(canConnectBookingToLead(referral), false);
-  assert.deepEqual(storedLeadChip(referral), { label: "Referral", tone: "muted" });
-
-  assert.equal(canConnectBookingToLead(cancelled), false);
-  assert.deepEqual(storedLeadChip(cancelled), { label: "No stored lead", tone: "warning" });
-
-  assert.equal(canConnectBookingToLead(attached), false);
-  assert.equal(storedLeadChip(attached), null);
+test("any active, non-referral booking without a lead can be connected, whichever form filed it", () => {
+  const noLead = { label: "No stored lead", tone: "warning" } as const;
+  const cases: Array<[string, AdminRecord, boolean, ReturnType<typeof storedLeadChip>]> = [
+    ["leadless", { is_leadless_booking: true }, true, noLead],
+    ["filed by the Owner", { is_leadless_booking: true, booking_origin: "owner_booking" }, true, noLead],
+    ["filed by an employee", { is_leadless_booking: true, booking_origin: "employee_booking" }, true, noLead],
+    ["with an open lead case", { is_leadless_booking: true, has_open_booking_lead_reconciliation_case: true, has_pending_reconciliation_case: true }, true, noLead],
+    ["cancelled", { is_leadless_booking: true, cancelled: "2026-08-01" }, false, noLead],
+    ["referral", { is_referral_booking: true }, false, { label: "Referral", tone: "muted" }],
+    ["with a lead", { lead_ref: "a".repeat(24), lead_model: "FormLead" }, false, null],
+  ];
+  for (const [name, record, connectable, chip] of cases) {
+    assert.equal(canConnectBookingToLead(record), connectable, name);
+    assert.deepEqual(storedLeadChip(record), chip, name);
+  }
 });
 
 test("Stored lead table chip renders owner labels without Lead IDs", () => {

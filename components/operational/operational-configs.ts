@@ -310,6 +310,7 @@ export const operationalConfigs: Record<UiResource, ResourceConfig> = {
       { key: "cancelled", label: "Cancelled", type: "select", options: yesNoOptions },
     ],
     editFields: [
+      { key: "customer_name", label: "Customer name", type: "text" },
       { key: "book_date", label: "Book date", type: "date" },
       { key: "job_no", label: "Job number", type: "text" },
       { key: "total_binder_amount", label: "Total binder amount", type: "number" },

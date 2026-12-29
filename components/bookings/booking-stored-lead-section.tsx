@@ -15,6 +15,7 @@ import {
 import { useDashboardRole } from "@/components/layout/dashboard-role-context";
 import { fetchAdminDetail, getRecordId, type AdminRecord } from "@/lib/api/admin";
 import { SaveSheetReceipt } from "@/components/records/sheet-write-receipt";
+import { fetchConnectLeadCandidates } from "@/lib/api/granotLifecycle";
 import { queryKeys } from "@/lib/query/keys";
 import { BOOKINGS_CONNECT_COPY } from "./bookings-copy";
 import {
@@ -24,6 +25,7 @@ import {
   storedLeadChip,
 } from "./booking-stored-lead";
 import { ConnectLeadPanel } from "./connect-lead-panel";
+import { LeadSuggestions } from "./lead-suggestions";
 
 export function BookingStoredLeadSection({
   record,
@@ -53,6 +55,14 @@ export function BookingStoredLeadSection({
     ),
     enabled: Boolean(attached),
   });
+  const bookingId = getRecordId(record);
+  // Optional help: while it loads, or if it fails, the section simply shows no suggestion.
+  const suggestions = useQuery({
+    queryKey: queryKeys.granotLifecycle.connectCandidates(bookingId),
+    queryFn: () => fetchConnectLeadCandidates(bookingId),
+    enabled: allowConnect && !attached,
+    retry: false,
+  });
 
   const content = (
     <div className={embedded ? "rp-connect" : "space-y-3"}>
@@ -77,8 +87,21 @@ export function BookingStoredLeadSection({
           ) : null}
         </>
       )}
+      {allowConnect && !attached && !notice ? (
+        <LeadSuggestions
+          suggestions={suggestions.data?.suggestions ?? []}
+          bookingId={bookingId}
+          jobNo={typeof record.job_no === "string" ? record.job_no : undefined}
+          canLink
+          onLinked={(_lead, result) => {
+            setOpen(false);
+            setNotice(result.owner_notice ?? BOOKINGS_CONNECT_COPY.success);
+            setConnected(result);
+          }}
+        />
+      ) : null}
       {notice ? <FeedbackMessage tone="success">{notice}</FeedbackMessage> : null}
-      {notice && connected ? <SaveSheetReceipt result={connected} record={{ entityModel: "BookedLead", entityId: getRecordId(record) }} /> : null}
+      {notice && connected ? <SaveSheetReceipt result={connected} record={{ entityModel: "BookedLead", entityId: bookingId }} /> : null}
       {open && allowConnect && !attached ? (
         <ConnectLeadPanel
           record={record}

@@ -140,7 +140,7 @@ test("[AC-21][AC-22] confirm uses the authenticated proxy and forwards one idemp
 test("Connect Booking to Lead uses the bookings proxy paths and one idempotency key", async () => {
   const bookingId = "a".repeat(24);
   let calls = mockFetch({ ok: true, data: { items: [], next_cursor: null } });
-  await fetchConnectLeadCandidates(bookingId, { q: "Granot Later" });
+  assert.deepEqual((await fetchConnectLeadCandidates(bookingId, { q: "Granot Later" })).suggestions, []);
   assert.equal(
     new URL(String(calls[0]?.input), "https://admin.test").pathname,
     `/api/proxy/api/v1/admin/bookings/${bookingId}/connect-lead-candidates`,

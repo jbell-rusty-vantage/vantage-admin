@@ -16,13 +16,18 @@ function numberOf(value: unknown): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
-export function bookingName(item: AdminRecord): string {
+/** The stored customer name, or undefined when the booking has none. */
+export function storedBookingName(item: AdminRecord): string | undefined {
   return (
     stringValue(getValue(item, "customer.full_name")) ??
     stringValue(item.customer_name) ??
     stringValue(item.customer_name_snapshot) ??
-    BOOKINGS_COPY.card.unnamed
+    undefined
   );
+}
+
+export function bookingName(item: AdminRecord): string {
+  return storedBookingName(item) ?? BOOKINGS_COPY.card.unnamed;
 }
 
 /** The populated cancellation of a booking (`cancelled`), or null when the booking is active. */
