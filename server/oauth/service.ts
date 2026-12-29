@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { acceptsRedirect, CHATGPT, clientById, OAUTH_SCOPES, READ_SCOPE, type OAuthClient, type OAuthConfig } from "./config";
+import { acceptsRedirect, CHATGPT, clientById, OAUTH_SCOPES, READ_SCOPE, WRITE_SCOPE, type OAuthClient, type OAuthConfig } from "./config";
 import { readRefreshToken, refreshTokenFor, signMcpAccessToken } from "./keys";
 
 const CODE_TTL_MS = 10 * 60_000;
@@ -14,6 +14,8 @@ export type CodeRecord = {
   token_version: number;
   client_id: string;
   redirect_uri: string;
+  /** The Owner also allowed changes. Missing means reading only. */
+  can_write?: boolean;
   code_challenge: string;
   expires_at: Date;
 };
@@ -22,6 +24,8 @@ export type ConnectionRecord = {
   token_version: number;
   /** Missing on connections made before Codex and Claude were accepted: those are all ChatGPT. */
   client_id?: string;
+  /** Missing on connections made before writing existed: those stay read-only until the Owner reconnects. */
+  can_write?: boolean;
   generation: number;
   created_at: Date;
   rotated_at: Date;
@@ -43,12 +47,12 @@ export type OAuthDeps = {
   config: OAuthConfig;
   secret: string;
   store: OAuthStore;
-  /** The user's current token_version while they are an active Owner; otherwise null. */
-  ownerVersion(userId: string): Promise<number | null>;
+  /** The user's current token_version and email while they are an active Owner; otherwise null. */
+  owner(userId: string): Promise<{ version: number; email: string } | null>;
   now(): number;
 };
 
-export type AuthorizeRequest = { client: OAuthClient; redirectUri: string; codeChallenge: string; state: string | null };
+export type AuthorizeRequest = { client: OAuthClient; redirectUri: string; codeChallenge: string; state: string | null; canWrite: boolean };
 export type ParsedAuthorize =
   /** Not an accepted app and return address: show an error, never redirect. */
   | { kind: "invalid" }
@@ -80,7 +84,7 @@ export function parseAuthorize(config: OAuthConfig, params: URLSearchParams): Pa
   if (params.get("resource") !== config.resource) return refuse("invalid_target");
   const scopes = (params.get("scope") ?? "").split(" ").filter(Boolean);
   if (scopes.some((scope) => !(OAUTH_SCOPES as readonly string[]).includes(scope))) return refuse("invalid_scope");
-  return { kind: "ok", request: { client, redirectUri, codeChallenge, state } };
+  return { kind: "ok", request: { client, redirectUri, codeChallenge, state, canWrite: scopes.includes(WRITE_SCOPE) } };
 }
 
 export function denyLocation(config: OAuthConfig, request: AuthorizeRequest): string {
@@ -91,13 +95,14 @@ const sha256 = (value: string) => createHash("sha256").update(value).digest("bas
 
 /** The Owner pressed Allow: issue a one-time code and return where to send the browser. Null if no longer an Owner. */
 export async function approve(deps: OAuthDeps, request: AuthorizeRequest, userId: string): Promise<string | null> {
-  const token_version = await deps.ownerVersion(userId);
-  if (token_version === null) return null;
+  const owner = await deps.owner(userId);
+  if (!owner) return null;
   const code = randomBytes(32).toString("base64url");
   await deps.store.saveCode(sha256(code), {
     user_id: userId,
-    token_version,
+    token_version: owner.version,
     client_id: request.client.id,
+    can_write: request.canWrite,
     redirect_uri: request.redirectUri,
     code_challenge: request.codeChallenge,
     expires_at: new Date(deps.now() + CODE_TTL_MS),
@@ -134,7 +139,9 @@ async function redeemCode(deps: OAuthDeps, client: OAuthClient, params: URLSearc
   const record = await deps.store.takeCode(sha256(code));
   if (!record || record.expires_at.getTime() <= deps.now() || record.code_challenge !== sha256(verifier)) return invalidGrant;
   if (record.client_id !== client.id || record.redirect_uri !== params.get("redirect_uri")) return invalidGrant;
-  if ((await deps.ownerVersion(record.user_id)) !== record.token_version) return invalidGrant;
+  const owner = await deps.owner(record.user_id);
+  if (owner?.version !== record.token_version) return invalidGrant;
+  const holder = { userId: record.user_id, email: owner.email, canWrite: record.can_write === true };
 
   const id = randomBytes(16).toString("base64url");
   const at = new Date(deps.now());
@@ -142,12 +149,13 @@ async function redeemCode(deps: OAuthDeps, client: OAuthClient, params: URLSearc
     user_id: record.user_id,
     token_version: record.token_version,
     client_id: client.id,
+    can_write: holder.canWrite,
     generation: 1,
     created_at: at,
     rotated_at: at,
     expires_at: new Date(at.getTime() + CONNECTION_TTL_MS),
   });
-  return issue(deps, client, record.user_id, id, 1);
+  return issue(deps, client, holder, id, 1);
 }
 
 async function refresh(deps: OAuthDeps, client: OAuthClient, token: string): Promise<TokenResult> {
@@ -158,19 +166,21 @@ async function refresh(deps: OAuthDeps, client: OAuthClient, token: string): Pro
   if (!connection || connection.expires_at.getTime() <= deps.now()) return invalidGrant;
   if ((connection.client_id ?? CHATGPT.id) !== client.id) return invalidGrant;
   // A password change, deactivation or role change ends the connection.
-  if ((await deps.ownerVersion(connection.user_id)) !== connection.token_version) {
+  const owner = await deps.owner(connection.user_id);
+  if (!owner || owner.version !== connection.token_version) {
     await deps.store.deleteConnection(id);
     return invalidGrant;
   }
+  const holder = { userId: connection.user_id, email: owner.email, canWrite: connection.can_write === true };
   if (generation === connection.generation) {
     const now = deps.now();
     const at = { rotated_at: new Date(now), expires_at: new Date(now + CONNECTION_TTL_MS) };
-    if (await deps.store.rotateConnection(id, generation, at)) return issue(deps, client, connection.user_id, id, generation + 1);
+    if (await deps.store.rotateConnection(id, generation, at)) return issue(deps, client, holder, id, generation + 1);
     connection = await deps.store.getConnection(id);
     if (!connection) return invalidGrant;
   }
   if (generation === connection.generation - 1 && deps.now() - connection.rotated_at.getTime() <= REFRESH_RETRY_MS) {
-    return issue(deps, client, connection.user_id, id, connection.generation);
+    return issue(deps, client, holder, id, connection.generation);
   }
   // An old token came back: someone else may hold it, so end the connection.
   await deps.store.deleteConnection(id);
@@ -180,27 +190,30 @@ async function refresh(deps: OAuthDeps, client: OAuthClient, token: string): Pro
 async function issue(
   deps: OAuthDeps,
   client: OAuthClient,
-  userId: string,
+  holder: { userId: string; email: string; canWrite: boolean },
   connectionId: string,
   generation: number,
 ): Promise<TokenResult> {
   const issuedAt = Math.floor(deps.now() / 1000);
+  const scope = holder.canWrite ? `${READ_SCOPE} ${WRITE_SCOPE}` : READ_SCOPE;
   return {
     ok: true,
     body: {
       access_token: await signMcpAccessToken(deps.secret, {
         issuer: deps.config.issuer,
         audience: deps.config.resource,
-        subject: userId,
+        subject: holder.userId,
         clientId: client.id,
-        scope: READ_SCOPE,
+        scope,
+        // The main server records who made a change; a read-only token has no use for it.
+        ...(holder.canWrite ? { email: holder.email } : {}),
         issuedAt,
         expiresAt: issuedAt + ACCESS_TOKEN_TTL_SECONDS,
       }),
       token_type: "Bearer",
       expires_in: ACCESS_TOKEN_TTL_SECONDS,
       refresh_token: refreshTokenFor(deps.secret, connectionId, generation),
-      scope: READ_SCOPE,
+      scope,
     },
   };
 }

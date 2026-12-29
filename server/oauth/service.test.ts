@@ -29,7 +29,7 @@ function setup() {
     config,
     secret,
     now: () => state.now,
-    ownerVersion: async (id) => (id === OWNER ? state.version : null),
+    owner: async (id) => (id === OWNER && state.version !== null ? { version: state.version, email: "owner@example.test" } : null),
     store: {
       saveCode: async (id, code) => void codes.set(id, code),
       takeCode: async (id) => {
@@ -51,7 +51,7 @@ function setup() {
   return { deps, state };
 }
 
-const request = { client: CHATGPT, redirectUri: CHATGPT.redirectUri, codeChallenge: challenge, state: "st4te" };
+const request = { client: CHATGPT, redirectUri: CHATGPT.redirectUri, codeChallenge: challenge, state: "st4te", canWrite: false };
 
 const authorizeParams = (change: Record<string, string | null> = {}) => {
   const params = new URLSearchParams({
@@ -120,7 +120,7 @@ test("other bad requests return to the app with an error, the state and the issu
     [{ code_challenge_method: "plain" }, "invalid_request"],
     [{ resource: "https://mcp.example.test/api/mcp" }, "invalid_target"],
     [{ resource: null }, "invalid_target"],
-    [{ scope: "vantage.write" }, "invalid_scope"],
+    [{ scope: "vantage.admin" }, "invalid_scope"],
   ];
   const check = (location: string, error: string) => {
     const url = new URL(location);
@@ -148,6 +148,30 @@ test("approve and redeem: a 15-minute read token for the manager MCP only", asyn
   assert.equal(payload.exp! - payload.iat!, 900);
   assert.equal(protectedHeader.typ, "at+jwt");
   assert.equal("d" in (await publicJwk(secret)), false, "the published key is public only");
+});
+
+test("changes need the Owner's own yes, survive a refresh, and never reach an older connection", async () => {
+  const { deps, state } = setup();
+  const claims = async (token: string) =>
+    (await jwtVerify(token, createLocalJWKSet({ keys: [await publicJwk(secret)] }), { currentDate: new Date(state.now) })).payload;
+  const codeFor = async (canWrite: boolean) => new URL((await approve(deps, { ...request, canWrite }, OWNER))!).searchParams.get("code")!;
+  const asked = parseAuthorize(config, authorizeParams({ scope: "vantage.read vantage.write offline_access" }));
+  assert.equal(asked.kind === "ok" && asked.request.canWrite, true);
+  const plain = parseAuthorize(config, authorizeParams());
+  assert.equal(plain.kind === "ok" && plain.request.canWrite, false);
+
+  const granted = tokens(await redeem(deps, await codeFor(true)));
+  assert.equal(granted.scope, "vantage.read vantage.write");
+  const renewed = await claims(tokens(await renew(deps, granted.refresh_token)).access_token);
+  assert.deepEqual([renewed.scope, renewed.email], ["vantage.read vantage.write", "owner@example.test"]);
+
+  // "Allow reading only", and a connection saved before writing existed.
+  const reading = tokens(await redeem(deps, await codeFor(false)));
+  for (const connection of state.connections.values()) if (!connection.can_write) delete connection.can_write;
+  for (const token of [reading.access_token, tokens(await renew(deps, reading.refresh_token)).access_token]) {
+    const payload = await claims(token);
+    assert.deepEqual([payload.scope, "email" in payload], ["vantage.read", false]);
+  }
 });
 
 test("a code works once, for ten minutes, with its own verifier", async () => {

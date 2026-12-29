@@ -28,7 +28,9 @@ export function acceptsRedirect(client: OAuthClient, redirectUri: string): boole
 }
 
 export const READ_SCOPE = "vantage.read";
-export const OAUTH_SCOPES = [READ_SCOPE, "offline_access"] as const;
+/** Create, change and delete leads, bookings and cancellations. Always asked for on top of reading, never alone. */
+export const WRITE_SCOPE = "vantage.write";
+export const OAUTH_SCOPES = [READ_SCOPE, WRITE_SCOPE, "offline_access"] as const;
 
 const PRODUCTION_MCP_RESOURCE = "https://vantage-movers-mcp.vercel.app/api/manager-mcp";
 

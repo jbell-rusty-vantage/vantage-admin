@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Connect an app · Vantage Admin", ro
 // Never prerender: the deploy build can't read ADMIN_PUBLIC_BASE_URL, so a static page would be a permanent 404.
 export const dynamic = "force-dynamic";
 
-/** ChatGPT, Codex or Claude sends the Owner here to approve the read-only Vantage connection. */
+/** ChatGPT, Codex or Claude sends the Owner here to approve the Vantage connection. */
 export default async function AuthorizePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const config = oauthConfig();
   if (!config) notFound();
@@ -28,7 +28,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
     );
   }
 
-  const { client, redirectUri } = parsed.request;
+  const { client, redirectUri, canWrite } = parsed.request;
   const { host } = new URL(redirectUri);
   const source = client.redirectUri === "loopback" ? `${client.name} on this computer` : `your own ${client.name}`;
   const user = await currentUser();
@@ -44,13 +44,18 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
     <ConnectApp title={`Connect ${client.name}`} intro={`Signed in as ${user.email}`}>
       <ul className="connect-list">
         <li>{client.name} can read leads, customer contact details and history, bookings, cancellations, costs and rep results.</li>
-        <li>It can&apos;t change, send or delete anything in Vantage.</li>
+        {canWrite ? (
+          <li><strong>It can create, change and delete leads, bookings and cancellations</strong> in Vantage, Master Leads and Master Booked. It shows you each change before saving, and it is saved under your name.</li>
+        ) : (
+          <li>It can&apos;t change, send or delete anything in Vantage.</li>
+        )}
         <li>What it reads becomes part of your {client.name} conversation.</li>
         <li><strong>Only allow this if you just started it in {source}.</strong> If someone sent you this link, cancel.</li>
       </ul>
       <form method="post" action="/api/oauth/authorize">
         {[...query].filter(([name]) => name !== "decision").map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-        <button type="submit" name="decision" value="allow">Allow</button>
+        <button type="submit" name="decision" value="allow">{canWrite ? "Allow reading and changes" : "Allow"}</button>
+        {canWrite ? <button type="submit" name="decision" value="allow_read" className="connect-secondary">Allow reading only</button> : null}
         <button type="submit" name="decision" value="deny" className="connect-secondary">Cancel</button>
       </form>
       <p className="connect-note">
