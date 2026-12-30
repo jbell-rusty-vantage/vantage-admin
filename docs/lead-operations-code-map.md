@@ -1,6 +1,6 @@
 # Lead, Booking and Sheet Sync code map
 
-The Admin browser renders Vantage records and sends commands. The main API in the sibling `vantage-movers-server` checkout owns record persistence, lifecycle decisions, reconciliation and Sheet Sync. Start with the page and client call below, then look up the upstream method and path in the server's `src/routes/v1.routes.ts` or `src/routes/granot-lifecycle-admin.routes.ts`. [Dashboard URL contracts](dashboard-redesign/README.md#url-contracts)
+The Admin browser renders Vantage records and sends commands. The main API in the sibling `vantage-movers-server` checkout owns record persistence, lifecycle decisions, reconciliation and Sheet Sync. Start with the page and client call below, then look up the upstream method and path in the server's `src/routes/v1.routes.ts` or `src/routes/granot-lifecycle-admin.routes.ts`. Old addresses redirect in [`next.config.ts`](../next.config.ts).
 
 ## Request and role boundaries
 

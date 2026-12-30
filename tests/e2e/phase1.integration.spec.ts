@@ -7,7 +7,7 @@ import {signIn} from './helpers';
 import {salesOutreachRepMetricsSchema,salesOutreachQueueSchema} from '../../lib/api/salesOutreach';
 const BFF='/api/proxy/api/v1/admin/sales-outreach';
 const A='d9e98cc15237c848c5c8732b',B='360f2f6456d420c391c73535';
-const evidence=path.join(process.cwd(),'docs/rep-desk-and-pool/phase1-local-evidence');
+const evidence=path.join(process.cwd(),'test-results/phase1-screenshots');
 test.skip(process.env.E2E_PHASE1!=='1','requires isolated real replica Phase1 fixtures');
 test.setTimeout(180_000);
 test.beforeAll(()=>mkdirSync(evidence,{recursive:true}));

@@ -19,7 +19,7 @@ const enabled = process.env.E2E_INTEGRATION === "1";
 const API = process.env.INT_API ?? "http://127.0.0.1:3107";
 const CRON = process.env.INT_CRON_SECRET ?? "";
 const DB = process.env.INT_DB ?? "";
-const EVIDENCE = path.join(process.cwd(), "docs/sales-outreach-desk/workspace/evidence/screenshots");
+const EVIDENCE = path.join(process.cwd(), "test-results/integration-screenshots");
 const BFF = "/api/proxy/api/v1/admin/sales-intelligence";
 
 test.skip(!enabled, "All Numbers integration needs the replica API (E2E_INTEGRATION=1)");

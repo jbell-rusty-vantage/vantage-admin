@@ -24,7 +24,7 @@ sources:
 
 This is the inventory. Do not grep `process.env` to discover a name. Values are never stored here.
 
-Use the [Admin implementation map](../implementation-map.md) to find which surface consumes a setting. The sibling main-server inventory is [`vantage-movers-server/docs/knowledge/environment.md`](../../../vantage-movers-server/docs/knowledge/environment.md).
+Use the [Admin implementation map](../implementation-map.md) to find which surface consumes a setting. The sibling main-server inventory is [`vantage-movers-server/docs/knowledge/environment.md`](https://github.com/jbell-rusty-vantage/vantage-movers-server/blob/main/docs/knowledge/environment.md).
 
 The dashboard does not read `SALES_INTELLIGENCE_*`. Sales Intelligence on the local dashboard is whatever the API at `VANTAGE_API_BASE_URL` returns. Point that URL at `https://vantage-movers-main-server.vercel.app` to see production.
 

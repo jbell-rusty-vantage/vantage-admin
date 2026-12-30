@@ -1,6 +1,6 @@
 ---
 description: Enhanced Owner Job timeline — render server v2 fields, no catalog, no client-side evaluation
-globs: app/(dashboard)/job-timeline/**/*,components/job-number-timeline/**/*,lib/api/jobNumberTimeline.ts,lib/api/jobNumberTimeline.test.ts,tests/job-number-timeline.test.ts,tests/job-timeline-deep-link.test.ts,tests/job-timeline-fixtures.ts,uxdocs/HANDOFF-job-timeline-enhancement.md
+globs: app/(dashboard)/job-timeline/**/*,components/job-number-timeline/**/*,lib/api/jobNumberTimeline.ts,lib/api/jobNumberTimeline.test.ts,tests/job-number-timeline.test.ts,tests/job-timeline-deep-link.test.ts,tests/job-timeline-fixtures.ts
 alwaysApply: false
 ---
 
@@ -17,11 +17,10 @@ changes (deep-link click).
 
 ## Workspace
 
-JTE-01–07 shipped. Admin displays server arrays, including
+Admin displays server arrays, including
 `OFFICIAL_BOOKING_UNAVAILABLE` when the server emits it. Do not
-recompute outcome or attention. Do not create `/daily`.
-Orientation: [`uxdocs/HANDOFF-job-timeline-enhancement.md`](../../uxdocs/HANDOFF-job-timeline-enhancement.md).
-Issues live in `vantage-main-server/docs/job-number-timeline/`.
+recompute outcome or attention. What the server decides:
+[job number timeline](https://github.com/jbell-rusty-vantage/vantage-movers-server/blob/main/docs/knowledge/services/job-number-timeline.md).
 
 ## Render, do not evaluate
 
@@ -61,22 +60,11 @@ This folder mounts `JobTimelinePage` from
 `intake-reference.tsx` keeps the forensic drawer **and** the Owner
 deep link.
 
-## Deep links (JTE-05 shipped)
+## Deep links
 
 `JobTimelineDeepLink` uses existing `buildJobTimelineHref({ job })` →
-`/job-timeline?job=`. Empty job renders `-`. Owner-only call sites:
-Lead / Booking / Cancellation list and detail in
-`operational-resource-page.tsx` (Form Leads gained a Job column when
-`job_no` is present); intake list “Open Job timeline” in addition to
-forensic “Open job history”; booking/cancellation workbench headline
-Job Number; intake-reference “Open Job timeline”. No catalog. No
-contact search. No employee/non-Owner links. Overview does not launch
-Job Timeline. Sidebar and Granot nav stay as they were.
-
-JTE-05 certified the shipped JTE-04 page (screen-reader names on
-outcome, attention count, evidence, proof boundaries; stage strip
-state in aria-label + sr-only; density radiogroup without roving
-tabindex). Admin still does not recompute server arrays.
+`/job-timeline?job=`, which redirects to `/leads/timeline`. Empty job
+renders `-`. Links are for the Owner only. No catalog, no contact search.
 
 ## Invariants
 

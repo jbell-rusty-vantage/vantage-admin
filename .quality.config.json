@@ -8,15 +8,12 @@
     "codex": { "triage": "gpt-5.6-terra", "edit": "gpt-5.6-terra" }
   },
   "quietSeconds": { "idle": 120, "end": 20 },
-  "instructions": ["AGENTS.md", ".quality/docs-contract.md", "CONTEXT.md", ".cursor/rules/project-organization.mdc"],
-  "docsContract": "../vantage-main-server/.cursor/agents/docs-keeper.md",
-  "glossary": "../CONTEXT.md",
-  "secretsEnvFiles": [".env", "../vantage-main-server/.env"],
-  "docsOwnership": ["docs/**", "uxdocs/**", ".cursor/rules/**", "CONTEXT.md", "AGENTS.md", "CLAUDE.md", "README.md"],
+  "instructions": ["AGENTS.md", ".cursor/rules/project-organization.mdc"],
+  "docsContract": "../vantage-movers-server/.cursor/agents/docs-keeper.md",
+  "glossary": "../vantage-movers-server/docs/operations/shared-glossary.md",
+  "secretsEnvFiles": [".env", "../vantage-movers-server/.env"],
+  "docsOwnership": ["docs/**", ".cursor/rules/**", "AGENTS.md", "CLAUDE.md", "README.md"],
   "protectedGlobs": [
-    "docs/sales-outreach-desk/**",
-    "SALES-OUTREACH-DESK.md",
-    "docs/server-admin-slimming/**",
     "next.config.*",
     "postcss.config.*"
   ],

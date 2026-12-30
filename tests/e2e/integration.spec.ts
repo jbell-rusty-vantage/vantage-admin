@@ -24,7 +24,7 @@ import { signIn, waitForDesk } from "./helpers";
 const enabled = process.env.E2E_INTEGRATION === "1";
 const API = process.env.P2_API ?? "http://127.0.0.1:3107";
 const CRON = process.env.P2_CRON_SECRET ?? "";
-const EVIDENCE = path.join(process.cwd(), "docs/sales-outreach-desk/workspace/evidence/screenshots");
+const EVIDENCE = path.join(process.cwd(), "test-results/integration-screenshots");
 const BFF = "/api/proxy/api/v1/admin/sales-outreach";
 
 test.skip(!enabled, "P2 integration needs the replica API (E2E_INTEGRATION=1)");
