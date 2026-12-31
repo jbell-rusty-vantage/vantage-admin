@@ -1,6 +1,6 @@
 # Priority Pool in Admin
 
-The main API owns admission, eligibility, daily duties and call verification. See the [current server contract](https://github.com/jbell-rusty-vantage/vantage-movers-server/blob/main/docs/knowledge/services/sales-outreach-desk.md#priority-pool-amendment--october-14-2026), [original approval](https://github.com/jbell-rusty-vantage/vantage-movers-server/blob/a14e45118f66ee46e94bf94bb25432dc8b3db64a/docs/rep-desk-and-pool/POOL-APPROVAL-2026-10-14.md) and [Admin read and command map](outreach-and-reporting-code-map.md#priority-pool).
+The main API owns admission, eligibility, daily duties and call verification. See the [current server contract](https://github.com/jbell-rusty-vantage/vantage-movers-server/blob/main/docs/knowledge/services/sales-outreach-desk.md#priority-pool-amendment--october-14-2026) and [Admin read and command map](outreach-and-reporting-code-map.md#priority-pool).
 
 My work and Work queue offer All, New, Quoted, Other and Shared pool. Team overview includes the same choices in Needs attention. Its Shared pool shortcut clears local restrictions and opens all active shared duties. Pool sends `GET /sales-outreach/queue?queue_scope=pool`; the existing production database `scope` is unchanged. The server returns every currently eligible shared Pool Lead regardless of receiver. Coordinator Rep filters select assigned-workload counts without narrowing the shared rows. Other sends `workflow=other`, excluding New, Quoted and Pool. Ordinary private assignment scope stays unchanged.
 
@@ -14,4 +14,3 @@ Automations mirrors optional `pool_lanes.refresh` and `.discovery` freshness ben
 
 Run [Pool render and contract checks](../tests/outreach-desk/pool.test.ts), [freshness checks](../tests/pool-automations-freshness.test.ts), [authorization tests](../server/auth/outreachDeskAccess.test.ts) and [the synthetic browser scenario](../tests/e2e/pool.spec.ts). Activation and enrollment are separate server operations.
 
-Executed checks and browser proof: [priority-pool-validation.md](priority-pool-validation.md).

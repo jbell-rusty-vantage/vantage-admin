@@ -133,7 +133,7 @@ export function verdictChip(item: SheetContainsItem): { state: EvidenceState; te
     case "wrong_tab":
       return { state: "warn", text: `In ${found?.tab_name ?? "another tab"}, expected ${expected || "another tab"}` };
     case "not_expected":
-      return { state: "none", text: item.reason === "no_sync" ? "Not expected (hidden)" : "Not expected" };
+      return { state: "none", text: item.reason === "no_sync" ? "Not expected (hidden)" : item.reason === "excluded_number" ? "Kept off the sheets (Main Site line)" : "Not expected" };
     case "not_found":
       return { state: "bad", text: "Not found" };
   }

@@ -9,6 +9,12 @@
   margin: 4px 0 12px;
 }
 
+@media (max-width: 640px) {
+  .ls-switch .crm-segmented {
+    flex-wrap: wrap;
+  }
+}
+
 /* Things that need you: a card with an amber badge and one link per item. */
 .ls-needs {
   display: flex;
@@ -128,6 +134,68 @@
   font-size: 15px;
   font-weight: 800;
   color: var(--crm-ink);
+}
+
+/* Landing pages: name and address on the left, the phone number on the right; stacked on a phone. */
+.ls-pages__head,
+.ls-pages__notes {
+  padding: 14px 16px;
+  font-size: 13.5px;
+  color: var(--crm-text);
+}
+
+.ls-pages__head p {
+  margin: 4px 0 0;
+}
+
+.ls-pages__notes {
+  border-top: 1px solid var(--crm-divider);
+  color: var(--crm-muted);
+}
+
+.ls-pages__notes p {
+  margin: 0;
+}
+
+.ls-pages__notes p + p {
+  margin-top: 4px;
+}
+
+.ls-pages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ls-pages__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 24px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--crm-divider);
+}
+
+.ls-pages__name {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--crm-ink);
+}
+
+.ls-pages__link {
+  min-height: 32px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.ls-pages__phone {
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--crm-ink);
+  white-space: nowrap;
 }
 
 /* The "Turn it on" block on an open source. */

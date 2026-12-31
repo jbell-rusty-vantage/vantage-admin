@@ -638,13 +638,9 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
         </Link>
       ) : null}
       <div className="bf-actions">
-        {mode === "review" ? (
-          <button type="button" className="crm-button crm-button--quiet" aria-expanded={noActionOpen} onClick={() => setNoActionOpen((value) => !value)}>
-            {COPY.noAction} ▾
-          </button>
-        ) : (
-          <span />
-        )}
+        <button type="button" className="crm-button crm-button--quiet" aria-expanded={noActionOpen} onClick={() => setNoActionOpen((value) => !value)}>
+          {mode === "review" ? COPY.noAction : COPY.unfiled} ▾
+        </button>
         <div className="bf-actions__end">
           <button type="submit" className="crm-button crm-button--primary" data-testid="finish-to-review">
             {mode === "review" ? FLOW.toReviewUpdate : FLOW.toReview}
@@ -652,11 +648,12 @@ function FinishForm({ detail, onFiled }: { detail: GranotLifecycleCaseDetail; on
         </div>
       </div>
     </form>
-    {mode === "review" && noActionOpen ? (
+    {noActionOpen ? (
       <NoActionPanel
         caseId={detail.case_id}
         caseRevision={detail.case_revision}
         commandsEnabled={commandsEnabled}
+        unfiled={mode !== "review"}
         onFiled={(message) => onFiled({ message })}
         invalidate={invalidate}
       />

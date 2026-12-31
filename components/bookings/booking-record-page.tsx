@@ -29,6 +29,10 @@ import { fetchJobNumberTimeline } from "@/lib/api/jobNumberTimeline";
 import { queryKeys } from "@/lib/query/keys";
 import { RecordTimeline } from "@/components/records/record-timeline";
 import { LeadSheetProof } from "@/components/leads/lead-record-page";
+import { ConflictFixCard, ConflictUnavailable } from "./conflicts/conflict-fix-card";
+import { CONFLICTS_COPY } from "./conflicts/conflicts-copy";
+import { CONFLICTS_PATH } from "./conflicts/conflicts-model";
+import { useOpenConflict } from "./conflicts/use-booking-conflicts";
 import { BookingStoredLeadSection } from "./booking-stored-lead-section";
 import {
   agentShares,
@@ -253,8 +257,13 @@ export function BookingRecordPage({ id }: { id: string }) {
     queryFn: () => fetchAdminDetail<AdminRecord>("booked-leads", id),
   });
   const record = detail.data ?? null;
-  const config = useMemo(() => withFacetOptions(operationalConfigs.bookings, facets), [facets]);
-  const canEdit = !config.readOnly && record?.is_referral_booking !== true;
+  const isReferral = record?.is_referral_booking === true;
+  const config = useMemo(() => {
+    const base = withFacetOptions(operationalConfigs.bookings, facets);
+    // A Referral keeps its Referral source; the server refuses any other.
+    return isReferral ? { ...base, editFields: base.editFields.filter((field) => field.key !== "source") } : base;
+  }, [facets, isReferral]);
+  const canEdit = !config.readOnly;
   const tabs = bookingRecordTabs({ canEdit: canEdit || isOwner });
   const requested = searchParams?.get("tab");
   const tab: BookingRecordTabKey = tabs.some((entry) => entry.key === requested) ? (requested as BookingRecordTabKey) : "overview";
@@ -273,6 +282,12 @@ export function BookingRecordPage({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step.nextId]);
 
+  // Opened from a conflict's button: the reviewed fix sits above the tabs' content and Back returns to Conflicts.
+  const conflictId = isOwner ? searchParams?.get("conflict") ?? null : null;
+  const fromConflict = useOpenConflict(conflictId);
+  const [fixing, setFixing] = useState<typeof fromConflict.conflict>(null);
+  if (fromConflict.conflict && !fixing && fromConflict.conflict.sides.vantage?.booking_id === id) setFixing(fromConflict.conflict);
+
   const [deleted, setDeleted] = useState(false);
   const remove = useRecordDelete({ onDeleted: () => setDeleted(true) });
   // Opened from the Outreach Desk numbers: Back returns there.
@@ -280,6 +295,10 @@ export function BookingRecordPage({ id }: { id: string }) {
   const back = () => {
     if (siReturn) {
       router.push(siReturn);
+      return;
+    }
+    if (conflictId) {
+      router.push(CONFLICTS_PATH);
       return;
     }
     const listHref = `${BOOKINGS_PATH}${listSearch}`;
@@ -295,7 +314,7 @@ export function BookingRecordPage({ id }: { id: string }) {
   return (
     <RecordPageFrame<BookingRecordTabKey>
       testId="booking-record-page"
-      backLabel={siReturn ? "Back to the Outreach Desk" : c.back}
+      backLabel={siReturn ? "Back to the Outreach Desk" : conflictId ? CONFLICTS_COPY.back : c.back}
       onBack={back}
       step={step}
       onPrev={() => step.prevId && go(step.prevId)}
@@ -324,6 +343,10 @@ export function BookingRecordPage({ id }: { id: string }) {
         </div>
       ) : null}
       {!deleted && detail.isError ? <ReadFailure what={c.notFound} error={detail.error} onRetry={() => void detail.refetch()} /> : null}
+      {!deleted && record && conflictId && tab === "overview" ? (
+        fixing ? <ConflictFixCard key={fixing._id} conflict={fixing} record={record} onSaved={() => void detail.refetch()} />
+          : fromConflict.loading ? <SkeletonLine width="60%" height={16} /> : <ConflictUnavailable error={fromConflict.error} />
+      ) : null}
       {!deleted && record && (tab === "overview" || tab === "source") ? (
         <BookingRecordSections key={id} record={record} connect={state.connect} tab={tab} isOwner={isOwner} readOnly={Boolean(config.readOnly)} />
       ) : null}

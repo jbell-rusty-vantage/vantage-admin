@@ -108,6 +108,13 @@ test("replay key: one per intent, reused for a retry of the same body, new when 
 
   const replay = readBookingFileResponse(201, "Created", { ok: true, data: { booking: { _id: "64c0f47e4d8b0e4444444444" }, replayed: true } });
   assert.deepEqual(replay, { bookingId: "64c0f47e4d8b0e4444444444", reconciliationCaseId: null, replayed: true });
+  // The matched lead travels with the booking; a part that can't be read is dropped and never hides the save.
+  const lead = { lead_model: "CallLead", lead_id: "64c0f47e4d8b0e6666666666", name: "Jamie Reed", phone_number: null, job_no: "5562401", source: null, received_at: null, matched_by: ["phone"] };
+  const matched = readBookingFileResponse(201, "Created", { ok: true, data: {
+    booking: { _id: "64c0f47e4d8b0e4444444444" },
+    lead_result: { linked: false, reason: "a_new_reason", lead: null, suggestions: [lead, { lead_id: 7 }], differences: [{ field: "job_number", booking: "P1" }] },
+  } });
+  assert.deepEqual(matched.leadResult, { linked: false, reason: null, lead: null, suggestions: [lead], differences: [] });
   assert.throws(
     () => readBookingFileResponse(500, "Server Error", { ok: false, error: 'Unknown employee auto-match rule "form_lid_exact" in EMPLOYEE_BOOKING_AUTO_MATCH_RULES' }),
     (error: unknown) => error instanceof Error && /Check Bookings/.test(error.message) && !/form_lid_exact|EMPLOYEE_BOOKING/.test(error.message),

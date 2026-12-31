@@ -101,6 +101,11 @@ export const queryKeys = {
     jobStatus: (ids: readonly string[]) => [...queryKeys.sheetSync.all, "job-status", ids.join(",")] as const,
     queue: (view: string, page: number) => [...queryKeys.sheetSync.all, "queue", view, page] as const,
   },
+  bookingConflicts: {
+    all: ["booking-conflicts"] as const,
+    list: (state: string) => ["booking-conflicts", "list", state] as const,
+    check: () => ["booking-conflicts", "check"] as const,
+  },
   granotLifecycle: {
     all: ["granot-lifecycle"] as const,
     cases: (filters?: QueryFilters) =>

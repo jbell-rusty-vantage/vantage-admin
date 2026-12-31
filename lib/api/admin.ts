@@ -1,5 +1,6 @@
 "use client";
 
+import { parseBookingLeadResult, type BookingLeadResult } from "./bookingLeads";
 import { filtersToQueryString, type SerializableFilters } from "./filters";
 import { attachSaveSheetSync, parseSaveSheetSync, type SaveSheetSync } from "./saveSheetSync";
 import type {
@@ -306,36 +307,7 @@ export async function createFormLead(body: Record<string, unknown>): Promise<Cre
   });
 }
 
-export type OwnerBookingCreateResult = {
-  booking?: unknown;
-  message?: string;
-  warnings?: unknown;
-  total_binder_amount?: number;
-  reconciliation_case_id?: string;
-};
-
-export async function createBookingFromSource(body: Record<string, unknown>) {
-  return requestJson<OwnerBookingCreateResult>(proxyUrl("api/v1/booked-leads/from-source"), {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-}
-
-export async function createReferralBooking(body: Record<string, unknown>) {
-  return requestJson<OwnerBookingCreateResult>(proxyUrl("api/v1/referral-bookings"), {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-}
-
-export async function createLeadlessBooking(body: Record<string, unknown>) {
-  return requestJson<OwnerBookingCreateResult>(proxyUrl("api/v1/leadless-bookings"), {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-}
-
-/** The three ways Book lead files: from a lead, explicitly leadless, or explicitly a referral. */
+/** The three ways a booking is filed: matched to a lead by the server, explicitly leadless, or explicitly a referral. */
 export type BookingFileMode = "source" | "leadless" | "referral";
 
 export type BookingFiled = {
@@ -345,6 +317,10 @@ export type BookingFiled = {
   replayed: boolean;
   /** The sheet jobs this save queued, when the server named them. */
   sheetSync?: SaveSheetSync;
+  /** Which lead was linked, or why none was (`lead_type: "Auto"`). */
+  leadResult?: BookingLeadResult;
+  /** What the server saved differently or noticed, in its own words. Never a refusal. */
+  warnings?: string[];
 };
 
 /** A refused booking (server 409 with a reason): already booked, cancelled, duplicate or a taken job number. */
@@ -369,11 +345,15 @@ export function readBookingFileResponse(status: number, statusText: string, payl
     const booking = data.booking && typeof data.booking === "object" ? (data.booking as Record<string, unknown>) : data;
     const id = booking._id ?? booking.id;
     const caseId = data.reconciliation_case_id;
+    const leadResult = parseBookingLeadResult(data.lead_result);
+    const warnings = (Array.isArray(data.warnings) ? data.warnings : []).filter((row): row is string => typeof row === "string" && row.trim() !== "");
     return {
       bookingId: typeof id === "string" && id.trim() ? id.trim() : null,
       reconciliationCaseId: typeof caseId === "string" && caseId.trim() ? caseId.trim() : null,
       replayed: data.replayed === true,
       ...(parseSaveSheetSync(body.sheet_sync) ? { sheetSync: parseSaveSheetSync(body.sheet_sync) } : {}),
+      ...(leadResult ? { leadResult } : {}),
+      ...(warnings.length ? { warnings } : {}),
     };
   }
   const message = cleanErrorMessage(typeof body?.error === "string" ? body.error : statusText, status, statusText);
@@ -568,7 +548,7 @@ export type SheetContainsItem = {
   expected_tabs: string[];
   missing_expected_tabs: string[];
   found: SheetContainsLocation[];
-  reason?: "missing_call_qualification" | "created_on_unmatched" | "missing_from_mongo" | "no_sync";
+  reason?: "missing_call_qualification" | "created_on_unmatched" | "missing_from_mongo" | "no_sync" | "excluded_number";
   sheet_sync_hint: Array<{
     target: string;
     tab_name: string;

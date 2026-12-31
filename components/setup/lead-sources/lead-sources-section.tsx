@@ -2,7 +2,7 @@
 /**
  * Setup → Lead sources (`/setup/lead-sources`, doc 19): who sends me leads and how they arrive, as one tree per
  * Source Company. The heading with "Add a lead source", the "Things that need you" strip, the view switch
- * (`?view=sources|granot|numbers`) and the view; every edit is a right sheet keyed by the URL
+ * (`?view=sources|granot|numbers|pages`) and the view; every edit is a right sheet keyed by the URL
  * (`?edit=feed|granot|number|cost|source&…`, `?new=1` for Add a lead source).
  *
  * Reads (all existing; no new server reads): the aggregate list, one detail read per source (leaf lines, findings and
@@ -31,6 +31,7 @@ import { FeedSheet } from "./feed-sheet";
 import { GranotNamesView, InboundNumbersView } from "./flat-views";
 import { GranotNameSheet } from "./granot-name-sheet";
 import { InboundNumberSheet } from "./inbound-number-sheet";
+import { LANDING_PAGES, LandingPagesView } from "./landing-pages-view";
 import { LS_COPY } from "./lead-sources-copy";
 import { channelDefaultsOf, costLeaf, granotRows, numberRows, type CostLeafModel } from "./lead-sources-model";
 import {
@@ -153,6 +154,7 @@ export function LeadSourcesSection() {
     { value: "sources" as const, label: LS_COPY.views.sources, count: items.length },
     { value: "granot" as const, label: LS_COPY.views.granot, count: granotsQuery.isSuccess ? granots.length : null },
     { value: "numbers" as const, label: LS_COPY.views.numbers, count: routesQuery.isSuccess ? routes.length : null },
+    { value: "pages" as const, label: LS_COPY.views.pages, count: LANDING_PAGES.items.length },
   ];
 
   return (
@@ -169,7 +171,7 @@ export function LeadSourcesSection() {
       />
 
       {!readOnly && url.view==="sources" && <IdentityPicker kind="source_company"/>}
-      <NeedsYouStrip items={needs} />
+      {url.view === "pages" ? null : <NeedsYouStrip items={needs} />}
 
       <div className="ls-switch">
         <Segmented<LeadSourcesView> label={LS_COPY.viewLabel} options={viewOptions} value={url.view} onChange={goView} />
@@ -257,6 +259,8 @@ export function LeadSourcesSection() {
           <InboundNumbersView rows={numberRows(routes, companies, feedRecords, clock.now)} readOnly={readOnly} hrefFor={hrefFor} />
         )
       ) : null}
+
+      {url.view === "pages" ? <LandingPagesView /> : null}
 
       {openSheet === "add" && !readOnly ? (
         <AddSourceSheet onClose={closeSheet} onFinish={(id) => router.push(leadSourcesHref({ source: id }))} />

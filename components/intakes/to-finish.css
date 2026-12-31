@@ -233,6 +233,7 @@
   padding-left: 18px;
 }
 
+.tf-noaction__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .tf-noaction {
   display: flex;
   flex-direction: column;

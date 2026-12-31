@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { NoActionPanel } from "../components/intakes/no-action-panel";
 import { ToFinishCard } from "../components/intakes/to-finish-card";
 import { ToFinishRow } from "../components/intakes/to-finish-row";
 import { GranotMessage, granotMessageRows, granotReadingGroups, humanizeKey } from "../components/intakes/granot-message";
@@ -54,7 +55,7 @@ test("the list read is the open booking cases, newest Granot evidence first", ()
   );
 });
 
-test("a Finish card for a job with no Booking yet shows Finish and no No action button", () => {
+test("a Finish card for a job with no Booking yet shows Finish and no No action button on its face", () => {
   const markup = render(base);
   assert.match(markup, /5562365/);
   assert.match(markup, /Steve Dority/);
@@ -84,6 +85,25 @@ test("No action opens in place on a review card with the reasons, a note, Close 
     createElement(ToFinishCard, { item: review, now: NOW, noActionOpen: true, commandsEnabled: false, onToggleNoAction: () => undefined, onNoActionDone: () => undefined, invalidate: async () => undefined }),
   );
   assert.match(off, /not ready to close bookings/);
+});
+
+test("closing a job with no booking warns, needs a reason and never says the booking is valid", () => {
+  const panel = (unfiled: boolean) => renderToStaticMarkup(
+    createElement(NoActionPanel, { caseId: "c1", caseRevision: 1, commandsEnabled: true, unfiled, onFiled: () => undefined, invalidate: async () => undefined }),
+  );
+  assert.match(panel(true), /Vantage has no booking for this job/);
+  assert.match(panel(true), /Choose a reason/);
+  assert.match(panel(true), />Close without a booking<\/button>/);
+  assert.equal(panel(true).includes("Booking is still valid"), false);
+  assert.match(panel(false), /Booking is still valid/);
+  assert.equal(panel(false).includes("no-action-unfiled"), false);
+  assert.equal(panel(false).includes("crm-record__actions"), false, "Rows hides that class, and the panel's buttons with it");
+  for (const mode of ["create_missing_booking", "create_referral_booking", "review_existing_booking"] as const) {
+    const props = { item: { ...base, mode }, now: NOW, noActionOpen: true, commandsEnabled: true };
+    for (const markup of [renderToStaticMarkup(createElement(ToFinishCard, props)), renderToStaticMarkup(createElement(ToFinishRow, props))]) {
+      assert.equal(markup.includes("no-action-unfiled"), mode !== "review_existing_booking", mode);
+    }
+  }
 });
 
 test("the move and money line renders only when the case file summary arrives, with no placeholder when absent", () => {

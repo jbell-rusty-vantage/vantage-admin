@@ -84,6 +84,9 @@ function SheetContainsResultCard({ item }: { item: SheetContainsItem }) {
       {item.reason === "missing_call_qualification" ? (
         <p className="mt-2 text-sm">No saved RingCentral queue qualification; no Calls row is expected.</p>
       ) : null}
+      {item.reason === "excluded_number" ? (
+        <p className="mt-2 text-sm">Calls to the Main Site line are tracked in Vantage only, so no row is expected.</p>
+      ) : null}
       {item.reason === "created_on_unmatched" ? (
         <p className="mt-2 text-sm">{copy.unmatchedCall}</p>
       ) : null}

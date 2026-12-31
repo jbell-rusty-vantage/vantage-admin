@@ -1,3 +1,4 @@
+import { parseLeadSuggestions, type BookingLeadSummary } from "./bookingLeads";
 import { attachSaveSheetSync } from "./saveSheetSync";
 import { filtersToQueryString, type SerializableFilters } from "./filters";
 import type { ApiResponse } from "./types";
@@ -429,6 +430,9 @@ export type GranotLifecycleCandidatePage = {
   next_cursor: string | null;
 };
 
+/** `suggestions` comes only without a search: the leads the server thinks belong to the booking. */
+export type ConnectLeadCandidatePage = GranotLifecycleCandidatePage & { suggestions: BookingLeadSummary[] };
+
 export type GranotTimelineFilters = { cursor?: string; limit?: number };
 
 export type ConfirmGranotBookingBody = {
@@ -825,7 +829,7 @@ export function fetchGranotLeadTimeline(
 export function fetchConnectLeadCandidates(
   bookingId: string,
   filters: Omit<GranotLifecycleCandidateFilters, "scope"> = {},
-): Promise<GranotLifecycleCandidatePage> {
+): Promise<ConnectLeadCandidatePage> {
   const normalized = {
     ...filters,
     q: filters.q?.trim() || undefined,
@@ -837,10 +841,11 @@ export function fetchConnectLeadCandidates(
     ),
   ).then((data) => {
     const page = unwrapEnvelope(data);
-    const record = page && typeof page === "object" ? page as Partial<GranotLifecycleCandidatePage> : {};
+    const record = page && typeof page === "object" ? page as Partial<ConnectLeadCandidatePage> : {};
     return {
       items: Array.isArray(record.items) ? record.items : [],
       next_cursor: typeof record.next_cursor === "string" ? record.next_cursor : null,
+      suggestions: parseLeadSuggestions(record.suggestions),
     };
   });
 }

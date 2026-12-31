@@ -1,3 +1,4 @@
+import { mockBookingConflictsResponse } from "@/lib/api/bookingConflictsMock";
 import { mockGranotCasesResponse } from "@/lib/api/granotCasesMock";
 import { mockSheetQueueResponse } from "@/lib/api/sheetQueueMock";
 import { mockAllNumbersResponse } from "@/lib/api/allNumbersMock";
@@ -42,6 +43,8 @@ export function mockedProxyResponse(input: {
   // Systems (doc 11b): the locations list and the capacity cards with 11b's seed numbers.
   const systems = mockSystemsResponse({ role: input.admin.role, method: input.method, path: pathname, query, body: input.body });
   if (systems) return systems;
+  const conflicts = mockBookingConflictsResponse({ role: input.admin.role, method: input.method, path: pathname, query, body: input.body });
+  if (conflicts) return conflicts;
   // Leads and Bookings (Harbor Blue preview): synthetic, read-only lists and details.
   const records = mockRecordsResponse({ method: input.method, path: pathname });
   if (records) return records;

@@ -117,6 +117,7 @@ const CATALOG = {
   agents: [
     { id: "mock-agent-maya", _id: "mock-agent-maya", name: "Maya Lopez", normalized_name: "maya lopez", active: true, created_from: "mock" },
     { id: "mock-agent-eli", _id: "mock-agent-eli", name: "Eli Brooks", normalized_name: "eli brooks", active: true, created_from: "mock" },
+    { id: "mock-agent-ava", _id: "mock-agent-ava", name: "Ava Lewis", normalized_name: "ava lewis", active: false, created_from: "mock" },
   ],
   merchants: [
     { id: "mock-merchant-stripe", _id: "mock-merchant-stripe", name: "Stripe", normalized_name: "stripe", active: true, created_from: "mock" },
@@ -134,7 +135,7 @@ export function mockGranotCasesResponse(input: { method: string; path: string; q
   const ok = (data: unknown) => ({ status: 200, body: { ok: true, data } });
   if (WRITE_PATH.test(input.path) && input.method !== "GET") return { status: 405, body: { ok: false, error: "The local preview is read-only." } };
   const catalog = CATALOG_PATH.exec(input.path);
-  if (catalog && input.method === "GET") return ok({ items: CATALOG[catalog[1] as "agents" | "merchants"] });
+  if (catalog && input.method === "GET") return ok({ items: CATALOG[catalog[1] as "agents" | "merchants"].filter((item) => item.active || input.query?.includes("include_inactive=true")) });
   if (CASES_PATH.test(input.path) && input.method === "GET") {
     const params = new URLSearchParams(input.query);
     const items = params.get("state") === "resolved" ? [] : CASES.map((row) => listItem(row, now));

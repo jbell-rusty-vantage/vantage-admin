@@ -19,6 +19,7 @@ import {
   FormLeadContactsSection,
 } from "@/components/operational/form-lead-contacts";
 import { BookingStoredLeadSection } from "@/components/bookings/booking-stored-lead-section";
+import { storedBookingName } from "@/components/bookings/booking-card-model";
 import { BOOKINGS_COPY } from "@/components/bookings/bookings-copy";
 import { reasonLabel } from "@/components/cancellations/cancellations-copy";
 import { DetailPanelTabStrip } from "@/components/operational/detail-panel-tab-strip";
@@ -28,7 +29,8 @@ import {
   WorkflowActions,
 } from "@/components/operational/operational-actions";
 import { formatCell, formatSourceDisplay } from "@/components/operational/operational-columns";
-import type { DeleteTarget, EditFieldConfig, FieldType, ResourceConfig } from "@/components/operational/operational-configs";
+import { buildUpdatePayload, toEditInputValue } from "@/components/operational/edit-form-values";
+import type { DeleteTarget, EditFieldConfig, ResourceConfig } from "@/components/operational/operational-configs";
 import {
   OPERATIONAL_COPY,
   productionDeleteLabel,
@@ -65,7 +67,6 @@ import {
 } from "@/lib/api/admin";
 import { useFacetOptions } from "@/lib/api/facets";
 import type { SerializableFilters } from "@/lib/api/filters";
-import { floridaCalendarDateInputValue } from "@/lib/floridaTime";
 import { queryKeys } from "@/lib/query/keys";
 
 function LinkedRecordValue({ href, label }: { href: string; label: string }) {
@@ -141,23 +142,16 @@ export function formatSalesRep(record: AdminRecord): string {
   return agentId ? "Assigned (name unavailable)" : "Not assigned";
 }
 
-function toInputValue(value: unknown, type: FieldType): string {
-  if (value === null || value === undefined) {
-    return "";
-  }
-  if (type === "date") {
-    return floridaCalendarDateInputValue(String(value));
-  }
-  return String(value);
-}
-
-function resolveEditFieldValue(
+export function resolveEditFieldValue(
   record: AdminRecord,
   field: EditFieldConfig,
   granularityKeyById?: ReadonlyMap<string, string>,
 ): string {
   if (field.key === "receiver_agent") {
     return resolveReceiverAgentId(record);
+  }
+  if (field.key === "customer_name") {
+    return storedBookingName(record) ?? "";
   }
   if (field.key === "source_granularity_key") {
     const storedKey = getValue(record, "source_granularity_key");
@@ -171,31 +165,7 @@ function resolveEditFieldValue(
     }
     return "";
   }
-  return toInputValue(getValue(record, field.key), field.type);
-}
-
-function buildUpdatePayload(formData: FormData, fields: EditFieldConfig[]) {
-  const payload: Record<string, unknown> = {};
-  for (const field of fields) {
-    const raw = String(formData.get(field.key) ?? "").trim();
-    if (!raw) {
-      continue;
-    }
-    if (field.key === "receiver_agent") {
-      payload.receiver_agent = raw;
-      payload.receiver_agent_source = "manual";
-      continue;
-    }
-    if (field.type === "number") {
-      const number = Number(raw);
-      if (Number.isFinite(number)) {
-        payload[field.key] = number;
-      }
-    } else {
-      payload[field.key] = raw;
-    }
-  }
-  return payload;
+  return toEditInputValue(getValue(record, field.key), field);
 }
 
 function hasDisplayValue(value: unknown): boolean {
@@ -244,7 +214,8 @@ export function EditForm({
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        const payload = buildUpdatePayload(new FormData(event.currentTarget), config.editFields);
+        const payload = buildUpdatePayload(new FormData(event.currentTarget), config.editFields, (field) =>
+          resolveEditFieldValue(record, field, facetOptions.granularityKeyById));
         if (Object.keys(payload).length === 0) {
           setMessage(OPERATIONAL_COPY.emptyEnterField);
           return;

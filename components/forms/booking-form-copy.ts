@@ -1,15 +1,70 @@
+import type { NoLeadReason } from "@/lib/api/bookingLeads";
+
+/** Owner-visible strings of the Precise Booking Form: one form, and the result that replaces it. */
 export const BOOKING_FORM_COPY = {
   pageTitle: "Precise Booking Form",
-  pageHint:
-    "Book from a selected Form Lead, a Call Lead Job Number, a Referral, or as a Leadless Booking.",
-  leadSourceHint:
-    "Book from a Form Lead, Call Lead, Referral, or Leadless Booking. A Leadless Booking does not need a stored Lead.",
-  callPhoneHint: "Optional. A phone tied to a different lead can prevent automatic matching.",
-  successLinked: "Booking saved and linked to the lead.",
-  successReferral:
-    "Referral booking created. The backend will sync it to the Master Booked Sheet.",
-  successPending:
-    "Booking saved without a linked lead. An owner can connect it later. Do not submit again.",
-  missingFieldsPrefix: "Please enter the required",
-  missingFieldsSuffix: "before creating the booking.",
+  pageHint: "Enter the sale and save it. A lead is linked if the right one is found, and you can link one later.",
+  // Fields
+  customerName: "Customer name",
+  jobNo: "Job number",
+  agent: "Primary agent",
+  agentBlank: "Choose the agent",
+  binder: "Binder ($)",
+  deposit: "Deposit ($)",
+  merchant: "Merchant",
+  merchantBlank: "Choose a merchant",
+  bookDate: "Book date",
+  splitAgent: "Split agent (optional)",
+  splitBlank: "No split",
+  source: "Source (optional)",
+  sourceBlank: "Not sure",
+  referral: "Referral",
+  referralHint: "A referral booking has no lead.",
+  customerPhone: "Customer phone (optional)",
+  leadId: "Lead ID (optional)",
+  leadIdHint: "A LID or a Mongo ID.",
+  findLead: "Find a lead",
+  catalogLoading: "Loading agents and merchants…",
+  binderLarger: "The binder is larger than the deposit. You can still save it.",
+  submit: "Save booking",
+  submitting: "Saving…",
+  // Validation
+  errCustomerName: "Enter the customer name.",
+  errJobNo: "Enter the job number.",
+  errAgent: "Choose the primary agent.",
+  errBinder: "Enter the binder as an amount, such as 1020 or $1,020.00.",
+  errDeposit: "Enter the deposit as an amount, such as 650 or $650.00.",
+  errMerchant: "Choose the merchant.",
+  errBookDate: "Enter the book date.",
+  errSplitAgent: "Choose a different split agent.",
+  // Refusals and failures
+  jobTaken: (jobNo: string) => `Job ${jobNo} already has a booking.`,
+  openExisting: "Open that booking",
+  failed: "The booking could not be saved.",
+  retryHint: "Your details are still here. Trying again with the same details won't save it twice.",
+  // Result
+  linked: (name: string) => `Saved and linked to ${name}`,
+  notLinked: (reason: string) => `Saved without a lead, because ${reason}`,
+  saved: "Booking saved",
+  savedReferral: "Referral booking saved",
+  replayed: "This booking was already saved by an earlier try.",
+  linkLater: "The sale is saved. You can link a lead later from the booking's page.",
+  linkLaterByOwner: "The sale is saved. The Owner can link a lead later from the booking's page.",
+  jobDiffers: (booking: string, lead: string) => `Job number differs: booking ${booking}, lead ${lead}`,
+  sourceDiffers: (booking: string, lead: string) => `Source differs: booking ${booking}, lead ${lead}`,
+  viewBooking: "View the booking",
+  another: "Record another booking",
 } as const;
+
+/** Completes "Saved without a lead, because …". */
+export const NO_LEAD_REASON_COPY: Record<NoLeadReason, string> = {
+  no_lead_found: "no lead has this job number.",
+  lead_id_not_found: "no lead has that Lead ID.",
+  several_leads: "more than one lead could be the right one.",
+  lead_already_booked: "the matching lead already has another booking.",
+  lead_cancelled: "the matching lead was cancelled.",
+  duplicate_lead: "the matching lead is marked as a duplicate.",
+  bad_lead: "the matching lead is marked as a bad lead.",
+  lead_not_qualified: "the matching call hasn't been qualified as a lead.",
+  matching_unavailable: "leads could not be checked just now.",
+};

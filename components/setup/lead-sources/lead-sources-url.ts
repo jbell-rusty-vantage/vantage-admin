@@ -1,11 +1,11 @@
 /**
- * The Lead sources URL contract (doc 19): `?view=sources|granot|numbers&source=<company id>&feed=<feed id>
+ * The Lead sources URL contract (doc 19): `?view=sources|granot|numbers|pages&source=<company id>&feed=<feed id>
  * &edit=feed|granot|number|cost|source&granot=<id>&number=<id>&new=1`. `granot=new` / `number=new` / `feed=new` open the
  * sheet in create mode. Pure: no React, so the node tests cover parsing and building.
  */
 import { SETUP_ROUTES } from "@/lib/setup/setup-links";
 
-export type LeadSourcesView = "sources" | "granot" | "numbers";
+export type LeadSourcesView = "sources" | "granot" | "numbers" | "pages";
 export type LeadSourcesEdit = "feed" | "granot" | "number" | "cost" | "source";
 
 export type LeadSourcesUrl = {
@@ -28,7 +28,7 @@ export const EMPTY_LEAD_SOURCES_URL: LeadSourcesUrl = {
   isNew: false,
 };
 
-const VIEWS: readonly LeadSourcesView[] = ["sources", "granot", "numbers"];
+const VIEWS: readonly LeadSourcesView[] = ["sources", "granot", "numbers", "pages"];
 const EDITS: readonly LeadSourcesEdit[] = ["feed", "granot", "number", "cost", "source"];
 
 type ParamReader = { get(key: string): string | null };

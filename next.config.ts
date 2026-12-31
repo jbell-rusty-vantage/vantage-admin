@@ -4,6 +4,18 @@ import { setupRedirectRows } from "./lib/setup/setup-redirects";
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
+  async headers() {
+    // The approval page must never load inside another site's frame.
+    return [
+      {
+        source: "/oauth/authorize",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       {

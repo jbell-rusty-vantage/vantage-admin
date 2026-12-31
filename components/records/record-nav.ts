@@ -54,7 +54,7 @@ export function recordStepLabel(step: RecordStep): string {
 }
 
 /** Query keys that belong to the record page itself, never to the list it came from. */
-const RECORD_KEYS = ["lead", "lk", "record", "panel", "connect", "tab", "si_return"];
+const RECORD_KEYS = ["conflict", "lead", "lk", "record", "panel", "connect", "tab", "si_return"];
 
 /** The list's own query string (its filters, sort and search), without any record or tab keys. */
 export function listQuery(search: URLSearchParams | { toString(): string }): string {

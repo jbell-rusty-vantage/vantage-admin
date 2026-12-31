@@ -1,6 +1,6 @@
 # `components/ui/crm/` — the CRM look
 
-Spec: `dashboard-redesign-proposal/15-crm-visual-system.md` (workspace root). Decided by the Owner on 2026-10-05: the
+Decided by the Owner on 2026-10-05: the
 Outreach Desk's bubbly look is the whole dashboard's look.
 
 ## How it is wired

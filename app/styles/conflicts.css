@@ -1,0 +1,33 @@
+/* Bookings → Conflicts: one card per disagreement, the three sides in a table. Uses --crm-* tokens only. */
+.cf-list { display: grid; gap: 14px; }
+.cf-card { display: grid; gap: 10px; padding: 14px 16px; min-width: 0; }
+.cf-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cf-name { margin: 0; font-size: 16px; font-weight: 700; color: var(--crm-ink); overflow-wrap: anywhere; }
+.cf-job { display: inline-flex; align-items: center; gap: 6px; color: var(--crm-muted); font-size: 13px; }
+.cf-search { flex: 1 1 280px; }
+.cf-stake { margin-left: auto; color: var(--crm-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cf-stake small { color: var(--crm-muted); font-weight: 400; }
+.cf-says { margin: 0; color: var(--crm-text); }
+.cf-table { table-layout: fixed; }
+.cf-table th:first-child { width: 110px; }
+.cf-table td { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.cf-table thead small { font-weight: 400; }
+.cf-table .cf-differs td { background: var(--crm-amber-50); color: var(--crm-ink); font-weight: 600; }
+.cf-none { color: var(--crm-muted); font-weight: 400; }
+.cf-kept { margin: 0; color: var(--crm-muted); font-size: 13px; overflow-wrap: anywhere; }
+.cf-actions, .cf-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cf-keep { display: grid; gap: 6px; max-width: 520px; }
+.cf-keep label { font-size: 12px; font-weight: 600; color: var(--crm-muted); }
+.cf-keep small { color: var(--crm-muted); }
+.cf-check { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--crm-muted); font-size: 13px; }
+.cf-check__note { margin: 0; color: var(--crm-muted); font-size: 13px; }
+.cf-check__note:empty { display: none; }
+.cf-fix { border-left: 3px solid var(--crm-blue); }
+.cf-fix h2, .cf-fix p { margin: 0; }
+.cf-now { color: var(--crm-muted); font-weight: 400; }
+@media (max-width: 560px) {
+  .cf-card { padding: 12px 10px; }
+  .cf-table { font-size: 12px; }
+  .cf-table :is(th, td) { padding: 8px 6px; white-space: normal; }
+  .cf-table th:first-child { width: 68px; }
+}

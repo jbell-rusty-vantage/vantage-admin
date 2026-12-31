@@ -3,7 +3,7 @@
  * The Harbor Blue compact row for a booking to finish or a Granot review (Linked Bookings mockup, To finish and
  * Granot reviews tabs): Customer · Move · Granot · Vantage, and the next step (Finish booking or Review). Evidence
  * (two possible customers, referral) runs under the columns; the job timeline and Copy job sit in the menu. A review
- * row also offers No action, which closes the case in place. Cards stay available through the density toggle.
+ * row also offers No action, which closes the case in place; with no booking yet it warns and needs a reason. Cards stay available through the density toggle.
  */
 import type { KeyboardEvent, MouseEvent } from "react";
 import { formatAbsolute } from "@/components/ui/crm/format";
@@ -12,7 +12,7 @@ import { finishModeOf, granotAgeLine, moneyText, possibleCustomerCount } from "@
 import type { GranotLifecycleCaseListItem } from "@/lib/api/granotLifecycle";
 import { buildJobTimelineHref } from "@/lib/api/jobNumberTimeline";
 import { NoActionPanel } from "./no-action-panel";
-import { TO_FINISH_COPY } from "./to-finish-copy";
+import { FINISH_SHEET_COPY, TO_FINISH_COPY } from "./to-finish-copy";
 
 const stop = (event: MouseEvent | KeyboardEvent) => event.stopPropagation();
 
@@ -97,7 +97,7 @@ export function ToFinishRow({
   const menu = [
     ...(timeline ? [{ key: "timeline", label: TO_FINISH_COPY.openTimeline, href: timeline }] : []),
     ...(item.job_no ? [{ key: "copy", label: "Copy job #", onClick: () => void navigator.clipboard?.writeText(item.job_no) }] : []),
-    ...(mode === "review" ? [{ key: "no-action", label: r.closeNoAction, onClick: () => onToggleNoAction?.(item) }] : []),
+    { key: "no-action", label: mode === "review" ? r.closeNoAction : FINISH_SHEET_COPY.unfiled, onClick: () => onToggleNoAction?.(item) },
   ];
 
   return (
@@ -142,12 +142,13 @@ export function ToFinishRow({
           <EvidenceChip state="warn">{TO_FINISH_COPY.twoCustomers}</EvidenceChip>
         </span>
       ) : null}
-      {mode === "review" && noActionOpen ? (
+      {noActionOpen ? (
         <div className="tf-row__panel" onClick={stop} onKeyDown={stop}>
           <NoActionPanel
             caseId={item.case_id}
             caseRevision={item.case_revision}
             commandsEnabled={commandsEnabled}
+            unfiled={mode !== "review"}
             onFiled={(message) => onNoActionDone?.(item, message)}
             invalidate={() => invalidate?.(item) ?? Promise.resolve()}
             onCancel={() => onToggleNoAction?.(item)}

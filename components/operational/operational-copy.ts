@@ -62,7 +62,7 @@ export const OPERATIONAL_COPY = {
     viewBooking: "View booking",
   },
   exportDownloaded: "CSV export downloaded.",
-  emptyEnterField: "Enter at least one field to update.",
+  emptyEnterField: "Change at least one field to save.",
   updateFailed: "Update failed.",
   filterGroups: {
     find: "Find",

@@ -37,7 +37,7 @@ export const CHANNEL_WORDS: Record<LeadSourceChannel, string> = {
 export const LS_COPY = {
   addButton: "Add a lead source",
   viewLabel: "Lead sources view",
-  views: { sources: "By source", granot: "Granot names", numbers: "Inbound numbers" },
+  views: { sources: "By source", granot: "Granot names", numbers: "Inbound numbers", pages: "Landing pages" },
   loadFailed: "The lead sources did not load.",
   empty: "No lead sources yet. Add the first one with the button above.",
   needsYouTitle: (count: number) => (count === 1 ? "1 thing needs you" : `${count} things need you`),
@@ -120,6 +120,11 @@ export const LS_COPY = {
   newNumber: "Add an inbound number",
   inSource: (source: string, feed: string) => `${source} · ${feed}`,
   notFiledYet: "Not filed under a feed yet",
+  pagesTitle: "Landing pages and the phone number on each one",
+  pagesIntro: "These are all of the public landing pages on vantagemoves.com. Each one shows visitors the phone number listed beside it.",
+  pagesNotEditable: "This list is for reference. The phone numbers are part of the website itself and cannot be changed here.",
+  pagesSeparate: "Inbound numbers is a separate setting. It decides which calls are filed as leads, not what a page shows.",
+  pagesChecked: (date: string) => `Last checked against the live pages on ${date}.`,
 } as const;
 
 export const FEED_SHEET_COPY = {
